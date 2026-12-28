@@ -1,0 +1,23 @@
+# .NET build and test artifacts
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+project.lock.json
+*.nupkg
+*.snupkg
+
+# Generated simulation outputs and replays
+out/
+replays/
+*.replay.json
+
+# OS and temporary files
+Thumbs.db
+.DS_Store
+*.tmp
+*.log

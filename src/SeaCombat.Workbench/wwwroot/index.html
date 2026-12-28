@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeaCombat Workbench — Điều chỉnh & Mô phỏng Hải chiến</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <strong>SEACOMBAT WORKBENCH</strong>
+    <span id="dataPathBadge" class="badge">data/</span>
+  </div>
+  <nav class="tabs" id="mainTabs">
+    <button class="tab active" data-tab="sim">⚔️ Mô phỏng & Replay</button>
+    <button class="tab" data-tab="weapons">🚀 Vũ khí</button>
+    <button class="tab" data-tab="scenarios">🚢 Đội hình & Kịch bản</button>
+    <button class="tab" data-tab="doctrines">🧠 Học thuyết AI</button>
+    <button class="tab" data-tab="systems">⚙️ Nền tảng / Cảm biến / Vật lý</button>
+  </nav>
+  <div class="top-actions">
+    <button id="btnBackup" class="btn-secondary">📦 Backup</button>
+    <button id="btnReload" class="btn-secondary">🔄 Reload</button>
+  </div>
+</header>
+
+<div id="toast" class="toast hidden"></div>
+
+<main>
+  <!-- TAB 1: SIM & REPLAY -->
+  <section id="tab-sim" class="panel active">
+    <div class="toolbar">
+      <label>Kịch bản
+        <select id="simScenarioSelect"></select>
+      </label>
+      <label>Seed
+        <input type="number" id="simSeed" value="42" style="width:90px">
+      </label>
+      <button id="btnRandSeed" class="btn-icon" title="Seed ngẫu nhiên">🎲</button>
+      <button id="btnRunSingle" class="btn-primary">▶ Chạy 1 Trận & Xem Replay</button>
+      <span class="sep"></span>
+      <label>Batch
+        <select id="simRuns">
+          <option value="20">20 trận</option>
+          <option value="50" selected>50 trận</option>
+          <option value="100">100 trận</option>
+          <option value="200">200 trận</option>
+        </select>
+      </label>
+      <button id="btnRunBatch" class="btn-accent">📊 Chạy Batch Monte Carlo</button>
+      <span id="overrideBadge" class="badge warn hidden">Đang dùng đội hình tạm (chưa lưu)</span>
+    </div>
+
+    <div class="sim-grid">
+      <div class="viewer-card">
+        <div class="viewer-bar">
+          <div class="seg">
+            <button data-vmode="truth" class="active">Ground Truth</button>
+            <button data-vmode="a">Team A (FoW)</button>
+            <button data-vmode="b">Team B (FoW)</button>
+          </div>
+          <label><input type="checkbox" id="chkSensors" checked> Radar</label>
+          <label><input type="checkbox" id="chkLabels" checked> Nhãn</label>
+          <button id="btnResetView" class="btn-secondary sm">Reset Zoom</button>
+          <span id="simMeta" class="muted right">Chưa chạy trận nào</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="simCanvas"></canvas>
+        </div>
+        <div class="playback-bar">
+          <button id="btnPlay" class="btn-secondary sm">Play</button>
+          <select id="speedSel">
+            <option value="1">1x</option>
+            <option value="5">5x</option>
+            <option value="15" selected>15x</option>
+            <option value="40">40x</option>
+            <option value="100">100x</option>
+          </select>
+          <span id="timeLabel" class="mono">00:00 / 00:00</span>
+          <input type="range" id="scrubber" min="0" max="0" value="0">
+        </div>
+      </div>
+
+      <aside class="side-card">
+        <div class="sub-head">Trạng thái lực lượng (theo thời gian)</div>
+        <div id="liveUnits" class="scroll-box short">Chưa có dữ liệu</div>
+        <div class="sub-head">Event Log</div>
+        <div id="liveEvents" class="scroll-box"></div>
+      </aside>
+    </div>
+
+    <div id="resultsPanel" class="results-card hidden">
+      <div class="results-head">
+        <h3 id="resultsTitle">Kết quả</h3>
+        <span id="resultsSpeed" class="badge"></span>
+      </div>
+      <div id="winBarWrap" class="winbar-wrap hidden">
+        <div class="winbar">
+          <div id="barA" class="bar-a"></div>
+          <div id="barD" class="bar-d"></div>
+          <div id="barB" class="bar-b"></div>
+        </div>
+        <div id="winBarLabels" class="winbar-labels"></div>
+      </div>
+      <div id="kpiRow" class="kpi-row"></div>
+      <div class="tables-grid">
+        <div>
+          <h4>Hiệu suất Phương tiện</h4>
+          <div class="table-wrap"><table id="tblUnits"></table></div>
+        </div>
+        <div>
+          <h4>Phễu Vũ khí — Team A</h4>
+          <div class="table-wrap"><table id="tblWeaponsA"></table></div>
+          <h4 style="margin-top:12px;">Phễu Vũ khí — Team B</h4>
+          <div class="table-wrap"><table id="tblWeaponsB"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: WEAPONS -->
+  <section id="tab-weapons" class="panel">
+    <div class="split-layout">
+      <div class="list-pane">
+        <div class="pane-head">
+          <input id="wpSearch" placeholder="Tìm mã vũ khí...">
+          <div class="row-2">
+            <select id="wpFilterFaction">
+              <option value="">Tất cả phe</option>
+              <option value="eagle">eagle (Đại Bàng)</option>
+              <option value="dragon">dragon (Rồng)</option>
+              <option value="bear">bear (Gấu Trắng)</option>
+              <option value="lion">lion (Sư Tử)</option>
+            </select>
+            <select id="wpFilterType">
+              <option value="">Tất cả loại</option>
+            </select>
+          </div>
+          <div class="row-2">
+            <button id="btnWpClone" class="btn-secondary sm">+ Nhân bản</button>
+            <button id="btnWpDelete" class="btn-danger sm">🗑 Xóa</button>
+          </div>
+        </div>
+        <div id="wpList" class="item-list"></div>
+      </div>
+      <div class="editor-pane">
+        <div class="editor-head">
+          <h2 id="wpEditorTitle">Chọn một vũ khí để chỉnh sửa</h2>
+          <button id="btnSaveWeapons" class="btn-primary">💾 Lưu weapons.json</button>
+        </div>
+        <div id="wpForm" class="form-area"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SCENARIOS & FORMATIONS -->
+  <section id="tab-scenarios" class="panel">
+    <div class="split-layout">
+      <div class="list-pane narrow">
+        <div class="pane-head">
+          <div class="row-2">
+            <button id="btnScNew" class="btn-secondary sm">+ Tạo mới</button>
+            <button id="btnScClone" class="btn-secondary sm">Nhân bản</button>
+          </div>
+          <button id="btnScDelete" class="btn-danger sm">🗑 Xóa kịch bản</button>
+        </div>
+        <div id="scList" class="item-list"></div>
+      </div>
+      <div class="editor-pane">
+        <div class="editor-head">
+          <h2 id="scEditorTitle">Chọn một kịch bản</h2>
+          <div class="row-inline">
+            <button id="btnScTestNow" class="btn-accent">▶ Chạy thử ngay (chưa cần lưu)</button>
+            <button id="btnSaveScenarios" class="btn-primary">💾 Lưu scenarios.json</button>
+          </div>
+        </div>
+        <div id="scForm" class="form-area"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: DOCTRINES -->
+  <section id="tab-doctrines" class="panel">
+    <div class="editor-head">
+      <h2>Học thuyết AI theo Phe (doctrines.json)</h2>
+      <button id="btnSaveDoctrines" class="btn-primary">💾 Lưu doctrines.json</button>
+    </div>
+    <div id="docGrid" class="doc-grid"></div>
+  </section>
+
+  <!-- TAB 5: PLATFORMS / SENSORS / CONSTANTS -->
+  <section id="tab-systems" class="panel">
+    <div class="subtabs">
+      <button class="subtab active" data-sub="constants">🌡 Hằng số Vật lý (sim_constants.json)</button>
+      <button class="subtab" data-sub="incidents">⚡ Sự cố ngẫu nhiên (incidents.json)</button>
+      <button class="subtab" data-sub="platforms">🚢 Phương tiện & Loadout VLS (platforms.json)</button>
+      <button class="subtab" data-sub="sensors">📡 Cảm biến (sensors.json)</button>
+    </div>
+
+    <div id="sub-constants" class="subpanel active">
+      <div class="editor-head">
+        <h2>Hằng số Vật lý, Thủy âm & Sát thương</h2>
+        <button id="btnSaveConstants" class="btn-primary">💾 Lưu sim_constants.json</button>
+      </div>
+      <div id="constForm" class="form-area"></div>
+    </div>
+
+    <div id="sub-incidents" class="subpanel">
+      <div class="editor-head">
+        <h2>Sự kiện / Sự cố Ngẫu nhiên & Bất định Pk</h2>
+        <button id="btnSaveIncidents" class="btn-primary">💾 Lưu incidents.json</button>
+      </div>
+      <div id="incForm" class="form-area"></div>
+    </div>
+
+    <div id="sub-platforms" class="subpanel">
+      <div class="split-layout">
+        <div class="list-pane narrow">
+          <div id="pfList" class="item-list"></div>
+        </div>
+        <div class="editor-pane">
+          <div class="editor-head">
+            <h2 id="pfEditorTitle">Chọn phương tiện</h2>
+            <button id="btnSavePlatforms" class="btn-primary">💾 Lưu platforms.json</button>
+          </div>
+          <div id="pfForm" class="form-area"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sub-sensors" class="subpanel">
+      <div class="split-layout">
+        <div class="list-pane narrow">
+          <div id="snList" class="item-list"></div>
+        </div>
+        <div class="editor-pane">
+          <div class="editor-head">
+            <h2 id="snEditorTitle">Chọn cảm biến</h2>
+            <button id="btnSaveSensors" class="btn-primary">💾 Lưu sensors.json</button>
+          </div>
+          <div id="snForm" class="form-area"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

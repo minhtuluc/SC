@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SeaCombat Tactical Replay Viewer</title>
+<style>
+  :root {
+    --bg: #08121c;
+    --panel: #0e1d2d;
+    --border: #1e3a56;
+    --text: #d7e6f5;
+    --muted: #7f9bb8;
+    --teamA: #38bdf8;
+    --teamB: #f87171;
+    --accent: #22d3ee;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; color: var(--accent); letter-spacing: 0.5px; }
+  button, select, input[type=file] { background: #13283d; color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.active { background: #0c4a6e; border-color: var(--accent); color: #fff; }
+  .main { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+  #canvasWrap { position: relative; background: radial-gradient(circle at center, #0b1a29 0%, #060e16 100%); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .dropHint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; pointer-events: none; text-align: center; }
+  aside { background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
+  .section { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .section h2 { margin: 0 0 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  #unitsList { max-height: 44vh; overflow-y: auto; font-size: 11px; line-height: 1.45; }
+  .unitRow { display: flex; justify-content: space-between; padding: 2px 4px; border-radius: 3px; }
+  .unitRow.sunk { opacity: 0.4; text-decoration: line-through; }
+  .unitRow.mkill { color: var(--warn); }
+  #logBox { flex: 1; overflow-y: auto; font-size: 11px; padding: 8px 10px; line-height: 1.45; }
+  .evt { margin-bottom: 3px; }
+  .evt .t { color: var(--muted); margin-right: 4px; }
+  footer { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+  #scrubber { flex: 1; }
+  .badgeA { color: var(--teamA); font-weight: bold; }
+  .badgeB { color: var(--teamB); font-weight: bold; }
+  #meta { font-size: 12px; color: var(--muted); margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SEACOMBAT 2D VIEWER</h1>
+  <input type="file" id="fileInput" accept=".json">
+  <button id="btnTruth" class="active">Ground Truth</button>
+  <button id="btnA">Team A (FoW)</button>
+  <button id="btnB">Team B (FoW)</button>
+  <label style="font-size:12px;"><input type="checkbox" id="chkSensors" checked> Radar Rings</label>
+  <label style="font-size:12px;"><input type="checkbox" id="chkLabels" checked> Labels</label>
+  <span id="meta">Load replay.json (or drag &amp; drop)</span>
+</header>
+<div class="main">
+  <div id="canvasWrap">
+    <canvas id="c"></canvas>
+    <div id="hint" class="dropHint">Drop a <b>replay.json</b> file here<br>or click Choose File above</div>
+  </div>
+  <aside>
+    <div class="section">
+      <h2>Force Status</h2>
+      <div id="unitsList">—</div>
+    </div>
+    <div class="section" style="border-bottom:none; padding-bottom:2px;"><h2>Tactical Event Log</h2></div>
+    <div id="logBox"></div>
+  </aside>
+</div>
+<footer>
+  <button id="btnPlay">Play</button>
+  <select id="speedSel">
+    <option value="1">1x</option>
+    <option value="5">5x</option>
+    <option value="15" selected>15x</option>
+    <option value="40">40x</option>
+    <option value="100">100x</option>
+  </select>
+  <span id="timeLabel" style="font-size:12px; min-width:85px;">00:00 / 00:00</span>
+  <input type="range" id="scrubber" min="0" max="0" value="0">
+</footer>
+<script>
+let replay = null;
+let viewMode = 'truth'; // truth | a | b
+let idx = 0;
+let playing = false;
+let lastFrame = 0;
+let accum = 0;
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const hint = document.getElementById('hint');
+const scrubber = document.getElementById('scrubber');
+const timeLabel = document.getElementById('timeLabel');
+const meta = document.getElementById('meta');
+const unitsList = document.getElementById('unitsList');
+const logBox = document.getElementById('logBox');
+
+function resize() {
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth * devicePixelRatio;
+  canvas.height = wrap.clientHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function loadJson(text) {
+  replay = JSON.parse(text);
+  idx = 0; playing = false; accum = 0;
+  document.getElementById('btnPlay').textContent = 'Play';
+  scrubber.max = Math.max(0, replay.snapshots.length - 1);
+  scrubber.value = 0;
+  hint.style.display = 'none';
+  meta.textContent = `${replay.scenario_id} | seed=${replay.seed} | Winner: ${replay.winner} @ ${fmtTime(replay.duration_s)}`;
+  draw();
+  updateSidebar();
+}
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => loadJson(r.result); r.readAsText(f);
+});
+const wrap = document.getElementById('canvasWrap');
+wrap.addEventListener('dragover', e => e.preventDefault());
+wrap.addEventListener('drop', e => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => loadJson(r.result); r.readAsText(f);
+});
+
+for (const [id, mode] of [['btnTruth','truth'],['btnA','a'],['btnB','b']]) {
+  document.getElementById(id).addEventListener('click', () => {
+    viewMode = mode;
+    document.querySelectorAll('header button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    draw();
+  });
+}
+document.getElementById('chkSensors').addEventListener('change', draw);
+document.getElementById('chkLabels').addEventListener('change', draw);
+document.getElementById('btnPlay').addEventListener('click', () => {
+  if (!replay) return;
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? 'Pause' : 'Play';
+  lastFrame = performance.now();
+});
+scrubber.addEventListener('input', () => { idx = Number(scrubber.value); draw(); updateSidebar(); });
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function draw() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  if (!replay || replay.snapshots.length === 0) return;
+
+  const snap = replay.snapshots[idx];
+  const pad = 28;
+  const scale = Math.min((w - pad*2) / replay.width_m, (h - pad*2) / replay.height_m);
+  const ox = (w - replay.width_m * scale) / 2;
+  const oy = (h - replay.height_m * scale) / 2;
+  const toX = x => ox + x * scale;
+  const toY = y => oy + (replay.height_m - y) * scale;
+
+  // Grid (every 50 km)
+  ctx.strokeStyle = 'rgba(30,58,86,0.45)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx <= replay.width_m; gx += 50000) {
+    ctx.beginPath(); ctx.moveTo(toX(gx), toY(0)); ctx.lineTo(toX(gx), toY(replay.height_m)); ctx.stroke();
+  }
+  for (let gy = 0; gy <= replay.height_m; gy += 50000) {
+    ctx.beginPath(); ctx.moveTo(toX(0), toY(gy)); ctx.lineTo(toX(replay.width_m), toY(gy)); ctx.stroke();
+  }
+
+  // Objective zone
+  ctx.strokeStyle = 'rgba(251,191,36,0.45)';
+  ctx.setLineDash([6,4]);
+  ctx.beginPath();
+  ctx.arc(toX(replay.objective_x), toY(replay.objective_y), replay.objective_radius_m * scale, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const showSensors = document.getElementById('chkSensors').checked;
+  const showLabels = document.getElementById('chkLabels').checked;
+
+  // Track overlays in FoW mode
+  if (viewMode === 'a' || viewMode === 'b') {
+    const tracks = viewMode === 'a' ? snap.tracks_a : snap.tracks_b;
+    const color = viewMode === 'a' ? '#f87171' : '#38bdf8';
+    for (const tr of tracks) {
+      const x = toX(tr.x), y = toY(tr.y);
+      ctx.strokeStyle = tr.level === 3 ? color : 'rgba(251,191,36,0.6)';
+      ctx.lineWidth = 1.2;
+      if (tr.level < 3) {
+        ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.arc(x, y, Math.max(8, tr.uncertainty_m * scale), 0, Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeRect(x-6, y-6, 12, 12);
+      }
+      if (showLabels) {
+        ctx.fillStyle = color; ctx.font = '10px monospace';
+        ctx.fillText(`TRK#${tr.target_id} L${tr.level}`, x+9, y+3);
+      }
+    }
+  }
+
+  // Units
+  for (const u of snap.units) {
+    if (viewMode === 'a' && u.team !== 0) continue;
+    if (viewMode === 'b' && u.team !== 1) continue;
+    const x = toX(u.x), y = toY(u.y);
+    const col = u.team === 0 ? '#38bdf8' : '#f87171';
+
+    if (showSensors && !u.sunk && u.radar_on && u.radar_range_m > 0) {
+      ctx.strokeStyle = u.team === 0 ? 'rgba(56,189,248,0.16)' : 'rgba(248,113,113,0.16)';
+      ctx.setLineDash([5,5]);
+      ctx.beginPath(); ctx.arc(x, y, u.radar_range_m * scale, 0, Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = u.sunk ? 0.35 : 1.0;
+    ctx.fillStyle = u.mission_killed ? '#fbbf24' : col;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+
+    if (u.domain === 'surface') {
+      ctx.fillRect(-5, -5, 10, 10);
+    } else if (u.domain === 'subsurface') {
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI*2); ctx.fill();
+      if (u.snorkel) { ctx.strokeStyle = '#fbbf24'; ctx.stroke(); }
+    } else {
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(5, 5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    if (showLabels) {
+      ctx.fillStyle = u.sunk ? '#64748b' : '#e2e8f0';
+      ctx.font = '10px monospace';
+      ctx.fillText(`${u.callsign}${u.sunk?' [X]':u.mission_killed?' [MK]':''}`, x + 8, y + 3);
+    }
+  }
+
+  // Munitions
+  for (const m of snap.munitions) {
+    const x = toX(m.x), y = toY(m.y);
+    ctx.fillStyle = m.type === 'sam' ? '#a7f3d0' : (m.type === 'torpedo' ? '#fde047' : (m.team === 0 ? '#7dd3fc' : '#fca5a5'));
+    ctx.beginPath(); ctx.arc(x, y, m.type === 'sam' ? 2 : 3, 0, Math.PI*2); ctx.fill();
+  }
+
+  timeLabel.textContent = `${fmtTime(snap.time_s)} / ${fmtTime(replay.duration_s)}`;
+}
+
+function updateSidebar() {
+  if (!replay) return;
+  const snap = replay.snapshots[idx];
+  unitsList.innerHTML = snap.units.map(u => {
+    const cls = u.sunk ? 'unitRow sunk' : (u.mission_killed ? 'unitRow mkill' : 'unitRow');
+    const bCls = u.team === 0 ? 'badgeA' : 'badgeB';
+    const extra = u.domain === 'subsurface' ? `B${u.battery_pct}%` : `A${u.ammo_left}`;
+    return `<div class="${cls}"><span class="${bCls}">${u.callsign}</span><span>${u.hull_pct.toFixed(0)}% | ${extra}</span></div>`;
+  }).join('');
+
+  const evs = replay.events.filter(e => e.time_s <= snap.time_s).slice(-80).reverse();
+  logBox.innerHTML = evs.map(e => {
+    const c = e.team === 'TeamA' ? '#38bdf8' : (e.team === 'TeamB' ? '#f87171' : '#94a3b8');
+    return `<div class="evt"><span class="t">${fmtTime(e.time_s)}</span><span style="color:${c}">${e.message}</span></div>`;
+  }).join('');
+}
+
+function loop(now) {
+  if (playing && replay) {
+    const dt = (now - lastFrame) / 1000;
+    lastFrame = now;
+    const speed = Number(document.getElementById('speedSel').value);
+    accum += dt * speed;
+    const step = Math.floor(accum);
+    if (step > 0) {
+      accum -= step;
+      idx = Math.min(replay.snapshots.length - 1, idx + step);
+      scrubber.value = idx;
+      draw();
+      updateSidebar();
+      if (idx >= replay.snapshots.length - 1) {
+        playing = false;
+        document.getElementById('btnPlay').textContent = 'Play';
+      }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

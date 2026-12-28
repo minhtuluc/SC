@@ -1,0 +1,599 @@
+[
+  {
+    "id": "DDG-51-FltIII",
+    "factions": ["eagle"],
+    "domain": "surface",
+    "role_tags": ["ddg", "iamd", "asw"],
+    "displacement_tons": 9700,
+    "default_altitude_m": 25,
+    "max_speed_mps": 15.4,
+    "cruise_speed_mps": 10.3,
+    "turn_rate_rad_s": 0.035,
+    "rcs_m2": 550,
+    "ir_signature": 1.2,
+    "acoustic_base_db": 138,
+    "target_strength_db": 22,
+    "hull_hp": 960,
+    "subsystems": { "sensors": 260, "weapons": 280, "propulsion": 240, "flight_deck": 100 },
+    "damage_control_rate": 4.2,
+    "cec_tier": 1,
+    "sensor_ids": ["AN-SPY-6-V1", "AN-SLQ-32-V7-ESM", "EO-IR-US", "AN-SQS-53C", "AN-SQR-20-VDS"],
+    "launch_mounts": [
+      { "mount_id": "vls_main", "mount_class": "mk41_vls", "cells": 96, "allowed_weapon_ids": ["RIM-174", "RIM-66M", "RIM-162-Blk2", "RGM-109E-MST", "RGM-158C", "RUM-139C"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["Mk-15-Mod25"] },
+      { "mount_id": "laser_1", "mount_class": "laser_hel", "cells": 1, "allowed_weapon_ids": ["Mk-5-HEL"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 36, "active_rf_decoy_ammo": 8, "acoustic_decoy_ammo": 6, "ew_jam_power": 1.2, "cooldown_s": 10 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_main": { "RIM-174": 24, "RIM-66M": 28, "RIM-162-Blk2": 64, "RGM-158C": 8, "RGM-109E-MST": 8, "RUM-139C": 12 },
+        "ciws_1": { "Mk-15-Mod25": 6 },
+        "laser_1": { "Mk-5-HEL": 1 }
+      }
+    }
+  },
+  {
+    "id": "FFG-62",
+    "factions": ["eagle"],
+    "domain": "surface",
+    "role_tags": ["frigate", "asw"],
+    "displacement_tons": 7300,
+    "default_altitude_m": 22,
+    "max_speed_mps": 13.4,
+    "cruise_speed_mps": 9.8,
+    "turn_rate_rad_s": 0.04,
+    "rcs_m2": 220,
+    "ir_signature": 0.9,
+    "acoustic_base_db": 130,
+    "target_strength_db": 18,
+    "hull_hp": 780,
+    "subsystems": { "sensors": 210, "weapons": 200, "propulsion": 200, "flight_deck": 100 },
+    "damage_control_rate": 3.2,
+    "cec_tier": 1,
+    "sensor_ids": ["AN-SPY-6-V3", "AN-SLQ-32-V7-ESM", "EO-IR-US", "AN-SQR-20-VDS"],
+    "launch_mounts": [
+      { "mount_id": "vls_main", "mount_class": "mk41_vls", "cells": 32, "allowed_weapon_ids": ["RIM-66M", "RIM-162-Blk2", "RUM-139C"] },
+      { "mount_id": "deck_nsm", "mount_class": "deck_ashm", "cells": 16, "allowed_weapon_ids": ["RGM-184A"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["Mk-15-Mod25"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 24, "active_rf_decoy_ammo": 6, "acoustic_decoy_ammo": 6, "ew_jam_power": 0.8, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_main": { "RIM-66M": 12, "RIM-162-Blk2": 48, "RUM-139C": 8 },
+        "deck_nsm": { "RGM-184A": 16 },
+        "ciws_1": { "Mk-15-Mod25": 6 }
+      }
+    }
+  },
+  {
+    "id": "SSN-774-BlkV",
+    "factions": ["eagle"],
+    "domain": "subsurface",
+    "role_tags": ["ssn", "asw", "strike"],
+    "displacement_tons": 10200,
+    "default_altitude_m": -150,
+    "max_speed_mps": 13.5,
+    "cruise_speed_mps": 3.1,
+    "turn_rate_rad_s": 0.05,
+    "rcs_m2": 5,
+    "ir_signature": 0.1,
+    "acoustic_base_db": 100,
+    "cavitation_speed_kt": 14,
+    "target_strength_db": 8,
+    "hull_hp": 620,
+    "subsystems": { "sensors": 180, "weapons": 180, "propulsion": 180, "flight_deck": 1 },
+    "damage_control_rate": 2.4,
+    "cec_tier": 2,
+    "sensor_ids": ["AN-BQQ-10"],
+    "launch_mounts": [
+      { "mount_id": "vls_vpm", "mount_class": "mk41_vls", "cells": 40, "allowed_weapon_ids": ["RGM-109E-MST"] },
+      { "mount_id": "tubes", "mount_class": "torp_533mm", "cells": 24, "allowed_weapon_ids": ["Mk-48-Mod7"] }
+    ],
+    "decoys_ew": { "acoustic_decoy_ammo": 8, "cooldown_s": 15 },
+    "battery_aip_spec": { "type": "nuclear", "battery_capacity_kwh": 999999, "aip_endurance_s": 0, "aip_max_speed_mps": 0 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_vpm": { "RGM-109E-MST": 24 },
+        "tubes": { "Mk-48-Mod7": 20 }
+      }
+    }
+  },
+  {
+    "id": "MH-60R",
+    "factions": ["eagle"],
+    "domain": "air",
+    "role_tags": ["heli", "asw"],
+    "displacement_tons": 10,
+    "default_altitude_m": 600,
+    "max_speed_mps": 75,
+    "cruise_speed_mps": 60,
+    "turn_rate_rad_s": 0.25,
+    "endurance_s": 10800,
+    "rcs_m2": 3.5,
+    "ir_signature": 0.8,
+    "hull_hp": 70,
+    "subsystems": { "sensors": 40, "weapons": 30, "propulsion": 30, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 1,
+    "sensor_ids": ["Light-Surface-Radar", "AN-AQS-22"],
+    "launch_mounts": [
+      { "mount_id": "pylons", "mount_class": "torp_324mm", "cells": 3, "allowed_weapon_ids": ["Mk-54-Mod1"] }
+    ],
+    "loadout_presets": {
+      "balanced": { "pylons": { "Mk-54-Mod1": 3 } }
+    }
+  },
+  {
+    "id": "MQ-9B-Sea",
+    "factions": ["eagle"],
+    "domain": "air",
+    "role_tags": ["uav", "isr"],
+    "displacement_tons": 5,
+    "default_altitude_m": 6500,
+    "max_speed_mps": 95,
+    "cruise_speed_mps": 70,
+    "turn_rate_rad_s": 0.15,
+    "endurance_s": 36000,
+    "rcs_m2": 0.9,
+    "ir_signature": 0.4,
+    "hull_hp": 45,
+    "subsystems": { "sensors": 30, "weapons": 10, "propulsion": 20, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 1,
+    "sensor_ids": ["UAV-SAR-EO"],
+    "launch_mounts": [],
+    "loadout_presets": {}
+  },
+  {
+    "id": "Type-055",
+    "factions": ["dragon"],
+    "domain": "surface",
+    "role_tags": ["ddg", "iamd", "strike"],
+    "displacement_tons": 13000,
+    "default_altitude_m": 28,
+    "max_speed_mps": 15.4,
+    "cruise_speed_mps": 10.3,
+    "turn_rate_rad_s": 0.032,
+    "rcs_m2": 450,
+    "ir_signature": 1.2,
+    "acoustic_base_db": 138,
+    "target_strength_db": 23,
+    "hull_hp": 1120,
+    "subsystems": { "sensors": 300, "weapons": 320, "propulsion": 280, "flight_deck": 120 },
+    "damage_control_rate": 4.6,
+    "cec_tier": 1,
+    "sensor_ids": ["Type-346B-AESA", "ESM-726-CN", "IRST-CN", "SJD-9-HMS", "SJG-311-VDS"],
+    "launch_mounts": [
+      { "mount_id": "vls_main", "mount_class": "cn_850mm_vls", "cells": 112, "allowed_weapon_ids": ["HHQ-9B", "FM-3000N", "YJ-18", "YJ-21", "Yu-8"] },
+      { "mount_id": "pd_sam", "mount_class": "short_sam_rail", "cells": 24, "allowed_weapon_ids": ["HHQ-10"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["H-PJ-11"] },
+      { "mount_id": "laser_1", "mount_class": "laser_hel", "cells": 1, "allowed_weapon_ids": ["LW-30N-HEL"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 40, "active_rf_decoy_ammo": 8, "acoustic_decoy_ammo": 6, "ew_jam_power": 1.0, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_main": { "HHQ-9B": 48, "FM-3000N": 64, "YJ-18": 24, "YJ-21": 12, "Yu-8": 12 },
+        "pd_sam": { "HHQ-10": 24 },
+        "ciws_1": { "H-PJ-11": 8 },
+        "laser_1": { "LW-30N-HEL": 1 }
+      }
+    }
+  },
+  {
+    "id": "Type-054B",
+    "factions": ["dragon"],
+    "domain": "surface",
+    "role_tags": ["frigate", "asw"],
+    "displacement_tons": 5800,
+    "default_altitude_m": 22,
+    "max_speed_mps": 13.9,
+    "cruise_speed_mps": 9.8,
+    "turn_rate_rad_s": 0.042,
+    "rcs_m2": 240,
+    "ir_signature": 0.9,
+    "acoustic_base_db": 132,
+    "target_strength_db": 18,
+    "hull_hp": 680,
+    "subsystems": { "sensors": 190, "weapons": 190, "propulsion": 180, "flight_deck": 90 },
+    "damage_control_rate": 2.9,
+    "cec_tier": 2,
+    "sensor_ids": ["S-Band-AESA-054B", "ESM-726-CN", "IRST-CN", "SJD-9-HMS", "SJG-311-VDS"],
+    "launch_mounts": [
+      { "mount_id": "vls_sam", "mount_class": "cn_hk16_vls", "cells": 32, "allowed_weapon_ids": ["HHQ-16C"] },
+      { "mount_id": "deck_ashm", "mount_class": "deck_ashm", "cells": 8, "allowed_weapon_ids": ["YJ-83J"] },
+      { "mount_id": "pd_sam", "mount_class": "short_sam_rail", "cells": 24, "allowed_weapon_ids": ["HHQ-10"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["H-PJ-11"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 24, "active_rf_decoy_ammo": 4, "acoustic_decoy_ammo": 6, "ew_jam_power": 0.7, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_sam": { "HHQ-16C": 32 },
+        "deck_ashm": { "YJ-83J": 8 },
+        "pd_sam": { "HHQ-10": 24 },
+        "ciws_1": { "H-PJ-11": 8 }
+      }
+    }
+  },
+  {
+    "id": "USV-CN-Armed",
+    "factions": ["dragon"],
+    "domain": "surface",
+    "role_tags": ["usv"],
+    "displacement_tons": 180,
+    "default_altitude_m": 4,
+    "max_speed_mps": 22.0,
+    "cruise_speed_mps": 15.0,
+    "turn_rate_rad_s": 0.14,
+    "rcs_m2": 8.0,
+    "ir_signature": 0.35,
+    "acoustic_base_db": 128,
+    "target_strength_db": 5,
+    "hull_hp": 75,
+    "subsystems": { "sensors": 25, "weapons": 25, "propulsion": 25, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 2,
+    "sensor_ids": ["USV-EO-Nav"],
+    "launch_mounts": [
+      { "mount_id": "pod", "mount_class": "usv_launcher", "cells": 4, "allowed_weapon_ids": ["YJ-9-Light"] }
+    ],
+    "loadout_presets": {
+      "balanced": { "pod": { "YJ-9-Light": 4 } }
+    }
+  },
+  {
+    "id": "Type-039C",
+    "factions": ["dragon"],
+    "domain": "subsurface",
+    "role_tags": ["ssk", "aip", "asw"],
+    "displacement_tons": 3600,
+    "default_altitude_m": -140,
+    "max_speed_mps": 9.8,
+    "cruise_speed_mps": 2.6,
+    "turn_rate_rad_s": 0.06,
+    "rcs_m2": 3,
+    "ir_signature": 0.1,
+    "acoustic_base_db": 97,
+    "cavitation_speed_kt": 11,
+    "target_strength_db": 6,
+    "hull_hp": 380,
+    "subsystems": { "sensors": 120, "weapons": 120, "propulsion": 120, "flight_deck": 1 },
+    "damage_control_rate": 1.2,
+    "cec_tier": 3,
+    "sensor_ids": ["SQC-2-Sub-Sonar"],
+    "launch_mounts": [
+      { "mount_id": "tubes", "mount_class": "torp_533mm", "cells": 18, "allowed_weapon_ids": ["Yu-6", "YJ-18"] }
+    ],
+    "decoys_ew": { "acoustic_decoy_ammo": 6, "cooldown_s": 15 },
+    "battery_aip_spec": { "type": "aip", "battery_capacity_kwh": 9000, "aip_endurance_s": 28800, "aip_max_speed_mps": 2.8, "snorkel_charge_rate_kw": 3000, "snorkel_threshold_pct": 15 },
+    "loadout_presets": {
+      "balanced": { "tubes": { "Yu-6": 12, "YJ-18": 6 } }
+    }
+  },
+  {
+    "id": "Z-20F",
+    "factions": ["dragon"],
+    "domain": "air",
+    "role_tags": ["heli", "asw"],
+    "displacement_tons": 10,
+    "default_altitude_m": 600,
+    "max_speed_mps": 74,
+    "cruise_speed_mps": 58,
+    "turn_rate_rad_s": 0.25,
+    "endurance_s": 10000,
+    "rcs_m2": 4.0,
+    "ir_signature": 0.85,
+    "hull_hp": 70,
+    "subsystems": { "sensors": 40, "weapons": 30, "propulsion": 30, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 2,
+    "sensor_ids": ["Light-Surface-Radar", "Dipping-Z20F"],
+    "launch_mounts": [
+      { "mount_id": "pylons", "mount_class": "torp_324mm", "cells": 2, "allowed_weapon_ids": ["Yu-7"] }
+    ],
+    "loadout_presets": {
+      "balanced": { "pylons": { "Yu-7": 2 } }
+    }
+  },
+  {
+    "id": "WZ-7-ISR",
+    "factions": ["dragon"],
+    "domain": "air",
+    "role_tags": ["uav", "isr"],
+    "displacement_tons": 7,
+    "default_altitude_m": 12000,
+    "max_speed_mps": 200,
+    "cruise_speed_mps": 150,
+    "turn_rate_rad_s": 0.08,
+    "endurance_s": 36000,
+    "rcs_m2": 2.0,
+    "ir_signature": 0.7,
+    "hull_hp": 55,
+    "subsystems": { "sensors": 30, "weapons": 10, "propulsion": 20, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 1,
+    "sensor_ids": ["UAV-SAR-EO"],
+    "launch_mounts": [],
+    "loadout_presets": {}
+  },
+  {
+    "id": "Project-22350",
+    "factions": ["bear"],
+    "domain": "surface",
+    "role_tags": ["frigate", "ddg", "asw"],
+    "displacement_tons": 5400,
+    "default_altitude_m": 22,
+    "max_speed_mps": 14.9,
+    "cruise_speed_mps": 9.8,
+    "turn_rate_rad_s": 0.042,
+    "rcs_m2": 260,
+    "ir_signature": 1.0,
+    "acoustic_base_db": 136,
+    "target_strength_db": 18,
+    "hull_hp": 670,
+    "subsystems": { "sensors": 190, "weapons": 200, "propulsion": 180, "flight_deck": 90 },
+    "damage_control_rate": 2.8,
+    "cec_tier": 2,
+    "sensor_ids": ["5P-20K-AESA", "TK-25E-ESM", "IRST-RU", "MGK-335EM", "VDS-RU-Towed"],
+    "launch_mounts": [
+      { "mount_id": "vls_uksk", "mount_class": "ru_uksk_vls", "cells": 16, "allowed_weapon_ids": ["3M54", "3M22", "91RT2"] },
+      { "mount_id": "vls_redut", "mount_class": "ru_redut_vls", "cells": 32, "allowed_weapon_ids": ["9M96E2", "9M100"] },
+      { "mount_id": "pd_sam", "mount_class": "short_sam_rail", "cells": 8, "allowed_weapon_ids": ["57E6M-Pantsir"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["3M89M-CIWS"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 28, "active_rf_decoy_ammo": 4, "acoustic_decoy_ammo": 6, "ew_jam_power": 0.85, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_uksk": { "3M54": 8, "3M22": 4, "91RT2": 4 },
+        "vls_redut": { "9M96E2": 24, "9M100": 32 },
+        "pd_sam": { "57E6M-Pantsir": 8 },
+        "ciws_1": { "3M89M-CIWS": 8 }
+      }
+    }
+  },
+  {
+    "id": "Project-22800",
+    "factions": ["bear"],
+    "domain": "surface",
+    "role_tags": ["corvette", "fast_attack"],
+    "displacement_tons": 800,
+    "default_altitude_m": 12,
+    "max_speed_mps": 15.4,
+    "cruise_speed_mps": 10.0,
+    "turn_rate_rad_s": 0.08,
+    "rcs_m2": 45,
+    "ir_signature": 0.55,
+    "acoustic_base_db": 132,
+    "target_strength_db": 10,
+    "hull_hp": 180,
+    "subsystems": { "sensors": 70, "weapons": 70, "propulsion": 60, "flight_deck": 1 },
+    "damage_control_rate": 0.9,
+    "cec_tier": 3,
+    "sensor_ids": ["Light-Surface-Radar", "TK-25E-ESM"],
+    "launch_mounts": [
+      { "mount_id": "vls_uksk", "mount_class": "ru_uksk_vls", "cells": 8, "allowed_weapon_ids": ["3M54", "3M22"] },
+      { "mount_id": "pd_sam", "mount_class": "short_sam_rail", "cells": 8, "allowed_weapon_ids": ["57E6M-Pantsir"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["3M89M-CIWS"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 12, "cooldown_s": 14 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_uksk": { "3M54": 6, "3M22": 2 },
+        "pd_sam": { "57E6M-Pantsir": 8 },
+        "ciws_1": { "3M89M-CIWS": 8 }
+      }
+    }
+  },
+  {
+    "id": "Project-885M",
+    "factions": ["bear"],
+    "domain": "subsurface",
+    "role_tags": ["ssn", "ssgn", "asw"],
+    "displacement_tons": 13800,
+    "default_altitude_m": -160,
+    "max_speed_mps": 14.5,
+    "cruise_speed_mps": 3.2,
+    "turn_rate_rad_s": 0.045,
+    "rcs_m2": 6,
+    "ir_signature": 0.1,
+    "acoustic_base_db": 99,
+    "cavitation_speed_kt": 15,
+    "target_strength_db": 9,
+    "hull_hp": 720,
+    "subsystems": { "sensors": 210, "weapons": 220, "propulsion": 200, "flight_deck": 1 },
+    "damage_control_rate": 2.6,
+    "cec_tier": 3,
+    "sensor_ids": ["MGK-600-Sub-Sonar"],
+    "launch_mounts": [
+      { "mount_id": "vls_uksk", "mount_class": "ru_uksk_vls", "cells": 32, "allowed_weapon_ids": ["3M54", "3M22"] },
+      { "mount_id": "tubes", "mount_class": "torp_533mm", "cells": 24, "allowed_weapon_ids": ["UGST", "VA-111"] }
+    ],
+    "decoys_ew": { "acoustic_decoy_ammo": 8, "cooldown_s": 15 },
+    "battery_aip_spec": { "type": "nuclear", "battery_capacity_kwh": 999999 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_uksk": { "3M54": 20, "3M22": 12 },
+        "tubes": { "UGST": 18, "VA-111": 6 }
+      }
+    }
+  },
+  {
+    "id": "Project-636-3",
+    "factions": ["bear"],
+    "domain": "subsurface",
+    "role_tags": ["ssk", "asw"],
+    "displacement_tons": 3950,
+    "default_altitude_m": -140,
+    "max_speed_mps": 9.3,
+    "cruise_speed_mps": 2.6,
+    "turn_rate_rad_s": 0.06,
+    "rcs_m2": 3,
+    "ir_signature": 0.1,
+    "acoustic_base_db": 95,
+    "cavitation_speed_kt": 11,
+    "target_strength_db": 6,
+    "hull_hp": 390,
+    "subsystems": { "sensors": 120, "weapons": 120, "propulsion": 120, "flight_deck": 1 },
+    "damage_control_rate": 1.2,
+    "cec_tier": 3,
+    "sensor_ids": ["MGK-400E-Sub-Sonar"],
+    "launch_mounts": [
+      { "mount_id": "tubes", "mount_class": "torp_533mm", "cells": 18, "allowed_weapon_ids": ["UGST", "3M54"] }
+    ],
+    "decoys_ew": { "acoustic_decoy_ammo": 6, "cooldown_s": 15 },
+    "battery_aip_spec": { "type": "diesel_electric", "battery_capacity_kwh": 5200, "snorkel_charge_rate_kw": 2600, "snorkel_threshold_pct": 15 },
+    "loadout_presets": {
+      "balanced": { "tubes": { "UGST": 14, "3M54": 4 } }
+    }
+  },
+  {
+    "id": "Ka-27M",
+    "factions": ["bear"],
+    "domain": "air",
+    "role_tags": ["heli", "asw"],
+    "displacement_tons": 11,
+    "default_altitude_m": 600,
+    "max_speed_mps": 68,
+    "cruise_speed_mps": 55,
+    "turn_rate_rad_s": 0.22,
+    "endurance_s": 9000,
+    "rcs_m2": 5.0,
+    "ir_signature": 0.9,
+    "hull_hp": 72,
+    "subsystems": { "sensors": 40, "weapons": 30, "propulsion": 30, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 3,
+    "sensor_ids": ["Light-Surface-Radar", "VGS-3-Dipping"],
+    "launch_mounts": [
+      { "mount_id": "bay", "mount_class": "torp_324mm", "cells": 2, "allowed_weapon_ids": ["MTT-324"] }
+    ],
+    "loadout_presets": {
+      "balanced": { "bay": { "MTT-324": 2 } }
+    }
+  },
+  {
+    "id": "Type-45",
+    "factions": ["lion"],
+    "domain": "surface",
+    "role_tags": ["ddg", "iamd"],
+    "displacement_tons": 8500,
+    "default_altitude_m": 28,
+    "max_speed_mps": 15.4,
+    "cruise_speed_mps": 10.3,
+    "turn_rate_rad_s": 0.038,
+    "rcs_m2": 320,
+    "ir_signature": 1.0,
+    "acoustic_base_db": 134,
+    "target_strength_db": 20,
+    "hull_hp": 870,
+    "subsystems": { "sensors": 260, "weapons": 240, "propulsion": 220, "flight_deck": 100 },
+    "damage_control_rate": 3.8,
+    "cec_tier": 1,
+    "sensor_ids": ["Type-1045-AESA", "L-Band-Volume-EU", "ESM-North", "IRST-Gate-EU"],
+    "launch_mounts": [
+      { "mount_id": "vls_sylver", "mount_class": "sylver_vls", "cells": 48, "allowed_weapon_ids": ["LR-SAM-45"] },
+      { "mount_id": "vls_camm", "mount_class": "camm_vls", "cells": 6, "allowed_weapon_ids": ["VL-MRSAM-26"] },
+      { "mount_id": "deck_nsm", "mount_class": "deck_ashm", "cells": 8, "allowed_weapon_ids": ["RGM-184A"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["Mk-15-Mod25"] },
+      { "mount_id": "laser_1", "mount_class": "laser_hel", "cells": 1, "allowed_weapon_ids": ["HEL-UK-50kW"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 32, "active_rf_decoy_ammo": 6, "acoustic_decoy_ammo": 4, "ew_jam_power": 1.0, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_sylver": { "LR-SAM-45": 48 },
+        "vls_camm": { "VL-MRSAM-26": 24 },
+        "deck_nsm": { "RGM-184A": 8 },
+        "ciws_1": { "Mk-15-Mod25": 6 },
+        "laser_1": { "HEL-UK-50kW": 1 }
+      }
+    }
+  },
+  {
+    "id": "Type-26",
+    "factions": ["lion"],
+    "domain": "surface",
+    "role_tags": ["frigate", "asw"],
+    "displacement_tons": 8000,
+    "default_altitude_m": 22,
+    "max_speed_mps": 13.4,
+    "cruise_speed_mps": 9.3,
+    "turn_rate_rad_s": 0.04,
+    "rcs_m2": 210,
+    "ir_signature": 0.85,
+    "acoustic_base_db": 124,
+    "target_strength_db": 16,
+    "hull_hp": 830,
+    "subsystems": { "sensors": 240, "weapons": 220, "propulsion": 220, "flight_deck": 110 },
+    "damage_control_rate": 3.5,
+    "cec_tier": 1,
+    "sensor_ids": ["Type-997-3D", "ESM-North", "IRST-Gate-EU", "Type-2150-HMS", "Type-2087-VDS"],
+    "launch_mounts": [
+      { "mount_id": "vls_camm", "mount_class": "camm_vls", "cells": 12, "allowed_weapon_ids": ["VL-MRSAM-26"] },
+      { "mount_id": "deck_nsm", "mount_class": "deck_ashm", "cells": 16, "allowed_weapon_ids": ["RGM-184A"] },
+      { "mount_id": "torps", "mount_class": "torp_324mm", "cells": 4, "allowed_weapon_ids": ["324mm-LWT-EU"] },
+      { "mount_id": "ciws_1", "mount_class": "ciws_gun", "cells": 1, "allowed_weapon_ids": ["Mk-15-Mod25"] }
+    ],
+    "decoys_ew": { "chaff_ir_ammo": 28, "active_rf_decoy_ammo": 6, "acoustic_decoy_ammo": 8, "ew_jam_power": 0.9, "cooldown_s": 12 },
+    "loadout_presets": {
+      "balanced": {
+        "vls_camm": { "VL-MRSAM-26": 48 },
+        "deck_nsm": { "RGM-184A": 16 },
+        "torps": { "324mm-LWT-EU": 4 },
+        "ciws_1": { "Mk-15-Mod25": 6 }
+      }
+    }
+  },
+  {
+    "id": "Type-212CD",
+    "factions": ["lion"],
+    "domain": "subsurface",
+    "role_tags": ["ssk", "aip", "asw"],
+    "displacement_tons": 2500,
+    "default_altitude_m": -150,
+    "max_speed_mps": 10.3,
+    "cruise_speed_mps": 2.6,
+    "turn_rate_rad_s": 0.07,
+    "rcs_m2": 2.0,
+    "ir_signature": 0.05,
+    "acoustic_base_db": 92,
+    "cavitation_speed_kt": 12,
+    "target_strength_db": 2,
+    "hull_hp": 310,
+    "subsystems": { "sensors": 110, "weapons": 100, "propulsion": 100, "flight_deck": 1 },
+    "damage_control_rate": 1.0,
+    "cec_tier": 2,
+    "sensor_ids": ["Sub-Sonar-212CD"],
+    "launch_mounts": [
+      { "mount_id": "tubes", "mount_class": "torp_533mm", "cells": 14, "allowed_weapon_ids": ["DM2A4"] }
+    ],
+    "decoys_ew": { "acoustic_decoy_ammo": 6, "cooldown_s": 15 },
+    "battery_aip_spec": { "type": "aip", "battery_capacity_kwh": 9500, "aip_endurance_s": 36000, "aip_max_speed_mps": 3.1, "snorkel_charge_rate_kw": 2900, "snorkel_threshold_pct": 15 },
+    "loadout_presets": {
+      "balanced": { "tubes": { "DM2A4": 14 } }
+    }
+  },
+  {
+    "id": "AW101-ASW",
+    "factions": ["lion"],
+    "domain": "air",
+    "role_tags": ["heli", "asw"],
+    "displacement_tons": 14,
+    "default_altitude_m": 600,
+    "max_speed_mps": 77,
+    "cruise_speed_mps": 62,
+    "turn_rate_rad_s": 0.22,
+    "endurance_s": 14400,
+    "rcs_m2": 6.0,
+    "ir_signature": 0.9,
+    "hull_hp": 85,
+    "subsystems": { "sensors": 45, "weapons": 35, "propulsion": 35, "flight_deck": 1 },
+    "damage_control_rate": 0,
+    "cec_tier": 1,
+    "sensor_ids": ["Light-Surface-Radar", "Dipping-AW101"],
+    "launch_mounts": [
+      { "mount_id": "bay", "mount_class": "torp_324mm", "cells": 4, "allowed_weapon_ids": ["324mm-LWT-EU"] }
+    ],
+    "loadout_presets": {
+      "balanced": { "bay": { "324mm-LWT-EU": 4 } }
+    }
+  }
+]

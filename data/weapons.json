@@ -1,0 +1,1581 @@
+[
+  {
+    "id": "RGM-184A",
+    "factions": [
+      "eagle",
+      "lion"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "iir",
+    "is_ballistic": false,
+    "is_hypersonic": false,
+    "min_range_m": 8000,
+    "max_range_m": 185000,
+    "min_altitude_m": -5,
+    "max_altitude_m": 60,
+    "reaction_delay_s": 3.0,
+    "launch_cadence_s": 2.0,
+    "max_flight_time_s": 900,
+    "vls_size": 1.0,
+    "mount_class": "deck_ashm",
+    "rcs_m2": 0.04,
+    "ir_signature": 0.5,
+    "warhead_kg": 125,
+    "impact_mass_kg": 407,
+    "warhead_type": "topside",
+    "base_pk": 0.86,
+    "evasion_rating": 3,
+    "ammo_cost": 14,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 300,
+        "altitude_m": 15,
+        "trigger_range_m": 185000
+      }
+    ],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.06,
+    "max_g_load": 16,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "sea_skim_weave",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RGM-158C",
+    "factions": [
+      "eagle"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "iir",
+    "is_ballistic": false,
+    "is_hypersonic": false,
+    "min_range_m": 20000,
+    "max_range_m": 450000,
+    "min_altitude_m": -5,
+    "max_altitude_m": 80,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 2.0,
+    "max_flight_time_s": 2000,
+    "vls_size": 1.0,
+    "mount_class": "mk41_vls",
+    "rcs_m2": 0.01,
+    "ir_signature": 0.45,
+    "warhead_kg": 450,
+    "impact_mass_kg": 1200,
+    "warhead_type": "topside",
+    "base_pk": 0.9,
+    "evasion_rating": 4,
+    "ammo_cost": 26,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 270,
+        "altitude_m": 20,
+        "trigger_range_m": 450000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 290,
+        "altitude_m": 10,
+        "trigger_range_m": 35000
+      }
+    ],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.06,
+    "max_g_load": 16,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "sea_skim_weave",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RGM-109E-MST",
+    "factions": [
+      "eagle"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "dual",
+    "is_ballistic": false,
+    "is_hypersonic": false,
+    "min_range_m": 25000,
+    "max_range_m": 1600000,
+    "min_altitude_m": -5,
+    "max_altitude_m": 100,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 2.5,
+    "max_flight_time_s": 3600,
+    "vls_size": 1.0,
+    "mount_class": "mk41_vls",
+    "rcs_m2": 0.08,
+    "ir_signature": 0.7,
+    "warhead_kg": 450,
+    "impact_mass_kg": 1440,
+    "warhead_type": "topside",
+    "base_pk": 0.84,
+    "evasion_rating": 2,
+    "ammo_cost": 20,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 245,
+        "altitude_m": 25,
+        "trigger_range_m": 1600000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 255,
+        "altitude_m": 12,
+        "trigger_range_m": 30000
+      }
+    ],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 12,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "popup_dive",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RIM-174",
+    "factions": [
+      "eagle"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "seeker_type": "datalink_cec",
+    "is_ballistic": false,
+    "is_hypersonic": false,
+    "min_range_m": 5000,
+    "max_range_m": 240000,
+    "min_altitude_m": 10,
+    "max_altitude_m": 34000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 1.5,
+    "max_flight_time_s": 400,
+    "vls_size": 1.0,
+    "mount_class": "mk41_vls",
+    "rcs_m2": 0.12,
+    "ir_signature": 2.5,
+    "warhead_kg": 64,
+    "impact_mass_kg": 1500,
+    "warhead_type": "topside",
+    "base_pk": 0.86,
+    "evasion_rating": 4,
+    "can_intercept_ballistic": true,
+    "can_intercept_hypersonic": true,
+    "sea_skim_capable": true,
+    "ammo_cost": 24,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1190,
+        "altitude_m": 12000,
+        "trigger_range_m": 240000
+      }
+    ],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.09,
+    "max_g_load": 32,
+    "boost_time_s": 18,
+    "drag_coeff": 1.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RIM-66M",
+    "factions": [
+      "eagle"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "datalink_cec",
+    "is_ballistic": false,
+    "is_hypersonic": false,
+    "min_range_m": 4000,
+    "max_range_m": 160000,
+    "min_altitude_m": 10,
+    "max_altitude_m": 24000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 1.5,
+    "max_flight_time_s": 300,
+    "vls_size": 1.0,
+    "mount_class": "mk41_vls",
+    "rcs_m2": 0.12,
+    "ir_signature": 2.2,
+    "warhead_kg": 50,
+    "base_pk": 0.82,
+    "can_intercept_ballistic": false,
+    "can_intercept_hypersonic": false,
+    "sea_skim_capable": true,
+    "ammo_cost": 14,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1050,
+        "altitude_m": 8000,
+        "trigger_range_m": 160000
+      }
+    ],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 12,
+    "drag_coeff": 1.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RIM-162-Blk2",
+    "factions": [
+      "eagle",
+      "lion"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 1500,
+    "max_range_m": 50000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 18000,
+    "reaction_delay_s": 2.5,
+    "launch_cadence_s": 1.0,
+    "max_flight_time_s": 120,
+    "vls_size": 0.25,
+    "mount_class": "mk41_vls",
+    "rcs_m2": 0.08,
+    "warhead_kg": 39,
+    "base_pk": 0.83,
+    "can_intercept_ballistic": false,
+    "can_intercept_hypersonic": false,
+    "sea_skim_capable": true,
+    "ammo_cost": 6,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1250,
+        "altitude_m": 3000,
+        "trigger_range_m": 50000
+      }
+    ],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 42,
+    "boost_time_s": 8,
+    "drag_coeff": 2.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "RUM-139C",
+    "factions": [
+      "eagle"
+    ],
+    "type": "asroc",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "ballistic",
+    "min_range_m": 3000,
+    "max_range_m": 28000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 4.0,
+    "max_flight_time_s": 180,
+    "vls_size": 1.0,
+    "mount_class": "mk41_vls",
+    "warhead_kg": 44,
+    "base_pk": 0.9,
+    "ammo_cost": 10,
+    "payload_weapon_id": "Mk-54-Mod1",
+    "payload_release_range_m": 2500,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 380,
+        "altitude_m": 2500,
+        "trigger_range_m": 28000
+      }
+    ],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.06,
+    "max_g_load": 6,
+    "boost_time_s": 10,
+    "drag_coeff": 1.5e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Mk-15-Mod25",
+    "factions": [
+      "eagle",
+      "lion"
+    ],
+    "type": "ciws",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 100,
+    "max_range_m": 2200,
+    "max_altitude_m": 2000,
+    "vls_size": 1.0,
+    "mount_class": "ciws_gun",
+    "burst_pk": 0.22,
+    "burst_interval_s": 2.0,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.3,
+    "phases": [],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Mk-5-HEL",
+    "factions": [
+      "eagle"
+    ],
+    "type": "laser_hel",
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "seeker_type": "beam",
+    "min_range_m": 100,
+    "max_range_m": 4500,
+    "max_altitude_m": 3000,
+    "vls_size": 1.0,
+    "mount_class": "laser_hel",
+    "dwell_time_s": 2.4,
+    "dwell_ref_range_m": 3000,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.05,
+    "phases": [],
+    "reliability": 0.985,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Mk-48-Mod7",
+    "factions": [
+      "eagle"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 1000,
+    "max_range_m": 45000,
+    "min_altitude_m": -600,
+    "max_altitude_m": 5,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 8.0,
+    "max_flight_time_s": 2000,
+    "vls_size": 1.0,
+    "mount_class": "torp_533mm",
+    "warhead_kg": 295,
+    "impact_mass_kg": 1676,
+    "warhead_type": "heavy_torp",
+    "base_pk": 0.88,
+    "ammo_cost": 16,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 21,
+        "altitude_m": -120,
+        "trigger_range_m": 45000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 28,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Mk-54-Mod1",
+    "factions": [
+      "eagle"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 500,
+    "max_range_m": 12000,
+    "min_altitude_m": -500,
+    "max_altitude_m": 0,
+    "reaction_delay_s": 2.0,
+    "launch_cadence_s": 4.0,
+    "max_flight_time_s": 700,
+    "vls_size": 1.0,
+    "mount_class": "torp_324mm",
+    "warhead_kg": 44,
+    "impact_mass_kg": 276,
+    "warhead_type": "light_torp",
+    "base_pk": 0.82,
+    "ammo_cost": 6,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 21,
+        "altitude_m": -120,
+        "trigger_range_m": 12000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "YJ-83J",
+    "factions": [
+      "dragon"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 12000,
+    "max_range_m": 180000,
+    "min_altitude_m": -5,
+    "max_altitude_m": 60,
+    "reaction_delay_s": 3.0,
+    "launch_cadence_s": 2.0,
+    "max_flight_time_s": 900,
+    "vls_size": 1.0,
+    "mount_class": "deck_ashm",
+    "rcs_m2": 0.14,
+    "ir_signature": 0.8,
+    "warhead_kg": 165,
+    "impact_mass_kg": 715,
+    "warhead_type": "topside",
+    "base_pk": 0.8,
+    "evasion_rating": 2,
+    "ammo_cost": 10,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 305,
+        "altitude_m": 15,
+        "trigger_range_m": 180000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 12,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "popup_dive",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "YJ-18",
+    "factions": [
+      "dragon"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 15000,
+    "max_range_m": 450000,
+    "min_altitude_m": -5,
+    "max_altitude_m": 100,
+    "reaction_delay_s": 3.0,
+    "launch_cadence_s": 2.0,
+    "max_flight_time_s": 1800,
+    "vls_size": 1.0,
+    "mount_class": "cn_850mm_vls",
+    "rcs_m2": 0.12,
+    "ir_signature": 1.5,
+    "warhead_kg": 300,
+    "impact_mass_kg": 1200,
+    "warhead_type": "topside",
+    "base_pk": 0.85,
+    "evasion_rating": 3,
+    "ammo_cost": 18,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 272,
+        "altitude_m": 15,
+        "trigger_range_m": 450000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 1020,
+        "altitude_m": 10,
+        "trigger_range_m": 40000
+      }
+    ],
+    "reliability": 0.955,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 18,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "high_g_jink",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "YJ-21",
+    "factions": [
+      "dragon"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "dual",
+    "is_ballistic": true,
+    "is_hypersonic": true,
+    "min_range_m": 80000,
+    "max_range_m": 1200000,
+    "min_altitude_m": 0,
+    "max_altitude_m": 60000,
+    "reaction_delay_s": 5.0,
+    "launch_cadence_s": 3.0,
+    "max_flight_time_s": 900,
+    "vls_size": 1.0,
+    "mount_class": "cn_850mm_vls",
+    "rcs_m2": 0.18,
+    "ir_signature": 4.5,
+    "warhead_kg": 350,
+    "impact_mass_kg": 1600,
+    "warhead_type": "kinetic",
+    "base_pk": 0.88,
+    "evasion_rating": 4,
+    "ammo_cost": 36,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 2650,
+        "altitude_m": 30000,
+        "trigger_range_m": 1200000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 2650,
+        "altitude_m": 15,
+        "trigger_range_m": 80000
+      }
+    ],
+    "reliability": 0.935,
+    "pk_uncertainty": 0.12,
+    "max_g_load": 12,
+    "boost_time_s": 25,
+    "drag_coeff": 4e-06,
+    "terminal_maneuver": "ballistic_dive",
+    "plasma_attenuation": true
+  },
+  {
+    "id": "HHQ-9B",
+    "factions": [
+      "dragon"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "datalink_cec",
+    "min_range_m": 6000,
+    "max_range_m": 220000,
+    "min_altitude_m": 15,
+    "max_altitude_m": 30000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 1.5,
+    "max_flight_time_s": 360,
+    "vls_size": 1.0,
+    "mount_class": "cn_850mm_vls",
+    "warhead_kg": 90,
+    "base_pk": 0.82,
+    "can_intercept_ballistic": true,
+    "can_intercept_hypersonic": true,
+    "sea_skim_capable": true,
+    "ammo_cost": 16,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1350,
+        "altitude_m": 12000,
+        "trigger_range_m": 220000
+      }
+    ],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.09,
+    "max_g_load": 32,
+    "boost_time_s": 18,
+    "drag_coeff": 1.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "HHQ-16C",
+    "factions": [
+      "dragon"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 3000,
+    "max_range_m": 70000,
+    "min_altitude_m": 10,
+    "max_altitude_m": 18000,
+    "reaction_delay_s": 3.0,
+    "launch_cadence_s": 1.5,
+    "max_flight_time_s": 160,
+    "vls_size": 1.0,
+    "mount_class": "cn_hk16_vls",
+    "warhead_kg": 70,
+    "base_pk": 0.8,
+    "can_intercept_ballistic": false,
+    "can_intercept_hypersonic": false,
+    "sea_skim_capable": true,
+    "ammo_cost": 9,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1020,
+        "altitude_m": 5000,
+        "trigger_range_m": 70000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 12,
+    "drag_coeff": 2.2e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "FM-3000N",
+    "factions": [
+      "dragon"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 1500,
+    "max_range_m": 35000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 12000,
+    "reaction_delay_s": 2.5,
+    "launch_cadence_s": 1.0,
+    "max_flight_time_s": 100,
+    "vls_size": 0.25,
+    "mount_class": "cn_850mm_vls",
+    "warhead_kg": 25,
+    "base_pk": 0.8,
+    "can_intercept_ballistic": false,
+    "can_intercept_hypersonic": false,
+    "sea_skim_capable": true,
+    "ammo_cost": 5,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 980,
+        "altitude_m": 2500,
+        "trigger_range_m": 35000
+      }
+    ],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 42,
+    "boost_time_s": 8,
+    "drag_coeff": 2.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "HHQ-10",
+    "factions": [
+      "dragon"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "dual",
+    "min_range_m": 500,
+    "max_range_m": 9000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 5000,
+    "reaction_delay_s": 2.0,
+    "launch_cadence_s": 0.8,
+    "max_flight_time_s": 30,
+    "vls_size": 1.0,
+    "mount_class": "short_sam_rail",
+    "warhead_kg": 8,
+    "base_pk": 0.84,
+    "sea_skim_capable": true,
+    "ammo_cost": 3,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 680,
+        "altitude_m": 500,
+        "trigger_range_m": 9000
+      }
+    ],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 12,
+    "drag_coeff": 3.5e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "H-PJ-11",
+    "factions": [
+      "dragon"
+    ],
+    "type": "ciws",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 100,
+    "max_range_m": 3200,
+    "max_altitude_m": 2500,
+    "vls_size": 1.0,
+    "mount_class": "ciws_gun",
+    "burst_pk": 0.26,
+    "burst_interval_s": 2.0,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.3,
+    "phases": [],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "LW-30N-HEL",
+    "factions": [
+      "dragon"
+    ],
+    "type": "laser_hel",
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "seeker_type": "beam",
+    "min_range_m": 100,
+    "max_range_m": 4000,
+    "max_altitude_m": 3000,
+    "vls_size": 1.0,
+    "mount_class": "laser_hel",
+    "dwell_time_s": 2.8,
+    "dwell_ref_range_m": 3000,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.05,
+    "phases": [],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Yu-6",
+    "factions": [
+      "dragon"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 1000,
+    "max_range_m": 45000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 8.0,
+    "max_flight_time_s": 2000,
+    "vls_size": 1.0,
+    "mount_class": "torp_533mm",
+    "warhead_kg": 260,
+    "impact_mass_kg": 1550,
+    "warhead_type": "heavy_torp",
+    "base_pk": 0.84,
+    "ammo_cost": 14,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 20,
+        "altitude_m": -120,
+        "trigger_range_m": 45000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 26,
+        "altitude_m": -40,
+        "trigger_range_m": 8000
+      }
+    ],
+    "reliability": 0.95,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Yu-7",
+    "factions": [
+      "dragon"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 500,
+    "max_range_m": 11000,
+    "max_flight_time_s": 650,
+    "vls_size": 1.0,
+    "mount_class": "torp_324mm",
+    "warhead_kg": 45,
+    "impact_mass_kg": 240,
+    "warhead_type": "light_torp",
+    "base_pk": 0.78,
+    "ammo_cost": 5,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 21,
+        "altitude_m": -120,
+        "trigger_range_m": 11000
+      }
+    ],
+    "reliability": 0.95,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "Yu-8",
+    "factions": [
+      "dragon"
+    ],
+    "type": "asroc",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "ballistic",
+    "min_range_m": 5000,
+    "max_range_m": 40000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 4.0,
+    "max_flight_time_s": 220,
+    "vls_size": 1.0,
+    "mount_class": "cn_850mm_vls",
+    "warhead_kg": 45,
+    "base_pk": 0.88,
+    "ammo_cost": 10,
+    "payload_weapon_id": "Yu-7",
+    "payload_release_range_m": 2500,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 400,
+        "altitude_m": 2800,
+        "trigger_range_m": 40000
+      }
+    ],
+    "reliability": 0.97,
+    "pk_uncertainty": 0.06,
+    "max_g_load": 6,
+    "boost_time_s": 10,
+    "drag_coeff": 1.5e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "YJ-9-Light",
+    "factions": [
+      "dragon"
+    ],
+    "type": "light_missile",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 2000,
+    "max_range_m": 25000,
+    "max_flight_time_s": 160,
+    "vls_size": 1.0,
+    "mount_class": "usv_launcher",
+    "rcs_m2": 0.04,
+    "warhead_kg": 30,
+    "impact_mass_kg": 105,
+    "warhead_type": "topside",
+    "base_pk": 0.78,
+    "ammo_cost": 3,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 270,
+        "altitude_m": 15,
+        "trigger_range_m": 25000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 20,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "sea_skim_weave",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "3M54",
+    "factions": [
+      "bear"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 15000,
+    "max_range_m": 440000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 2.0,
+    "max_flight_time_s": 1800,
+    "vls_size": 1.0,
+    "mount_class": "ru_uksk_vls",
+    "rcs_m2": 0.14,
+    "ir_signature": 1.4,
+    "warhead_kg": 200,
+    "impact_mass_kg": 1300,
+    "warhead_type": "topside",
+    "base_pk": 0.84,
+    "evasion_rating": 3,
+    "ammo_cost": 16,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 265,
+        "altitude_m": 18,
+        "trigger_range_m": 440000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 985,
+        "altitude_m": 8,
+        "trigger_range_m": 38000
+      }
+    ],
+    "reliability": 0.93,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 18,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "high_g_jink",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "3M22",
+    "factions": [
+      "bear"
+    ],
+    "type": "ashm",
+    "target_domains": [
+      "surface"
+    ],
+    "seeker_type": "dual",
+    "is_ballistic": false,
+    "is_hypersonic": true,
+    "min_range_m": 40000,
+    "max_range_m": 800000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 3.0,
+    "max_flight_time_s": 600,
+    "vls_size": 1.0,
+    "mount_class": "ru_uksk_vls",
+    "rcs_m2": 0.16,
+    "ir_signature": 5.0,
+    "warhead_kg": 300,
+    "impact_mass_kg": 1500,
+    "warhead_type": "kinetic",
+    "base_pk": 0.87,
+    "evasion_rating": 4,
+    "ammo_cost": 34,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 2380,
+        "altitude_m": 18000,
+        "trigger_range_m": 800000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 2040,
+        "altitude_m": 500,
+        "trigger_range_m": 50000
+      }
+    ],
+    "reliability": 0.9,
+    "pk_uncertainty": 0.12,
+    "max_g_load": 12,
+    "boost_time_s": 12,
+    "drag_coeff": 0,
+    "terminal_maneuver": "high_g_jink",
+    "plasma_attenuation": true
+  },
+  {
+    "id": "9M96E2",
+    "factions": [
+      "bear"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 2000,
+    "max_range_m": 120000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 30000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 1.5,
+    "max_flight_time_s": 240,
+    "vls_size": 1.0,
+    "mount_class": "ru_redut_vls",
+    "warhead_kg": 24,
+    "base_pk": 0.83,
+    "can_intercept_ballistic": true,
+    "can_intercept_hypersonic": true,
+    "sea_skim_capable": true,
+    "ammo_cost": 12,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1000,
+        "altitude_m": 8000,
+        "trigger_range_m": 120000
+      }
+    ],
+    "reliability": 0.945,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 12,
+    "drag_coeff": 1.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "9M100",
+    "factions": [
+      "bear"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "iir",
+    "min_range_m": 500,
+    "max_range_m": 15000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 8000,
+    "reaction_delay_s": 2.0,
+    "launch_cadence_s": 1.0,
+    "max_flight_time_s": 60,
+    "vls_size": 0.25,
+    "mount_class": "ru_redut_vls",
+    "warhead_kg": 15,
+    "base_pk": 0.78,
+    "sea_skim_capable": true,
+    "ammo_cost": 3.5,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 820,
+        "altitude_m": 1500,
+        "trigger_range_m": 15000
+      }
+    ],
+    "reliability": 0.945,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 42,
+    "boost_time_s": 8,
+    "drag_coeff": 2.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "3M89M-CIWS",
+    "factions": [
+      "bear"
+    ],
+    "type": "ciws",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 100,
+    "max_range_m": 3000,
+    "max_altitude_m": 2500,
+    "vls_size": 1.0,
+    "mount_class": "ciws_gun",
+    "burst_pk": 0.24,
+    "burst_interval_s": 2.0,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.3,
+    "phases": [],
+    "reliability": 0.95,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "57E6M-Pantsir",
+    "factions": [
+      "bear"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "dual",
+    "min_range_m": 1200,
+    "max_range_m": 10000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 6000,
+    "reaction_delay_s": 2.0,
+    "launch_cadence_s": 1.0,
+    "max_flight_time_s": 30,
+    "vls_size": 1.0,
+    "mount_class": "short_sam_rail",
+    "rcs_m2": 0.05,
+    "ir_signature": 1.4,
+    "warhead_kg": 20,
+    "base_pk": 0.8,
+    "can_intercept_ballistic": false,
+    "can_intercept_hypersonic": false,
+    "sea_skim_capable": true,
+    "ammo_cost": 3.0,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 950,
+        "altitude_m": 600,
+        "trigger_range_m": 10000
+      }
+    ],
+    "reliability": 0.945,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 5,
+    "drag_coeff": 3.5e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "UGST",
+    "factions": [
+      "bear"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 1000,
+    "max_range_m": 50000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 8.0,
+    "max_flight_time_s": 2100,
+    "vls_size": 1.0,
+    "mount_class": "torp_533mm",
+    "warhead_kg": 300,
+    "impact_mass_kg": 2200,
+    "warhead_type": "heavy_torp",
+    "base_pk": 0.87,
+    "ammo_cost": 15,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 21,
+        "altitude_m": -120,
+        "trigger_range_m": 50000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 26,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
+      }
+    ],
+    "reliability": 0.93,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "VA-111",
+    "factions": [
+      "bear"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "seeker_type": "supercavitating",
+    "min_range_m": 800,
+    "max_range_m": 13000,
+    "max_flight_time_s": 200,
+    "vls_size": 1.0,
+    "mount_class": "torp_533mm",
+    "warhead_kg": 210,
+    "impact_mass_kg": 2700,
+    "warhead_type": "heavy_torp",
+    "base_pk": 0.72,
+    "ammo_cost": 12,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 102,
+        "altitude_m": -30,
+        "trigger_range_m": 13000
+      }
+    ],
+    "reliability": 0.88,
+    "pk_uncertainty": 0.11,
+    "max_g_load": 2,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "MTT-324",
+    "factions": [
+      "bear"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 500,
+    "max_range_m": 18000,
+    "max_flight_time_s": 800,
+    "vls_size": 1.0,
+    "mount_class": "torp_324mm",
+    "warhead_kg": 60,
+    "impact_mass_kg": 380,
+    "warhead_type": "light_torp",
+    "base_pk": 0.8,
+    "ammo_cost": 6,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 23,
+        "altitude_m": -120,
+        "trigger_range_m": 18000
+      }
+    ],
+    "reliability": 0.93,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "91RT2",
+    "factions": [
+      "bear"
+    ],
+    "type": "asroc",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "ballistic",
+    "min_range_m": 5000,
+    "max_range_m": 45000,
+    "reaction_delay_s": 4.0,
+    "launch_cadence_s": 4.0,
+    "max_flight_time_s": 240,
+    "vls_size": 1.0,
+    "mount_class": "ru_uksk_vls",
+    "warhead_kg": 60,
+    "base_pk": 0.88,
+    "ammo_cost": 11,
+    "payload_weapon_id": "MTT-324",
+    "payload_release_range_m": 2500,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 420,
+        "altitude_m": 2800,
+        "trigger_range_m": 45000
+      }
+    ],
+    "reliability": 0.95,
+    "pk_uncertainty": 0.06,
+    "max_g_load": 6,
+    "boost_time_s": 10,
+    "drag_coeff": 1.5e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "LR-SAM-45",
+    "factions": [
+      "lion"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 3000,
+    "max_range_m": 120000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 20000,
+    "reaction_delay_s": 2.5,
+    "launch_cadence_s": 1.2,
+    "max_flight_time_s": 220,
+    "vls_size": 1.0,
+    "mount_class": "sylver_vls",
+    "warhead_kg": 15,
+    "base_pk": 0.86,
+    "can_intercept_ballistic": true,
+    "can_intercept_hypersonic": true,
+    "sea_skim_capable": true,
+    "ammo_cost": 14,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1500,
+        "altitude_m": 8000,
+        "trigger_range_m": 120000
+      }
+    ],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 32,
+    "boost_time_s": 12,
+    "drag_coeff": 1.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "VL-MRSAM-26",
+    "factions": [
+      "lion"
+    ],
+    "type": "sam",
+    "target_domains": [
+      "air"
+    ],
+    "seeker_type": "arh",
+    "min_range_m": 1000,
+    "max_range_m": 40000,
+    "min_altitude_m": 5,
+    "max_altitude_m": 12000,
+    "reaction_delay_s": 2.0,
+    "launch_cadence_s": 0.8,
+    "max_flight_time_s": 90,
+    "vls_size": 0.25,
+    "mount_class": "camm_vls",
+    "warhead_kg": 15,
+    "base_pk": 0.84,
+    "sea_skim_capable": true,
+    "ammo_cost": 5,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 1020,
+        "altitude_m": 2500,
+        "trigger_range_m": 40000
+      }
+    ],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.07,
+    "max_g_load": 42,
+    "boost_time_s": 8,
+    "drag_coeff": 2.8e-05,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "HEL-UK-50kW",
+    "factions": [
+      "lion"
+    ],
+    "type": "laser_hel",
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "seeker_type": "beam",
+    "min_range_m": 100,
+    "max_range_m": 3500,
+    "max_altitude_m": 2500,
+    "vls_size": 1.0,
+    "mount_class": "laser_hel",
+    "dwell_time_s": 2.7,
+    "dwell_ref_range_m": 2500,
+    "can_intercept_hypersonic": false,
+    "ammo_cost": 0.05,
+    "phases": [],
+    "reliability": 0.98,
+    "pk_uncertainty": 0.05,
+    "max_g_load": 0,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "DM2A4",
+    "factions": [
+      "lion"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 1000,
+    "max_range_m": 50000,
+    "reaction_delay_s": 3.5,
+    "launch_cadence_s": 8.0,
+    "max_flight_time_s": 2100,
+    "vls_size": 1.0,
+    "mount_class": "torp_533mm",
+    "warhead_kg": 260,
+    "impact_mass_kg": 1530,
+    "warhead_type": "heavy_torp",
+    "base_pk": 0.9,
+    "ammo_cost": 16,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 20,
+        "altitude_m": -120,
+        "trigger_range_m": 50000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 26,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  },
+  {
+    "id": "324mm-LWT-EU",
+    "factions": [
+      "lion"
+    ],
+    "type": "torpedo",
+    "target_domains": [
+      "subsurface"
+    ],
+    "seeker_type": "acoustic",
+    "min_range_m": 500,
+    "max_range_m": 14000,
+    "max_flight_time_s": 700,
+    "vls_size": 1.0,
+    "mount_class": "torp_324mm",
+    "warhead_kg": 45,
+    "impact_mass_kg": 280,
+    "warhead_type": "light_torp",
+    "base_pk": 0.85,
+    "ammo_cost": 6,
+    "phases": [
+      {
+        "name": "cruise",
+        "speed_mps": 23,
+        "altitude_m": -120,
+        "trigger_range_m": 14000
+      }
+    ],
+    "reliability": 0.965,
+    "pk_uncertainty": 0.08,
+    "max_g_load": 4,
+    "boost_time_s": 10,
+    "drag_coeff": 0,
+    "terminal_maneuver": "none",
+    "plasma_attenuation": false
+  }
+]

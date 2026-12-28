@@ -1,0 +1,50 @@
+[
+  {
+    "faction": "eagle",
+    "emcon_aggressiveness": 0.65,
+    "salvo_size_target": 8,
+    "use_shoot_shoot_look_below_s": 40,
+    "risk_tolerance": 0.65,
+    "swarm_priority": 0.4,
+    "asw_caution": 0.7,
+    "ammo_conservation_ratio": 0.2,
+    "sat_revisit_s": 180,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "dragon",
+    "emcon_aggressiveness": 0.60,
+    "salvo_size_target": 12,
+    "use_shoot_shoot_look_below_s": 40,
+    "risk_tolerance": 0.75,
+    "swarm_priority": 0.8,
+    "asw_caution": 0.55,
+    "ammo_conservation_ratio": 0.15,
+    "sat_revisit_s": 210,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "bear",
+    "emcon_aggressiveness": 0.75,
+    "salvo_size_target": 10,
+    "use_shoot_shoot_look_below_s": 45,
+    "risk_tolerance": 0.8,
+    "swarm_priority": 0.5,
+    "asw_caution": 0.65,
+    "ammo_conservation_ratio": 0.15,
+    "sat_revisit_s": 360,
+    "sat_mode": "sar"
+  },
+  {
+    "faction": "lion",
+    "emcon_aggressiveness": 0.70,
+    "salvo_size_target": 8,
+    "use_shoot_shoot_look_below_s": 35,
+    "risk_tolerance": 0.55,
+    "swarm_priority": 0.35,
+    "asw_caution": 0.85,
+    "ammo_conservation_ratio": 0.2,
+    "sat_revisit_s": 260,
+    "sat_mode": "sar_eo"
+  }
+]

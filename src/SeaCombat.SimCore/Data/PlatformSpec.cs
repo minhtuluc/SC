@@ -1,0 +1,81 @@
+using SeaCombat.SimCore.State;
+
+namespace SeaCombat.SimCore.Data;
+
+public sealed class SubsystemsHpSpec
+{
+    public double Sensors { get; set; } = 100.0;
+    public double Weapons { get; set; } = 100.0;
+    public double Propulsion { get; set; } = 100.0;
+    public double FlightDeck { get; set; } = 50.0;
+}
+
+public sealed class LaunchMountSpec
+{
+    public string MountId { get; set; } = string.Empty;
+    public string MountClass { get; set; } = string.Empty;
+    public double Cells { get; set; }
+    public List<string> AllowedWeaponIds { get; set; } = new();
+}
+
+public sealed class DecoysEwSpec
+{
+    public int ChaffIrAmmo { get; set; }
+    public int ActiveRfDecoyAmmo { get; set; }
+    public int AcousticDecoyAmmo { get; set; }
+    public double EwJamPower { get; set; }
+    public double CooldownS { get; set; } = 12.0;
+}
+
+public sealed class BatteryAipSpec
+{
+    public SubmarinePowerType Type { get; set; } = SubmarinePowerType.DieselElectric;
+    public double BatteryCapacityKwh { get; set; } = 8000.0;
+    public double AipEnduranceS { get; set; }
+    public double AipMaxSpeedMps { get; set; } = 3.1;
+    public double SnorkelChargeRateKw { get; set; } = 2800.0;
+    public double SnorkelThresholdPct { get; set; } = 15.0;
+}
+
+public sealed class HangarSpec
+{
+    public DeckType DeckType { get; set; } = DeckType.Helipad;
+    public int MaxDeckSpots { get; set; } = 1;
+    public double LaunchIntervalS { get; set; } = 45.0;
+    public double RecoveryIntervalS { get; set; } = 60.0;
+    public double RearmRefuelTimeS { get; set; } = 300.0;
+    public double LaunchPayloadFactor { get; set; } = 1.0;
+    public List<string> DefaultEmbarkedIds { get; set; } = new();
+}
+
+public sealed class PlatformSpec
+{
+    public string Id { get; set; } = string.Empty;
+    public List<string> Factions { get; set; } = new();
+    public Domain Domain { get; set; }
+    public List<string> RoleTags { get; set; } = new();
+    public double DisplacementTons { get; set; }
+    public double DefaultAltitudeM { get; set; } // Surface = 20m (mast), Sub = -150m, Air = cruise alt
+    public double MaxSpeedMps { get; set; }
+    public double CruiseSpeedMps { get; set; }
+    public double TurnRateRadS { get; set; } = 0.04;
+    public double EnduranceS { get; set; } = 86400.0;
+    public double RcsM2 { get; set; } = 100.0;
+    public double IrSignature { get; set; } = 1.0;
+    public double AcousticBaseDb { get; set; } = 130.0;
+    public double CavitationSpeedKt { get; set; } = 15.0;
+    public double TargetStrengthDb { get; set; } = 15.0;
+    public double HullHp { get; set; } = 500.0;
+    public SubsystemsHpSpec Subsystems { get; set; } = new();
+    public double DamageControlRate { get; set; } = 2.0;
+    public int CecTier { get; set; } = 2; // 1 = Full CEC, 2 = Fleet Datalink, 3 = Local/Hybrid
+    public List<string> SensorIds { get; set; } = new();
+    public List<LaunchMountSpec> LaunchMounts { get; set; } = new();
+    public DecoysEwSpec DecoysEw { get; set; } = new();
+    public BatteryAipSpec? BatteryAipSpec { get; set; }
+    public HangarSpec? HangarSpec { get; set; }
+    public int SonobuoyCapacity { get; set; }
+    public bool CanMinesweep { get; set; }
+    public Dictionary<string, Dictionary<string, Dictionary<string, int>>> LoadoutPresets { get; set; } = new();
+    public string? Notes { get; set; }
+}

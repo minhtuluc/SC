@@ -1,0 +1,120 @@
+[
+  {
+    "id": "eagle_vs_dragon_sag",
+    "description": "Head-to-head blue-water Surface Action Group: Eagle (DDG-51 + FFG-62 + SSN-774 + MH-60R + MQ-9B) vs Dragon (Type-055 + Type-054B + Z-20F + WZ-7)",
+    "map_band": "regional_sea",
+    "width_m": 460000,
+    "height_m": 260000,
+    "water_depth_m": 400,
+    "thermocline_depth_m": -100,
+    "ambient_noise_db": 68,
+    "sea_state": 3,
+    "weather": "clear",
+    "max_match_duration_s": 5400,
+    "objective_zone": { "x": 230000, "y": 130000, "radius_m": 25000, "points_per_s": 0.5 },
+    "team_a": {
+      "name": "Eagle SAG",
+      "faction": "eagle",
+      "anchor_x_m": 75000,
+      "anchor_y_m": 130000,
+      "heading_deg": 0,
+      "units": [
+        { "callsign": "DDG-51-1", "platform_id": "DDG-51-FltIII", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "FFG-62-1", "platform_id": "FFG-62", "offset_x_m": 8000, "offset_y_m": -18000 },
+        { "callsign": "SSN-774-1", "platform_id": "SSN-774-BlkV", "offset_x_m": 45000, "offset_y_m": 22000 },
+        { "callsign": "MH-60R-1", "platform_id": "MH-60R", "offset_x_m": 40000, "offset_y_m": -10000 },
+        { "callsign": "MQ-9B-1", "platform_id": "MQ-9B-Sea", "offset_x_m": 65000, "offset_y_m": 8000 }
+      ]
+    },
+    "team_b": {
+      "name": "Dragon SAG",
+      "faction": "dragon",
+      "anchor_x_m": 385000,
+      "anchor_y_m": 130000,
+      "heading_deg": 180,
+      "units": [
+        { "callsign": "055-1", "platform_id": "Type-055", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "054B-1", "platform_id": "Type-054B", "offset_x_m": -8000, "offset_y_m": 18000 },
+        { "callsign": "Z-20F-1", "platform_id": "Z-20F", "offset_x_m": -40000, "offset_y_m": 10000 },
+        { "callsign": "WZ-7-1", "platform_id": "WZ-7-ISR", "offset_x_m": -65000, "offset_y_m": -8000 }
+      ]
+    }
+  },
+  {
+    "id": "lion_asw_vs_bear_wolfpack",
+    "description": "Blue-water ASW & Hypersonic test: Lion (Type-45 + Type-26 + 2x AW101) vs Bear (Project-22350 + 2x Project-22800 + Project-885M + Ka-27M)",
+    "map_band": "regional_sea",
+    "width_m": 360000,
+    "height_m": 220000,
+    "water_depth_m": 350,
+    "thermocline_depth_m": -100,
+    "ambient_noise_db": 68,
+    "sea_state": 3,
+    "weather": "clear",
+    "max_match_duration_s": 5400,
+    "objective_zone": { "x": 180000, "y": 110000, "radius_m": 25000, "points_per_s": 0.5 },
+    "team_a": {
+      "name": "Lion ASW Group",
+      "faction": "lion",
+      "anchor_x_m": 75000,
+      "anchor_y_m": 110000,
+      "heading_deg": 0,
+      "units": [
+        { "callsign": "T45-1", "platform_id": "Type-45", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "T26-1", "platform_id": "Type-26", "offset_x_m": 10000, "offset_y_m": -16000 },
+        { "callsign": "AW101-1", "platform_id": "AW101-ASW", "offset_x_m": 38000, "offset_y_m": -14000 },
+        { "callsign": "AW101-2", "platform_id": "AW101-ASW", "offset_x_m": 55000, "offset_y_m": 14000 }
+      ]
+    },
+    "team_b": {
+      "name": "Bear Wolfpack",
+      "faction": "bear",
+      "anchor_x_m": 285000,
+      "anchor_y_m": 110000,
+      "heading_deg": 180,
+      "units": [
+        { "callsign": "22350-1", "platform_id": "Project-22350", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "22800-1", "platform_id": "Project-22800", "offset_x_m": -12000, "offset_y_m": -20000 },
+        { "callsign": "22800-2", "platform_id": "Project-22800", "offset_x_m": -12000, "offset_y_m": 20000 },
+        { "callsign": "885M-1", "platform_id": "Project-885M", "offset_x_m": -45000, "offset_y_m": 12000 },
+        { "callsign": "Ka27-1", "platform_id": "Ka-27M", "offset_x_m": -38000, "offset_y_m": 0 }
+      ]
+    }
+  },
+  {
+    "id": "ddg_duel_saturation",
+    "description": "Clean IAMD & Salvo benchmark: DDG-51 Flt III + MQ-9B vs Type-055 + WZ-7",
+    "map_band": "regional_sea",
+    "width_m": 400000,
+    "height_m": 200000,
+    "water_depth_m": 500,
+    "thermocline_depth_m": -100,
+    "ambient_noise_db": 65,
+    "sea_state": 2,
+    "weather": "clear",
+    "max_match_duration_s": 3600,
+    "objective_zone": { "x": 200000, "y": 100000, "radius_m": 25000, "points_per_s": 0.5 },
+    "team_a": {
+      "name": "Eagle DDG",
+      "faction": "eagle",
+      "anchor_x_m": 70000,
+      "anchor_y_m": 100000,
+      "heading_deg": 0,
+      "units": [
+        { "callsign": "DDG-51-A", "platform_id": "DDG-51-FltIII", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "MQ-9B-A", "platform_id": "MQ-9B-Sea", "offset_x_m": 55000, "offset_y_m": 10000 }
+      ]
+    },
+    "team_b": {
+      "name": "Dragon DDG",
+      "faction": "dragon",
+      "anchor_x_m": 330000,
+      "anchor_y_m": 100000,
+      "heading_deg": 180,
+      "units": [
+        { "callsign": "055-B", "platform_id": "Type-055", "offset_x_m": 0, "offset_y_m": 0 },
+        { "callsign": "WZ-7-B", "platform_id": "WZ-7-ISR", "offset_x_m": -55000, "offset_y_m": -10000 }
+      ]
+    }
+  }
+]
