@@ -78,4 +78,52 @@ public sealed class PlatformSpec
     public bool CanMinesweep { get; set; }
     public Dictionary<string, Dictionary<string, Dictionary<string, int>>> LoadoutPresets { get; set; } = new();
     public string? Notes { get; set; }
+
+    private int _roleMask = -1;
+    private int RoleMask => _roleMask >= 0 ? _roleMask : ComputeRoleMask();
+
+    private int ComputeRoleMask()
+    {
+        var mask = 0;
+        foreach (var tag in RoleTags)
+        {
+            if (tag.Equals("ddg", StringComparison.OrdinalIgnoreCase) || tag.Equals("iamd", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 0;
+            if (tag.Equals("carrier", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 1;
+            if (tag.Equals("convoy", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 2;
+            if (tag.Equals("frigate", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 3;
+            if (tag.Equals("corvette", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 4;
+            if (tag.Equals("usv", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 5;
+            if (tag.Equals("asw", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 6;
+            if (tag.Equals("stealth", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 7;
+            if (tag.Equals("heli", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 8;
+            if (tag.Equals("carrier_air", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 9;
+            if (tag.Equals("aew", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 10;
+            if (tag.Equals("ew", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 11;
+            if (tag.Equals("fighter", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 12;
+            if (tag.Equals("bomber", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 13;
+            if (tag.Equals("mpa", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 14;
+            if (tag.Equals("isr", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 15;
+            if (tag.Equals("sead", StringComparison.OrdinalIgnoreCase)) mask |= 1 << 16;
+        }
+        _roleMask = mask;
+        return mask;
+    }
+
+    public bool IsDdgOrIamd => (RoleMask & (1 << 0)) != 0;
+    public bool IsCarrier => (RoleMask & (1 << 1)) != 0;
+    public bool IsConvoy => (RoleMask & (1 << 2)) != 0;
+    public bool IsFrigate => (RoleMask & (1 << 3)) != 0;
+    public bool IsCorvette => (RoleMask & (1 << 4)) != 0;
+    public bool IsUsv => (RoleMask & (1 << 5)) != 0;
+    public bool IsAsw => (RoleMask & (1 << 6)) != 0;
+    public bool IsStealth => (RoleMask & (1 << 7)) != 0;
+    public bool IsHeli => (RoleMask & (1 << 8)) != 0;
+    public bool IsCarrierAir => (RoleMask & (1 << 9)) != 0;
+    public bool IsAew => (RoleMask & (1 << 10)) != 0;
+    public bool IsEw => (RoleMask & (1 << 11)) != 0;
+    public bool IsFighter => (RoleMask & (1 << 12)) != 0;
+    public bool IsBomber => (RoleMask & (1 << 13)) != 0;
+    public bool IsMpa => (RoleMask & (1 << 14)) != 0;
+    public bool IsIsr => (RoleMask & (1 << 15)) != 0;
+    public bool IsSead => (RoleMask & (1 << 16)) != 0;
 }

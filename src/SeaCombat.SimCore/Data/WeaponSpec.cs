@@ -21,6 +21,7 @@ public sealed class WeaponSpec
     public bool IsHypersonic { get; set; }
     public double MinRangeM { get; set; }
     public double MaxRangeM { get; set; }
+    public double? AgileEnvelopeRangeM { get; set; }
     public double MinAltitudeM { get; set; } = -500;
     public double MaxAltitudeM { get; set; } = 25000;
     public double ReactionDelayS { get; set; } = 3.0;
@@ -44,6 +45,11 @@ public sealed class WeaponSpec
     public double BurstPk { get; set; }
     public double BurstIntervalS { get; set; } = 2.0;
     public double DatalinkJamResistance { get; set; } = 0.90;
+    public MidcourseGuidance MidcourseGuidance { get; set; } = MidcourseGuidance.Auto;
+    public bool HomeOnJamCapable { get; set; }
+    public bool HasPassiveEsmCueing { get; set; }
+    public bool HasMmwTerminalBackup { get; set; }
+    public double EccmResistance { get; set; } = 0.50;
     public string? PayloadWeaponId { get; set; }
     public double PayloadReleaseRangeM { get; set; } = 2500.0;
 
@@ -73,4 +79,19 @@ public sealed class WeaponSpec
     public bool IsEnergyWeapon => Type is WeaponType.LaserHel or WeaponType.Hpm;
     public bool IsPointDefense => Type is WeaponType.Ciws or WeaponType.LaserHel or WeaponType.Hpm or WeaponType.Railgun;
     public bool IsSubsurfaceWeapon => Type == WeaponType.Torpedo;
+
+    public MidcourseGuidance EffectiveMidcourseGuidance()
+    {
+        if (MidcourseGuidance != MidcourseGuidance.Auto)
+            return MidcourseGuidance;
+        if (IsSubsurfaceWeapon && MaxRangeM >= 25000.0)
+            return MidcourseGuidance.WireGuided;
+        if (SeekerType == SeekerType.Sarh)
+            return MidcourseGuidance.SarhIllumination;
+        if (SeekerType == SeekerType.Beam)
+            return MidcourseGuidance.CommandBeam;
+        if (SeekerType == SeekerType.DatalinkCec || IsHypersonic || IsBallistic || (Type == WeaponType.Aam && MaxRangeM >= 80000.0))
+            return MidcourseGuidance.Datalink;
+        return MidcourseGuidance.InsOnly;
+    }
 }

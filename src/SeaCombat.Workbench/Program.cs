@@ -33,9 +33,41 @@ app.UseStaticFiles();
 
 var syncLock = new object();
 var db = DataLoader.LoadFromDirectory(dataDir);
+var outDir = Path.Combine(Directory.GetParent(Path.GetFullPath(dataDir))?.FullName ?? AppContext.BaseDirectory, "out");
 
 Console.WriteLine($"SeaCombat Workbench listening on {urls}");
 Console.WriteLine($"Loaded data from: {Path.GetFullPath(dataDir)}");
+
+app.MapGet("/api/replays", () =>
+{
+    if (!Directory.Exists(outDir))
+        return Results.Ok(Array.Empty<object>());
+
+    var files = Directory.GetFiles(outDir, "replay*.json")
+        .Select(p => new FileInfo(p))
+        .OrderByDescending(f => f.LastWriteTimeUtc)
+        .Select(f => new
+        {
+            name = f.Name,
+            size_kb = Math.Round(f.Length / 1024.0, 1),
+            modified_utc = f.LastWriteTimeUtc.ToString("yyyy-MM-dd HH:mm:ss")
+        })
+        .ToList();
+    return Results.Ok(files);
+});
+
+app.MapGet("/api/replays/{name}", (string name) =>
+{
+    var safeName = Path.GetFileName(name);
+    if (string.IsNullOrWhiteSpace(safeName) || !safeName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || safeName != name || safeName.Contains(".."))
+        return Results.BadRequest(new { error = "Tên file replay không hợp lệ." });
+
+    var fullPath = Path.Combine(outDir, safeName);
+    if (!File.Exists(fullPath))
+        return Results.NotFound(new { error = $"Không tìm thấy file replay '{safeName}'." });
+
+    return Results.File(fullPath, "application/json");
+});
 
 app.MapGet("/api/data", () =>
 {
@@ -353,6 +385,9 @@ app.MapPost("/api/sim/batch", (SimBatchRequest req) =>
         })
         .ToList();
 
+    var fdA = reports.Where(r => r.FirstDetectionTeamAS >= 0).Select(r => r.FirstDetectionTeamAS).ToList();
+    var fdB = reports.Where(r => r.FirstDetectionTeamBS >= 0).Select(r => r.FirstDetectionTeamBS).ToList();
+
     return Results.Ok(new
     {
         scenario_id = scenario.Id,
@@ -366,16 +401,29 @@ app.MapPost("/api/sim/batch", (SimBatchRequest req) =>
         win_b_pct = Math.Round(100.0 * winB / runs, 1),
         draw_pct = Math.Round(100.0 * draw / runs, 1),
         avg_duration_s = Math.Round(reports.Average(r => r.DurationS), 1),
-        avg_first_detect_a_s = Math.Round(reports.Where(r => r.FirstDetectionTeamAS >= 0).Select(r => r.FirstDetectionTeamAS).DefaultIfEmpty(-1).Average(), 1),
-        avg_first_detect_b_s = Math.Round(reports.Where(r => r.FirstDetectionTeamBS >= 0).Select(r => r.FirstDetectionTeamBS).DefaultIfEmpty(-1).Average(), 1),
+        avg_first_detect_a_s = Math.Round(fdA.DefaultIfEmpty(-1).Average(), 1),
+        avg_first_detect_b_s = Math.Round(fdB.DefaultIfEmpty(-1).Average(), 1),
+        first_detect_a_min_s = fdA.Count > 0 ? Math.Round(fdA.Min(), 1) : -1,
+        first_detect_a_max_s = fdA.Count > 0 ? Math.Round(fdA.Max(), 1) : -1,
+        first_detect_b_min_s = fdB.Count > 0 ? Math.Round(fdB.Min(), 1) : -1,
+        first_detect_b_max_s = fdB.Count > 0 ? Math.Round(fdB.Max(), 1) : -1,
         avg_ammo_cost_a = Math.Round(reports.Average(r => r.TotalAmmoCostTeamA), 1),
         avg_ammo_cost_b = Math.Round(reports.Average(r => r.TotalAmmoCostTeamB), 1),
+        playbooks_a_init = reports.GroupBy(r => r.InitialPlaybookTeamA).ToDictionary(g => g.Key, g => g.Count()),
+        playbooks_b_init = reports.GroupBy(r => r.InitialPlaybookTeamB).ToDictionary(g => g.Key, g => g.Count()),
+        avg_switches_a = Math.Round(reports.Average(r => r.PlaybookSwitchesA), 2),
+        avg_switches_b = Math.Round(reports.Average(r => r.PlaybookSwitchesB), 2),
+        end_reasons = reports.GroupBy(r => r.EndReason).ToDictionary(g => g.Key, g => g.Count()),
         ai_sanity = new
         {
-            wasted_sam_pct = Math.Round(reports.Average(r => r.AiSanity.WastedExpensiveSamVsDronePct), 2),
+            wasted_sam_pct = reports.Any(r => r.AiSanity.WastedExpensiveSamVsDronePct.HasValue)
+                ? (double?)Math.Round(reports.Where(r => r.AiSanity.WastedExpensiveSamVsDronePct.HasValue).Average(r => r.AiSanity.WastedExpensiveSamVsDronePct!.Value), 2)
+                : null,
             overkill_pct = Math.Round(reports.Average(r => r.AiSanity.OverkillVsMissionKillPct), 2),
             undet_ssk_fast_pct = Math.Round(reports.Average(r => r.AiSanity.UndetectedSubHighSpeedPct), 2)
         },
+        drfm_ghost_shots_wasted = reports.Sum(r => r.DrfmGhostShotsWasted),
+        drfm_ghost_distractions = reports.Sum(r => r.DrfmGhostDistractions),
         elapsed_ms = Math.Round(sw.Elapsed.TotalMilliseconds, 1),
         sims_per_s = Math.Round(runs / Math.Max(sw.Elapsed.TotalSeconds, 1e-6), 1),
         realtime_mult = Math.Round(totalSimS / Math.Max(sw.Elapsed.TotalSeconds, 1e-6), 0),
@@ -442,6 +490,21 @@ static string? ValidateScenarioOnly(SimDatabase db, ScenarioSpec sc)
         return $"Faction '{sc.TeamA.Faction}' của Team A không có doctrine.";
     if (!db.Doctrines.ContainsKey(sc.TeamB.Faction))
         return $"Faction '{sc.TeamB.Faction}' của Team B không có doctrine.";
+    foreach (var isl in sc.Islands)
+    {
+        if (isl.RadiusM <= 0)
+            return $"Đảo '{isl.Name}': radius_m phải > 0.";
+        if (isl.ElevationM < 0)
+            return $"Đảo '{isl.Name}': elevation_m phải >= 0.";
+    }
+    if (sc.MissionGoal is { } mg)
+    {
+        var validProfiles = new[] { "standard", "convoy_escort", "strait_breakout", "asw_barrier_hunt" };
+        if (!validProfiles.Contains(mg.Profile, StringComparer.OrdinalIgnoreCase))
+            return $"mission_goal.profile '{mg.Profile}' không hợp lệ.";
+        if (mg.RequiredSurvivalRatio is <= 0.0 or > 1.0)
+            return "mission_goal.required_survival_ratio phải nằm trong (0, 1].";
+    }
     foreach (var u in sc.TeamA.Units.Concat(sc.TeamB.Units))
     {
         if (!db.Platforms.TryGetValue(u.PlatformId, out var p))

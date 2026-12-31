@@ -60,17 +60,22 @@ if (cmd == "run")
 {
     var seed = int.TryParse(GetArg(args, "--seed"), out var s) ? s : 42;
     var replayPath = GetArg(args, "--replay");
+    var replayInterval = double.TryParse(GetArg(args, "--replay-interval"), NumberStyles.Float, CultureInfo.InvariantCulture, out var ri) && ri > 0 ? ri : 1.0;
 
     var sw = Stopwatch.StartNew();
-    var (report, replay) = engine.RunBattle(scenario, seed, recordReplay: replayPath is not null);
+    var (report, replay) = engine.RunBattle(scenario, seed, recordReplay: replayPath is not null, replayIntervalS: replayInterval);
     sw.Stop();
 
     Console.WriteLine($"=== BATTLE REPORT: {scenario.Id} (seed={seed}) ===");
     Console.WriteLine($"Winner      : {report.Winner} ({report.EndReason})");
     Console.WriteLine($"Duration    : {report.DurationS:F1} s ({report.DurationS / 60.0:F1} min) | Wall-clock: {sw.Elapsed.TotalMilliseconds:F1} ms ({report.DurationS / Math.Max(sw.Elapsed.TotalSeconds, 1e-6):F0}x RT)");
     Console.WriteLine($"1st Detect  : TeamA={report.FirstDetectionTeamAS:F1}s | TeamB={report.FirstDetectionTeamBS:F1}s");
+    Console.WriteLine($"Playbooks   : TeamA=[{report.PostureTeamA}] {report.InitialPlaybookTeamA}->{report.PlaybookTeamA} ({report.PlaybookSwitchesA} sw) | TeamB=[{report.PostureTeamB}] {report.InitialPlaybookTeamB}->{report.PlaybookTeamB} ({report.PlaybookSwitchesB} sw)");
     Console.WriteLine($"Ammo Burned : TeamA={report.TotalAmmoCostTeamA:F1} | TeamB={report.TotalAmmoCostTeamB:F1}");
-    Console.WriteLine($"AI Sanity   : WastedSAM={report.AiSanity.WastedExpensiveSamVsDronePct:F1}% | Overkill={report.AiSanity.OverkillVsMissionKillPct:F1}% | UndetSSKFast={report.AiSanity.UndetectedSubHighSpeedPct:F1}% (Pass={report.AiSanity.PassedAll})");
+    var wsStr = report.AiSanity.WastedExpensiveSamVsDronePct.HasValue ? $"{report.AiSanity.WastedExpensiveSamVsDronePct.Value:F1}%" : "N/A";
+    Console.WriteLine($"AI Sanity   : WastedSAM={wsStr} | Overkill={report.AiSanity.OverkillVsMissionKillPct:F1}% | UndetSSKFast={report.AiSanity.UndetectedSubHighSpeedPct:F1}% (Pass={report.AiSanity.PassedAll})");
+    if (report.DrfmGhostShotsWasted > 0 || report.DrfmGhostDistractions > 0)
+        Console.WriteLine($"DRFM Effect : ShotsWasted={report.DrfmGhostShotsWasted} | Distractions={report.DrfmGhostDistractions}");
     if (report.IncidentsTriggered.Count > 0)
         Console.WriteLine($"Incidents   : {string.Join(", ", report.IncidentsTriggered.Select(kv => $"{kv.Key}={kv.Value}"))}");
     Console.WriteLine();
@@ -87,7 +92,9 @@ if (cmd == "run")
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(replayPath));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        File.WriteAllText(replayPath, JsonSerializer.Serialize(replay, DataLoader.JsonOptions));
+        var replayOpts = new JsonSerializerOptions(DataLoader.JsonOptions) { WriteIndented = false };
+        using (var fs = File.Create(replayPath))
+            JsonSerializer.Serialize(fs, replay, replayOpts);
         Console.WriteLine($"\n[OK] Replay written: {Path.GetFullPath(replayPath)} ({replay.Snapshots.Count} snapshots, {replay.Events.Count} events)");
     }
     return 0;
@@ -119,8 +126,15 @@ if (cmd == "batch")
     Console.WriteLine($"Draw                    : {draw,3}/{runs} ({100.0 * draw / runs:F1}%)");
     Console.WriteLine($"Avg Duration            : {avgDur:F1} s ({avgDur / 60.0:F1} min)");
     Console.WriteLine($"Avg 1st Detection       : TeamA={reports.Where(x => x.FirstDetectionTeamAS >= 0).Select(x => x.FirstDetectionTeamAS).DefaultIfEmpty(-1).Average():F1}s | TeamB={reports.Where(x => x.FirstDetectionTeamBS >= 0).Select(x => x.FirstDetectionTeamBS).DefaultIfEmpty(-1).Average():F1}s");
+    var pbA = string.Join(", ", reports.GroupBy(x => x.InitialPlaybookTeamA).OrderByDescending(g => g.Count()).Select(g => $"{g.Key}={g.Count()}"));
+    var pbB = string.Join(", ", reports.GroupBy(x => x.InitialPlaybookTeamB).OrderByDescending(g => g.Count()).Select(g => $"{g.Key}={g.Count()}"));
+    Console.WriteLine($"Playbooks Init A        : {pbA} (avg switches={reports.Average(x => x.PlaybookSwitchesA):F2})");
+    Console.WriteLine($"Playbooks Init B        : {pbB} (avg switches={reports.Average(x => x.PlaybookSwitchesB):F2})");
     Console.WriteLine($"Avg Ammo Cost Burned    : TeamA={reports.Average(x => x.TotalAmmoCostTeamA):F1} | TeamB={reports.Average(x => x.TotalAmmoCostTeamB):F1}");
-    Console.WriteLine($"Avg AI Sanity           : WastedSAM={reports.Average(x => x.AiSanity.WastedExpensiveSamVsDronePct):F2}% | Overkill={reports.Average(x => x.AiSanity.OverkillVsMissionKillPct):F2}% | UndetSSKFast={reports.Average(x => x.AiSanity.UndetectedSubHighSpeedPct):F2}%");
+    var wsSamples = reports.Where(x => x.AiSanity.WastedExpensiveSamVsDronePct.HasValue).Select(x => x.AiSanity.WastedExpensiveSamVsDronePct!.Value).ToList();
+    var wsAvgStr = wsSamples.Count > 0 ? $"{wsSamples.Average():F2}%" : "N/A";
+    Console.WriteLine($"Avg AI Sanity           : WastedSAM={wsAvgStr} | Overkill={reports.Average(x => x.AiSanity.OverkillVsMissionKillPct):F2}% | UndetSSKFast={reports.Average(x => x.AiSanity.UndetectedSubHighSpeedPct):F2}%");
+    Console.WriteLine($"DRFM Effect (total/{runs}) : ShotsWasted={reports.Sum(x => x.DrfmGhostShotsWasted)} | Distractions={reports.Sum(x => x.DrfmGhostDistractions)}");
     var incAgg = reports.SelectMany(r => r.IncidentsTriggered).GroupBy(kv => kv.Key).OrderByDescending(g => g.Sum(x => x.Value)).ToList();
     if (incAgg.Count > 0)
         Console.WriteLine($"Incidents (total/{runs}) : {string.Join(", ", incAgg.Select(g => $"{g.Key}={g.Sum(x => x.Value)}"))}");
@@ -142,10 +156,13 @@ if (cmd == "batch")
         var dir = Path.GetDirectoryName(Path.GetFullPath(csvPath));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var sb = new StringBuilder();
-        sb.AppendLine("seed,winner,end_reason,duration_s,first_det_a_s,first_det_b_s,ammo_a,ammo_b,overkill_pct,wasted_sam_pct,undet_ssk_pct");
+        sb.AppendLine("seed,winner,end_reason,duration_s,first_det_a_s,first_det_b_s,ammo_a,ammo_b,overkill_pct,wasted_sam_pct,undet_ssk_pct,init_pb_a,final_pb_a,switches_a,init_pb_b,final_pb_b,switches_b,drfm_shots_wasted,drfm_distractions");
         foreach (var rep in reports)
         {
-            sb.AppendLine(FormattableString.Invariant($"{rep.Seed},{rep.Winner},{rep.EndReason},{rep.DurationS},{rep.FirstDetectionTeamAS},{rep.FirstDetectionTeamBS},{rep.TotalAmmoCostTeamA},{rep.TotalAmmoCostTeamB},{rep.AiSanity.OverkillVsMissionKillPct},{rep.AiSanity.WastedExpensiveSamVsDronePct},{rep.AiSanity.UndetectedSubHighSpeedPct}"));
+            var wsCsv = rep.AiSanity.WastedExpensiveSamVsDronePct.HasValue
+                ? rep.AiSanity.WastedExpensiveSamVsDronePct.Value.ToString(CultureInfo.InvariantCulture)
+                : "N/A";
+            sb.AppendLine(FormattableString.Invariant($"{rep.Seed},{rep.Winner},{rep.EndReason},{rep.DurationS},{rep.FirstDetectionTeamAS},{rep.FirstDetectionTeamBS},{rep.TotalAmmoCostTeamA},{rep.TotalAmmoCostTeamB},{rep.AiSanity.OverkillVsMissionKillPct},{wsCsv},{rep.AiSanity.UndetectedSubHighSpeedPct},{rep.InitialPlaybookTeamA},{rep.PlaybookTeamA},{rep.PlaybookSwitchesA},{rep.InitialPlaybookTeamB},{rep.PlaybookTeamB},{rep.PlaybookSwitchesB},{rep.DrfmGhostShotsWasted},{rep.DrfmGhostDistractions}"));
         }
         File.WriteAllText(csvPath, sb.ToString());
         Console.WriteLine($"\n[OK] CSV written: {Path.GetFullPath(csvPath)}");

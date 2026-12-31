@@ -97,7 +97,7 @@ public static class DataLoader
 
         foreach (var w in db.Weapons.Values)
         {
-            if (w.Phases.Count == 0 && !w.IsEnergyWeapon && w.Type != State.WeaponType.Ciws)
+            if (w.Phases.Count == 0 && !w.IsEnergyWeapon && w.Type != State.WeaponType.Ciws && w.Type != State.WeaponType.Railgun)
                 errors.Add($"Weapon '{w.Id}': must define at least one phase.");
             if (w.VlsSize <= 0)
                 errors.Add($"Weapon '{w.Id}': vls_size must be > 0.");
@@ -113,6 +113,16 @@ public static class DataLoader
                 errors.Add($"Weapon '{w.Id}': boost_time_s must be >= 0.");
             if (w.DragCoeff < 0.0)
                 errors.Add($"Weapon '{w.Id}': drag_coeff must be >= 0.");
+            if (w.EccmResistance is < 0.0 or > 1.0)
+                errors.Add($"Weapon '{w.Id}': eccm_resistance must be in [0, 1].");
+            if (w.DatalinkJamResistance is < 0.0 or > 1.0)
+                errors.Add($"Weapon '{w.Id}': datalink_jam_resistance must be in [0, 1].");
+        }
+
+        foreach (var s in db.Sensors.Values)
+        {
+            if (s.LpiFactor is <= 0.0 or > 1.5)
+                errors.Add($"Sensor '{s.Id}': lpi_factor must be in (0, 1.5].");
         }
 
         foreach (var p in db.Platforms.Values)
@@ -158,11 +168,11 @@ public static class DataLoader
                             errors.Add($"Platform '{p.Id}' preset '{presetName}' mount '{mountId}': weapon '{wid}' is not allowed.");
                         if (count < 0)
                             errors.Add($"Platform '{p.Id}' preset '{presetName}': negative count for '{wid}'.");
-                        if (!w.IsEnergyWeapon && w.Type != State.WeaponType.Ciws && w.Type != State.WeaponType.MainGun)
+                        if (!w.IsEnergyWeapon && w.Type != State.WeaponType.Ciws && w.Type != State.WeaponType.MainGun && w.Type != State.WeaponType.Railgun)
                             usedCells += count * w.VlsSize;
                     }
 
-                    if (mount.MountClass is not ("ciws_gun" or "laser_hel" or "main_gun") && usedCells > mount.Cells + 1e-6)
+                    if (mount.MountClass is not ("ciws_gun" or "laser_hel" or "main_gun" or "railgun_pd") && usedCells > mount.Cells + 1e-6)
                     {
                         errors.Add($"Platform '{p.Id}' preset '{presetName}' mount '{mountId}': used {usedCells:F2} cells exceeds capacity {mount.Cells:F2}.");
                     }
@@ -172,6 +182,21 @@ public static class DataLoader
 
         foreach (var sc in db.Scenarios.Values)
         {
+            foreach (var isl in sc.Islands)
+            {
+                if (isl.RadiusM <= 0)
+                    errors.Add($"Scenario '{sc.Id}' island '{isl.Name}': radius_m must be > 0.");
+                if (isl.ElevationM < 0)
+                    errors.Add($"Scenario '{sc.Id}' island '{isl.Name}': elevation_m must be >= 0.");
+            }
+            if (sc.MissionGoal is { } mg)
+            {
+                var validProfiles = new[] { "standard", "convoy_escort", "strait_breakout", "asw_barrier_hunt" };
+                if (!validProfiles.Contains(mg.Profile, StringComparer.OrdinalIgnoreCase))
+                    errors.Add($"Scenario '{sc.Id}': invalid mission_goal.profile '{mg.Profile}'.");
+                if (mg.RequiredSurvivalRatio is <= 0.0 or > 1.0)
+                    errors.Add($"Scenario '{sc.Id}': mission_goal.required_survival_ratio must be in (0, 1].");
+            }
             ValidateTeam(sc.Id, "team_a", sc.TeamA, db, errors);
             ValidateTeam(sc.Id, "team_b", sc.TeamB, db, errors);
         }

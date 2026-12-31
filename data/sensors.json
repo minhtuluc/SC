@@ -1,500 +1,2059 @@
-﻿[
-    {
-        "id":  "AN-SPY-6-V1",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "active_radar",
-        "band":  "dual_sx",
-        "is_active":  true,
-        "max_range_m":  450000,
-        "ref_rcs_m2":  80,
-        "sensitivity":  1.25,
-        "scan_rate_hz":  0.6,
-        "fire_control_channels":  24,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "AN-SPY-6-V3",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "active_radar",
-        "band":  "s",
-        "is_active":  true,
-        "max_range_m":  280000,
-        "ref_rcs_m2":  25,
-        "sensitivity":  1.1,
-        "scan_rate_hz":  0.5,
-        "fire_control_channels":  12,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "AN-SLQ-32-V7-ESM",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "passive_esm",
-        "band":  "esm",
-        "is_active":  false,
-        "max_range_m":  500000,
-        "sensitivity":  1.3,
-        "max_track_level":  "bearing_only"
-    },
-    {
-        "id":  "EO-IR-US",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "eo_ir",
-        "band":  "ir",
-        "is_active":  false,
-        "max_range_m":  28000,
-        "sensitivity":  1.1,
-        "scan_rate_hz":  1.0,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "AN-SQS-53C",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  25000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.1,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "AN-SQR-20-VDS",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "towed_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  45000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.25,
-        "ignores_thermocline":  true,
-        "towed_speed_cap_mps":  9.8
-    },
-    {
-        "id":  "AN-BQQ-10",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  55000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.35,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "AN-AQS-22",
-        "factions":  [
-                         "eagle"
-                     ],
-        "type":  "dipping_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  26000,
-        "ref_ts_db":  8.0,
-        "sensitivity":  1.3,
-        "ignores_thermocline":  true
-    },
-    {
-        "id":  "Type-346B-AESA",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "active_radar",
-        "band":  "dual_sx",
-        "is_active":  true,
-        "max_range_m":  460000,
-        "ref_rcs_m2":  80,
-        "sensitivity":  1.25,
-        "scan_rate_hz":  0.6,
-        "fire_control_channels":  24,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "S-Band-AESA-054B",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "active_radar",
-        "band":  "s",
-        "is_active":  true,
-        "max_range_m":  260000,
-        "ref_rcs_m2":  25,
-        "sensitivity":  1.1,
-        "scan_rate_hz":  0.5,
-        "fire_control_channels":  10,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "ESM-726-CN",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "passive_esm",
-        "band":  "esm",
-        "is_active":  false,
-        "max_range_m":  480000,
-        "sensitivity":  1.2,
-        "max_track_level":  "bearing_only"
-    },
-    {
-        "id":  "IRST-CN",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "eo_ir",
-        "band":  "ir",
-        "is_active":  false,
-        "max_range_m":  25000,
-        "sensitivity":  1.0,
-        "scan_rate_hz":  1.0,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "SJD-9-HMS",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  22000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.05,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "SJG-311-VDS",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "towed_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  40000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.2,
-        "ignores_thermocline":  true,
-        "towed_speed_cap_mps":  9.5
-    },
-    {
-        "id":  "SQC-2-Sub-Sonar",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  45000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.2,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "Dipping-Z20F",
-        "factions":  [
-                         "dragon"
-                     ],
-        "type":  "dipping_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  22000,
-        "ref_ts_db":  8.0,
-        "sensitivity":  1.15,
-        "ignores_thermocline":  true
-    },
-    {
-        "id":  "5P-20K-AESA",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "active_radar",
-        "band":  "dual_sx",
-        "is_active":  true,
-        "max_range_m":  320000,
-        "ref_rcs_m2":  80,
-        "sensitivity":  1.1,
-        "scan_rate_hz":  0.5,
-        "fire_control_channels":  16,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "TK-25E-ESM",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "passive_esm",
-        "band":  "esm",
-        "is_active":  false,
-        "max_range_m":  450000,
-        "sensitivity":  1.15,
-        "max_track_level":  "bearing_only"
-    },
-    {
-        "id":  "IRST-RU",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "eo_ir",
-        "band":  "ir",
-        "is_active":  false,
-        "max_range_m":  20000,
-        "sensitivity":  0.95,
-        "scan_rate_hz":  1.0,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "MGK-335EM",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  22000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.05,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "VDS-RU-Towed",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "towed_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  36000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.1,
-        "ignores_thermocline":  true,
-        "towed_speed_cap_mps":  9.3
-    },
-    {
-        "id":  "MGK-600-Sub-Sonar",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  58000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.38,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "MGK-400E-Sub-Sonar",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  42000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.2,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "VGS-3-Dipping",
-        "factions":  [
-                         "bear"
-                     ],
-        "type":  "dipping_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  20000,
-        "ref_ts_db":  8.0,
-        "sensitivity":  1.1,
-        "ignores_thermocline":  true
-    },
-    {
-        "id":  "Type-1045-AESA",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "active_radar",
-        "band":  "s",
-        "is_active":  true,
-        "max_range_m":  380000,
-        "ref_rcs_m2":  80,
-        "sensitivity":  1.2,
-        "scan_rate_hz":  0.6,
-        "fire_control_channels":  16,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "L-Band-Volume-EU",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "active_radar",
-        "band":  "l",
-        "is_active":  true,
-        "max_range_m":  480000,
-        "ref_rcs_m2":  80,
-        "sensitivity":  1.2,
-        "scan_rate_hz":  0.4,
-        "stealth_bonus_mult":  1.15,
-        "fire_control_channels":  4,
-        "max_track_level":  "coarse"
-    },
-    {
-        "id":  "Type-997-3D",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "active_radar",
-        "band":  "s",
-        "is_active":  true,
-        "max_range_m":  210000,
-        "ref_rcs_m2":  25,
-        "sensitivity":  1.05,
-        "scan_rate_hz":  0.5,
-        "fire_control_channels":  8,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "ESM-North",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "passive_esm",
-        "band":  "esm",
-        "is_active":  false,
-        "max_range_m":  480000,
-        "sensitivity":  1.25,
-        "max_track_level":  "bearing_only"
-    },
-    {
-        "id":  "IRST-Gate-EU",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "eo_ir",
-        "band":  "ir",
-        "is_active":  false,
-        "max_range_m":  30000,
-        "sensitivity":  1.2,
-        "scan_rate_hz":  1.0,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "Type-2150-HMS",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  28000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.2,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "Type-2087-VDS",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "towed_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  58000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.45,
-        "ignores_thermocline":  true,
-        "towed_speed_cap_mps":  9.8
-    },
-    {
-        "id":  "Sub-Sonar-212CD",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "hull_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  52000,
-        "ref_ts_db":  10.0,
-        "sensitivity":  1.38,
-        "ignores_thermocline":  false
-    },
-    {
-        "id":  "Dipping-AW101",
-        "factions":  [
-                         "lion"
-                     ],
-        "type":  "dipping_sonar",
-        "band":  "acoustic",
-        "is_active":  false,
-        "max_range_m":  29000,
-        "ref_ts_db":  8.0,
-        "sensitivity":  1.38,
-        "ignores_thermocline":  true
-    },
-    {
-        "id":  "Light-Surface-Radar",
-        "factions":  [
-                         "eagle",
-                         "dragon",
-                         "bear",
-                         "lion"
-                     ],
-        "type":  "active_radar",
-        "band":  "x",
-        "is_active":  true,
-        "max_range_m":  120000,
-        "ref_rcs_m2":  10,
-        "sensitivity":  0.95,
-        "scan_rate_hz":  0.5,
-        "fire_control_channels":  4,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "UAV-SAR-EO",
-        "factions":  [
-                         "eagle",
-                         "dragon",
-                         "bear",
-                         "lion"
-                     ],
-        "type":  "active_radar",
-        "band":  "x",
-        "is_active":  true,
-        "max_range_m":  260000,
-        "ref_rcs_m2":  5.0,
-        "sensitivity":  1.1,
-        "scan_rate_hz":  0.4,
-        "fire_control_channels":  0,
-        "max_track_level":  "fire_control"
-    },
-    {
-        "id":  "USV-EO-Nav",
-        "factions":  [
-                         "eagle",
-                         "dragon",
-                         "bear",
-                         "lion"
-                     ],
-        "type":  "eo_ir",
-        "band":  "ir",
-        "is_active":  false,
-        "max_range_m":  22000,
-        "sensitivity":  1.0,
-        "scan_rate_hz":  0.8,
-        "max_track_level":  "coarse"
-    }
+[
+  {
+    "id": "AN-SPY-6-V1",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 450000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.25,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 24,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "AN-SPY-6-V3",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 280000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "AN-SLQ-32-V7-ESM",
+    "factions": [
+      "eagle"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 500000,
+    "sensitivity": 1.3,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "EO-IR-US",
+    "factions": [
+      "eagle"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 28000,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "AN-SQS-53C",
+    "factions": [
+      "eagle"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 25000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.1,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "AN-SQR-20-VDS",
+    "factions": [
+      "eagle"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 45000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.25,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.8
+  },
+  {
+    "id": "AN-BQQ-10",
+    "factions": [
+      "eagle"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 55000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.35,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "AN-AQS-22",
+    "factions": [
+      "eagle",
+      "tiger",
+      "elephant"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 26000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.3,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "Type-346B-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 460000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.25,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 24,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "S-Band-AESA-054B",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 10,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.75
+  },
+  {
+    "id": "ESM-726-CN",
+    "factions": [
+      "dragon"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 480000,
+    "sensitivity": 1.2,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-CN",
+    "factions": [
+      "dragon"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 25000,
+    "sensitivity": 1.0,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "SJD-9-HMS",
+    "factions": [
+      "dragon"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 22000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.05,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "SJG-311-VDS",
+    "factions": [
+      "dragon"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 40000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.2,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.5
+  },
+  {
+    "id": "SQC-2-Sub-Sonar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 45000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.2,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "Dipping-Z20F",
+    "factions": [
+      "dragon"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 22000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.15,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "5P-20K-AESA",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 16,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "TK-25E-ESM",
+    "factions": [
+      "bear"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 450000,
+    "sensitivity": 1.15,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-RU",
+    "factions": [
+      "bear"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 20000,
+    "sensitivity": 0.95,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "MGK-335EM",
+    "factions": [
+      "bear"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 22000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.05,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "VDS-RU-Towed",
+    "factions": [
+      "bear"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 36000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.1,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.3
+  },
+  {
+    "id": "MGK-600-Sub-Sonar",
+    "factions": [
+      "bear"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 58000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.38,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "MGK-400E-Sub-Sonar",
+    "factions": [
+      "bear"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 42000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.2,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "VGS-3-Dipping",
+    "factions": [
+      "bear",
+      "elephant"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 20000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.1,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "Type-1045-AESA",
+    "factions": [
+      "lion"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 380000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 16,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "L-Band-Volume-EU",
+    "factions": [
+      "lion",
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "l",
+    "is_active": true,
+    "max_range_m": 480000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.4,
+    "stealth_bonus_mult": 1.15,
+    "fire_control_channels": 4,
+    "max_track_level": "coarse"
+  },
+  {
+    "id": "Type-997-3D",
+    "factions": [
+      "lion"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 210000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.05,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "ESM-North",
+    "factions": [
+      "lion"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 480000,
+    "sensitivity": 1.25,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-Gate-EU",
+    "factions": [
+      "lion"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 30000,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "Type-2150-HMS",
+    "factions": [
+      "lion"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 28000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.2,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "Type-2087-VDS",
+    "factions": [
+      "lion"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 58000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.45,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.8
+  },
+  {
+    "id": "Sub-Sonar-212CD",
+    "factions": [
+      "lion",
+      "griffin"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 52000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.38,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "Dipping-AW101",
+    "factions": [
+      "lion"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 29000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.38,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "Light-Surface-Radar",
+    "factions": [
+      "eagle",
+      "dragon",
+      "bear",
+      "lion",
+      "griffin",
+      "crane",
+      "tiger",
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 120000,
+    "ref_rcs_m2": 10,
+    "sensitivity": 0.95,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 4,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "UAV-SAR-EO",
+    "factions": [
+      "eagle",
+      "dragon",
+      "bear",
+      "lion",
+      "griffin",
+      "crane",
+      "tiger",
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 5.0,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.4,
+    "fire_control_channels": 0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "USV-EO-Nav",
+    "factions": [
+      "eagle",
+      "dragon",
+      "bear",
+      "lion"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 22000,
+    "sensitivity": 1.0,
+    "scan_rate_hz": 0.8,
+    "max_track_level": "coarse"
+  },
+  {
+    "id": "AN-SPY-3-DBR",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 380000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 24,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.55
+  },
+  {
+    "id": "AN-SPY-3-X",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 50,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 16,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.55
+  },
+  {
+    "id": "AN-SPY-1B-V",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 360000,
+    "ref_rcs_m2": 60,
+    "sensitivity": 1.12,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 18,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "AN-BQQ-10-SW",
+    "factions": [
+      "eagle"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 65000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.45,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "AN-APG-81-AESA",
+    "factions": [
+      "eagle",
+      "griffin",
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 220000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.25,
+    "scan_rate_hz": 0.7,
+    "stealth_bonus_mult": 1.15,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.4
+  },
+  {
+    "id": "AN-APG-79-AESA",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 200000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.15,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.75
+  },
+  {
+    "id": "AN-ASQ-239-ESM",
+    "factions": [
+      "eagle"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 420000,
+    "sensitivity": 1.35,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "ALQ-218-ESM",
+    "factions": [
+      "eagle"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 480000,
+    "sensitivity": 1.45,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "AN-APY-9-UHF",
+    "factions": [
+      "eagle",
+      "griffin",
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 550000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.35,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.85,
+    "fire_control_channels": 32,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "AN-APY-10-Radar",
+    "factions": [
+      "eagle",
+      "tiger",
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 360000,
+    "ref_rcs_m2": 10.0,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 4,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "AN-APQ-164-Radar",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 20.0,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 4,
+    "max_track_level": "coarse"
+  },
+  {
+    "id": "AN-ZPY-3-HALE",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 420000,
+    "ref_rcs_m2": 15.0,
+    "sensitivity": 1.25,
+    "scan_rate_hz": 0.45,
+    "fire_control_channels": 0,
+    "max_track_level": "coarse"
+  },
+  {
+    "id": "Type-346C-CV-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 420000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 24,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "Type-346A-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 400000,
+    "ref_rcs_m2": 60,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 20,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.75
+  },
+  {
+    "id": "SQC-5-SSN-Sonar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 52000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.32,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "KLJ-7A-J35-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 210000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.68,
+    "stealth_bonus_mult": 1.15,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.45
+  },
+  {
+    "id": "J15T-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 220000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.75
+  },
+  {
+    "id": "ESM-Air-CN",
+    "factions": [
+      "dragon"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 400000,
+    "sensitivity": 1.25,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "KJ600-UHF-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 520000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.3,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.8,
+    "fire_control_channels": 28,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "KJ500-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 540000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.32,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.75,
+    "fire_control_channels": 36,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "KQ200-Radar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 340000,
+    "ref_rcs_m2": 12.0,
+    "sensitivity": 1.15,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 4,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "H6J-Maritime-Radar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 300000,
+    "ref_rcs_m2": 20.0,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 4,
+    "max_track_level": "coarse"
+  },
+  {
+    "id": "S1850M-LBand",
+    "factions": [
+      "lion",
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "l",
+    "is_active": true,
+    "max_range_m": 450000,
+    "ref_rcs_m2": 40.0,
+    "sensitivity": 1.25,
+    "scan_rate_hz": 0.4,
+    "stealth_bonus_mult": 1.35,
+    "fire_control_channels": 12,
+    "max_track_level": "coarse",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "MESA-E7-AEW",
+    "factions": [
+      "lion",
+      "tiger"
+    ],
+    "type": "active_radar",
+    "band": "l",
+    "is_active": true,
+    "max_range_m": 580000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.38,
+    "scan_rate_hz": 0.6,
+    "stealth_bonus_mult": 1.8,
+    "fire_control_channels": 36,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Searchwater-2000",
+    "factions": [
+      "lion"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 5.0,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.1,
+    "fire_control_channels": 8,
+    "max_track_level": "coarse",
+    "lpi_factor": 0.9
+  },
+  {
+    "id": "CAPTOR-E-AESA",
+    "factions": [
+      "lion"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 240000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.28,
+    "scan_rate_hz": 0.7,
+    "stealth_bonus_mult": 1.15,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.45
+  },
+  {
+    "id": "Sonar-2076-Astute",
+    "factions": [
+      "lion"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 68000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.52,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "3P-48N6-Naval",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 380000,
+    "ref_rcs_m2": 40.0,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.15,
+    "fire_control_channels": 24,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Zaslon-M-Radar",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 3.0,
+    "sensitivity": 1.28,
+    "scan_rate_hz": 0.5,
+    "stealth_bonus_mult": 1.2,
+    "fire_control_channels": 10,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Irbis-E-Radar",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 3.0,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.6,
+    "stealth_bonus_mult": 1.1,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.85
+  },
+  {
+    "id": "Shmel-M-AEW",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 480000,
+    "ref_rcs_m2": 3.0,
+    "sensitivity": 1.24,
+    "scan_rate_hz": 0.4,
+    "stealth_bonus_mult": 1.45,
+    "fire_control_channels": 24,
+    "max_track_level": "coarse",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "NV-45-Backfire",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 360000,
+    "ref_rcs_m2": 20.0,
+    "sensitivity": 1.15,
+    "scan_rate_hz": 0.45,
+    "stealth_bonus_mult": 1.0,
+    "fire_control_channels": 6,
+    "max_track_level": "coarse",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Novella-P38-MPA",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 12.0,
+    "sensitivity": 1.16,
+    "scan_rate_hz": 0.45,
+    "stealth_bonus_mult": 1.0,
+    "fire_control_channels": 4,
+    "max_track_level": "coarse",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "ESM-Air-RU",
+    "factions": [
+      "bear"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 420000,
+    "sensitivity": 1.22,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "Polinom-Sonar",
+    "factions": [
+      "bear"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 46000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.32,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "AN-SPS-48G-49",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 410000,
+    "ref_rcs_m2": 90,
+    "sensitivity": 1.05,
+    "scan_rate_hz": 0.35,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "AN-SPY-1D-V",
+    "factions": [
+      "eagle",
+      "crane",
+      "tiger"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 380000,
+    "ref_rcs_m2": 65,
+    "sensitivity": 1.15,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 18,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "AN-SPY-1D",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 340000,
+    "ref_rcs_m2": 75,
+    "sensitivity": 1.05,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 14,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "AN-SLQ-32-V3-ESM",
+    "factions": [
+      "eagle"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 420000,
+    "sensitivity": 1.05,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "Type-346-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 340000,
+    "ref_rcs_m2": 70,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 14,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.85
+  },
+  {
+    "id": "Type-382-Radar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 220000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.02,
+    "scan_rate_hz": 0.4,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "SR-64-Radar",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 110000,
+    "ref_rcs_m2": 60,
+    "sensitivity": 0.96,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 4,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Furke-2-Radar",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 150000,
+    "ref_rcs_m2": 75,
+    "sensitivity": 0.98,
+    "scan_rate_hz": 0.45,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Fregat-M2M",
+    "factions": [
+      "bear",
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 230000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.02,
+    "scan_rate_hz": 0.4,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 1.0
+  },
+  {
+    "id": "Zaslon-20385-AESA",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 240000,
+    "ref_rcs_m2": 70,
+    "sensitivity": 1.08,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.8
+  },
+  {
+    "id": "MGK-540-Skat3",
+    "factions": [
+      "bear"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 50000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.3,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "Type-1475-J20-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.3,
+    "scan_rate_hz": 0.72,
+    "stealth_bonus_mult": 1.2,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.38
+  },
+  {
+    "id": "J16-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 245000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.24,
+    "scan_rate_hz": 0.68,
+    "stealth_bonus_mult": 1.12,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.68
+  },
+  {
+    "id": "KLJ-10-J10C-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 185000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.14,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "AN-APG-77-AESA",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 265000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.34,
+    "scan_rate_hz": 0.75,
+    "stealth_bonus_mult": 1.22,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.35
+  },
+  {
+    "id": "AN-APG-82-AESA",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 250000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.26,
+    "scan_rate_hz": 0.7,
+    "stealth_bonus_mult": 1.12,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.65
+  },
+  {
+    "id": "AN-APG-83-SABR",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 175000,
+    "ref_rcs_m2": 1.0,
+    "sensitivity": 1.14,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.68
+  },
+  {
+    "id": "S-Band-Digital-FR",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 40,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.8,
+    "fire_control_channels": 18,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.78
+  },
+  {
+    "id": "C-Band-Dual-IT",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "c",
+    "is_active": true,
+    "max_range_m": 360000,
+    "ref_rcs_m2": 50,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 20,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.76
+  },
+  {
+    "id": "AN-SPY-7-V2",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 390000,
+    "ref_rcs_m2": 60,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 20,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.74
+  },
+  {
+    "id": "S-Band-3D-FR",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 250000,
+    "ref_rcs_m2": 30,
+    "sensitivity": 1.08,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "Fighter-AESA-FR",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 210000,
+    "ref_rcs_m2": 5,
+    "sensitivity": 1.12,
+    "scan_rate_hz": 0.8,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.82
+  },
+  {
+    "id": "ESM-Med",
+    "factions": [
+      "griffin"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 460000,
+    "sensitivity": 1.22,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-Med",
+    "factions": [
+      "griffin"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 28000,
+    "sensitivity": 1.15,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "HMS-Med-4110",
+    "factions": [
+      "griffin"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 27000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.18,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "VDS-Med-4",
+    "factions": [
+      "griffin"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 56000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.42,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.8
+  },
+  {
+    "id": "Sub-Sonar-Suffren",
+    "factions": [
+      "griffin"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 62000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.45,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "Dipping-NH90",
+    "factions": [
+      "griffin"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 27000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.32,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "ATL2-MPA-Radar",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 280000,
+    "ref_rcs_m2": 50,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.5,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "AN-SPY-7-V1",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 460000,
+    "ref_rcs_m2": 80,
+    "sensitivity": 1.28,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 26,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.7
+  },
+  {
+    "id": "OPY-2-AESA",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 220000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.7,
+    "fire_control_channels": 10,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.8
+  },
+  {
+    "id": "OPY-1-Dual",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "c",
+    "is_active": true,
+    "max_range_m": 280000,
+    "ref_rcs_m2": 35,
+    "sensitivity": 1.14,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.8
+  },
+  {
+    "id": "NOLQ-3D-ESM",
+    "factions": [
+      "crane"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 480000,
+    "sensitivity": 1.26,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-JP",
+    "factions": [
+      "crane"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 30000,
+    "sensitivity": 1.2,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "OQQ-24-HMS",
+    "factions": [
+      "crane"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 29000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.22,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "OQQ-25-VDS",
+    "factions": [
+      "crane"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 58000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.46,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.8
+  },
+  {
+    "id": "ZQQ-8-Sub",
+    "factions": [
+      "crane"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 66000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.5,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "HQS-104-Dipping",
+    "factions": [
+      "crane"
+    ],
+    "type": "dipping_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 30000,
+    "ref_ts_db": 8.0,
+    "sensitivity": 1.4,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "P1-MPA-Radar",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 55,
+    "sensitivity": 1.18,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "JAPG-2-F2-Radar",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 200000,
+    "ref_rcs_m2": 5,
+    "sensitivity": 1.08,
+    "scan_rate_hz": 0.7,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.85
+  },
+  {
+    "id": "SPS-550K-AESA",
+    "factions": [
+      "tiger"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 240000,
+    "ref_rcs_m2": 28,
+    "sensitivity": 1.08,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.82
+  },
+  {
+    "id": "SLQ-200K-ESM",
+    "factions": [
+      "tiger"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 450000,
+    "sensitivity": 1.18,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-KR",
+    "factions": [
+      "tiger"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 26000,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "SQS-240K-HMS",
+    "factions": [
+      "tiger"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 25000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.12,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "SQR-250K-TASS",
+    "factions": [
+      "tiger"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 46000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.28,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.5
+  },
+  {
+    "id": "Sub-Sonar-KSS3",
+    "factions": [
+      "tiger"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 52000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.32,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "AESA-KF21",
+    "factions": [
+      "tiger"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 210000,
+    "ref_rcs_m2": 5,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.75,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.82
+  },
+  {
+    "id": "S-Band-4Face-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 45,
+    "sensitivity": 1.14,
+    "scan_rate_hz": 0.6,
+    "fire_control_channels": 16,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.8
+  },
+  {
+    "id": "L-Band-Volume-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "l",
+    "is_active": true,
+    "max_range_m": 390000,
+    "ref_rcs_m2": 50,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.25,
+    "fire_control_channels": 4,
+    "max_track_level": "coarse",
+    "stealth_bonus_mult": 1.18
+  },
+  {
+    "id": "EW-ESM-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "passive_esm",
+    "band": "esm",
+    "is_active": false,
+    "max_range_m": 440000,
+    "sensitivity": 1.15,
+    "max_track_level": "bearing_only"
+  },
+  {
+    "id": "IRST-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "eo_ir",
+    "band": "ir",
+    "is_active": false,
+    "max_range_m": 24000,
+    "sensitivity": 1.0,
+    "scan_rate_hz": 1.0,
+    "max_track_level": "fire_control"
+  },
+  {
+    "id": "HMS-IN-NG",
+    "factions": [
+      "elephant"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 23000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.08,
+    "ignores_thermocline": false
+  },
+  {
+    "id": "VDS-TASS-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "towed_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 44000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.24,
+    "ignores_thermocline": true,
+    "towed_speed_cap_mps": 9.5
+  },
+  {
+    "id": "Sub-Sonar-P75",
+    "factions": [
+      "elephant"
+    ],
+    "type": "hull_sonar",
+    "band": "acoustic",
+    "is_active": false,
+    "max_range_m": 48000,
+    "ref_ts_db": 10.0,
+    "sensitivity": 1.26,
+    "ignores_thermocline": true
+  },
+  {
+    "id": "E-801-AEW-Radar",
+    "factions": [
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 30,
+    "sensitivity": 1.05,
+    "scan_rate_hz": 0.35,
+    "fire_control_channels": 6,
+    "max_track_level": "coarse",
+    "stealth_bonus_mult": 1.35
+  },
+  {
+    "id": "Fighter-AESA-IN",
+    "factions": [
+      "elephant"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 200000,
+    "ref_rcs_m2": 5,
+    "sensitivity": 1.1,
+    "scan_rate_hz": 0.75,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.84
+  },
+  {
+    "id": "UAV-AESA-GJ21",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 150000,
+    "ref_rcs_m2": 3.0,
+    "sensitivity": 1.12,
+    "scan_rate_hz": 0.55,
+    "stealth_bonus_mult": 1.05,
+    "fire_control_channels": 4,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.42
+  },
+  {
+    "id": "AN-SPY-6-V2",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 260000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.08,
+    "scan_rate_hz": 0.45,
+    "fire_control_channels": 10,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "AN-SPY-6-V4",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 410000,
+    "ref_rcs_m2": 75,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.58,
+    "fire_control_channels": 22,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.74
+  },
+  {
+    "id": "B21-LPI-AESA",
+    "factions": [
+      "eagle"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 320000,
+    "ref_rcs_m2": 10.0,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.55,
+    "stealth_bonus_mult": 1.1,
+    "fire_control_channels": 6,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.25
+  },
+  {
+    "id": "KJ3000-DualBand-AESA",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 600000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.38,
+    "scan_rate_hz": 0.52,
+    "stealth_bonus_mult": 1.9,
+    "fire_control_channels": 40,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.9
+  },
+  {
+    "id": "WZ9-AntiStealth-UHF",
+    "factions": [
+      "dragon"
+    ],
+    "type": "active_radar",
+    "band": "uhf",
+    "is_active": true,
+    "max_range_m": 440000,
+    "ref_rcs_m2": 2.0,
+    "sensitivity": 1.3,
+    "scan_rate_hz": 0.45,
+    "stealth_bonus_mult": 1.95,
+    "fire_control_channels": 16,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.85
+  },
+  {
+    "id": "N036-Byelka-AESA",
+    "factions": [
+      "bear"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 250000,
+    "ref_rcs_m2": 1.5,
+    "sensitivity": 1.26,
+    "scan_rate_hz": 0.68,
+    "stealth_bonus_mult": 1.25,
+    "fire_control_channels": 8,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.48
+  },
+  {
+    "id": "NS110-4D-AESA",
+    "factions": [
+      "lion"
+    ],
+    "type": "active_radar",
+    "band": "s",
+    "is_active": true,
+    "max_range_m": 270000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.12,
+    "scan_rate_hz": 0.55,
+    "fire_control_channels": 12,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.78
+  },
+  {
+    "id": "Kronos-DualBand-CX",
+    "factions": [
+      "griffin"
+    ],
+    "type": "active_radar",
+    "band": "dual_sx",
+    "is_active": true,
+    "max_range_m": 350000,
+    "ref_rcs_m2": 45,
+    "sensitivity": 1.22,
+    "scan_rate_hz": 0.65,
+    "fire_control_channels": 20,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.72
+  },
+  {
+    "id": "OPY-2-Mod-AESA",
+    "factions": [
+      "crane"
+    ],
+    "type": "active_radar",
+    "band": "x",
+    "is_active": true,
+    "max_range_m": 280000,
+    "ref_rcs_m2": 25,
+    "sensitivity": 1.16,
+    "scan_rate_hz": 0.72,
+    "fire_control_channels": 14,
+    "max_track_level": "fire_control",
+    "lpi_factor": 0.75
+  }
 ]

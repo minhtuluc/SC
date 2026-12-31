@@ -8,12 +8,16 @@ public static class CombatSystem
 {
     public static void ExecuteQueuedOffensive(BattleWorld world, UnitState shooter, PendingLaunch pl)
     {
+        var isGhost = world.FalseRadarContacts.Any(fc => fc.SyntheticId == pl.TargetUnitId)
+                      || (world.Tracks[(int)shooter.Team].UnitTracks.TryGetValue(pl.TargetUnitId, out var gtr) && gtr.IsFalseGhost);
         var track = new TrackEntry
         {
             TargetUnitId = pl.TargetUnitId,
             EstimatedPos = pl.TargetPos,
+            EstimatedVel = pl.TargetVel,
             EstimatedZ = pl.TargetZ,
-            LastUpdatedS = world.TimeS - pl.TrackAgeS
+            LastUpdatedS = world.TimeS - pl.TrackAgeS,
+            IsFalseGhost = isGhost
         };
         SpawnOffensiveMunition(world, shooter, pl.Weapon, track);
     }
@@ -25,13 +29,16 @@ public static class CombatSystem
 
     public static void ExecuteQueuedAntiAirUnitSam(BattleWorld world, UnitState shooter, PendingLaunch pl)
     {
+        var isGhost = world.FalseRadarContacts.Any(fc => fc.SyntheticId == pl.TargetUnitId)
+                      || (world.Tracks[(int)shooter.Team].UnitTracks.TryGetValue(pl.TargetUnitId, out var gtr) && gtr.IsFalseGhost);
         var track = new TrackEntry
         {
             TargetUnitId = pl.TargetUnitId,
             EstimatedPos = pl.TargetPos,
             EstimatedVel = pl.TargetVel,
             EstimatedZ = pl.TargetZ,
-            LastUpdatedS = world.TimeS - pl.TrackAgeS
+            LastUpdatedS = world.TimeS - pl.TrackAgeS,
+            IsFalseGhost = isGhost
         };
         SpawnAntiAirUnitSam(world, shooter, pl.Weapon, track);
     }
@@ -52,10 +59,13 @@ public static class CombatSystem
         }
 
         var startPhase = w.Phases.Count > 0 ? w.Phases[0] : new WeaponPhaseSpec { SpeedMps = 900.0, AltitudeM = 50.0 };
-        var usesChannel = w.SeekerType is SeekerType.DatalinkCec or SeekerType.Beam;
+        var usesChannel = w.SeekerType is SeekerType.DatalinkCec or SeekerType.Sarh or SeekerType.Beam;
         if (usesChannel) shooter.ActiveFireControlChannelsUsed++;
 
         var initZ = System.Math.Max(shooter.Z, 20.0);
+        var initSpeed = shooter.Spec.Domain == Domain.Air
+            ? System.Math.Max(shooter.SpeedMps, System.Math.Min(startPhase.SpeedMps, 120.0))
+            : System.Math.Min(startPhase.SpeedMps, 80.0);
         var mun = new MunitionState
         {
             Id = world.AllocateMunitionId(),
@@ -75,8 +85,9 @@ public static class CombatSystem
             Z = initZ,
             PrevZ = initZ,
             HeadingRad = (targetTrack.EstimatedPos - shooter.Pos).AngleRad,
-            SpeedMps = System.Math.Min(startPhase.SpeedMps, 80.0),
+            SpeedMps = initSpeed,
             PeakBoostSpeedMps = startPhase.SpeedMps,
+            LaunchedAtS = world.TimeS,
             UsesFireControlChannel = usesChannel
         };
 
@@ -90,6 +101,12 @@ public static class CombatSystem
 
         world.Munitions.Add(mun);
         shooter.ShotsFired++;
+
+        if (targetTrack.IsFalseGhost)
+        {
+            world.DrfmGhostShotsWasted++;
+            world.LogEvent("drfm_fooled", shooter.Team, $"{shooter.Callsign} wasted {w.Id} on DRFM ghost #{targetTrack.TargetUnitId}");
+        }
         shooter.AmmoCostBurned += w.AmmoCost;
         st.Fired++;
         st.AmmoCostBurned += w.AmmoCost;
@@ -127,15 +144,39 @@ public static class CombatSystem
             heading = (aimPos - shooter.Pos).AngleRad;
             targetPos = shooter.Pos + Vec2.FromAngle(heading, w.MaxRangeM * 1.15);
         }
+        else if (!w.IsSubsurfaceWeapon && w.Type == WeaponType.Ashm && targetTrack.EstimatedVel.LengthSquared > 0.25)
+        {
+            var estCruiseSpd = startPhase.SpeedMps > 50.0 ? startPhase.SpeedMps : System.Math.Max(w.AverageSpeedMps, 200.0);
+            var tLead = Kinematics.SolveLeadIntercept(targetTrack.EstimatedPos - shooter.Pos, targetTrack.EstimatedVel, estCruiseSpd);
+            if (tLead.HasValue && tLead.Value > 0.0)
+            {
+                var midG = w.EffectiveMidcourseGuidance();
+                var effLeadS = midG == MidcourseGuidance.InsOnly
+                    ? System.Math.Min(tLead.Value, w.MaxFlightTimeS * 0.60) * 0.80
+                    : System.Math.Min(tLead.Value, 600.0) * 0.70;
+                var leadPos = targetTrack.EstimatedPos + targetTrack.EstimatedVel * effLeadS;
+                leadPos = new Vec2(
+                    System.Math.Clamp(leadPos.X, 2000.0, world.Scenario.WidthM - 2000.0),
+                    System.Math.Clamp(leadPos.Y, 2000.0, world.Scenario.HeightM - 2000.0));
+                if (world.Scenario.Islands.Count > 0)
+                    leadPos = TerrainMath.PushOutOfIslands(world.Scenario.Islands, leadPos, 1500.0);
+                targetPos = leadPos;
+                heading = (targetPos - shooter.Pos).AngleRad;
+            }
+        }
 
         var initZ = w.IsSubsurfaceWeapon
             ? System.Math.Min(shooter.Z, -30.0)
-            : (w.IsBallistic ? System.Math.Max(shooter.Z, 15.0) : startPhase.AltitudeM);
+            : (shooter.Spec.Domain == Domain.Air
+                ? System.Math.Max(shooter.Z, 20.0)
+                : (w.IsBallistic ? System.Math.Max(shooter.Z, 15.0) : startPhase.AltitudeM));
         var initSpeed = w.IsSubsurfaceWeapon
             ? startPhase.SpeedMps
-            : ((w.IsBallistic || w.IsHypersonic || w.Type is WeaponType.Sam or WeaponType.Asroc)
-                ? System.Math.Min(startPhase.SpeedMps, 80.0)
-                : System.Math.Min(startPhase.SpeedMps, 120.0));
+            : (shooter.Spec.Domain == Domain.Air
+                ? System.Math.Max(shooter.SpeedMps, System.Math.Min(startPhase.SpeedMps, 120.0))
+                : ((w.IsBallistic || w.IsHypersonic || w.Type is WeaponType.Sam or WeaponType.Asroc)
+                    ? System.Math.Min(startPhase.SpeedMps, 80.0)
+                    : System.Math.Min(startPhase.SpeedMps, 120.0)));
 
         var isDud = inc.Enabled && !w.IsEnergyWeapon && world.Rng.Chance(inc.WarheadDudProb);
         var mun = new MunitionState
@@ -147,6 +188,7 @@ public static class CombatSystem
             ShooterCallsign = shooter.Callsign,
             TargetUnitId = targetTrack.TargetUnitId,
             TargetPos = targetPos,
+            TargetVel = targetTrack.EstimatedVel,
             TargetZ = targetTrack.EstimatedZ,
             LaunchPos = shooter.Pos,
             Pos = shooter.Pos,
@@ -159,22 +201,33 @@ public static class CombatSystem
             PhaseIndex = 0,
             WeavePhaseRad = world.Rng.NextRange(0, 2.0 * System.Math.PI),
             TrackAgeAtLaunchS = System.Math.Max(0.0, world.TimeS - targetTrack.LastUpdatedS),
+            LaunchedAtS = world.TimeS,
             IsDud = isDud
         };
 
         world.Munitions.Add(mun);
         shooter.ShotsFired++;
+
+        if (targetTrack.IsFalseGhost)
+        {
+            world.DrfmGhostShotsWasted++;
+            world.LogEvent("drfm_fooled", shooter.Team, $"{shooter.Callsign} wasted {w.Id} on DRFM ghost #{targetTrack.TargetUnitId}");
+        }
         shooter.AmmoCostBurned += w.AmmoCost;
 
         st.Fired++;
         st.AmmoCostBurned += w.AmmoCost;
 
-        // Track overkill sanity KPI (only counts shots fired AFTER BDA confirms mission kill!)
+        if (w.Type == WeaponType.OwaUav && w.AmmoCost <= 5.0)
+            world.CheapDroneThreatsSpawned++;
+
+        // Track overkill sanity KPI (counts shots fired AFTER target was neutralized + 25s BDA window or BDA confirmed!)
         var realTgt = world.GetUnit(targetTrack.TargetUnitId);
-        if (realTgt is not null && w.Type is WeaponType.Ashm or WeaponType.Torpedo or WeaponType.Asroc or WeaponType.OwaUav)
+        if (realTgt is not null && w.Type is WeaponType.Ashm or WeaponType.Arm or WeaponType.Torpedo or WeaponType.Asroc or WeaponType.OwaUav)
         {
             world.TotalSalvoShotsVsValidTarget++;
-            if ((realTgt.IsSunk || realTgt.IsMissionKilled) && world.TimeS >= realTgt.MissionKillConfirmedAtS)
+            if ((realTgt.IsSunk || realTgt.IsMissionKilled)
+                && (world.TimeS >= realTgt.MissionKillConfirmedAtS || world.TimeS >= realTgt.NeutralizedAtS + 25.0))
             {
                 world.TotalOverkillShots++;
                 st.OverkillVsMissionKill++;
@@ -188,12 +241,8 @@ public static class CombatSystem
         if (shooter.Spec.Domain == Domain.Subsurface && !w.IsSubsurfaceWeapon)
         {
             var enemyTeam = shooter.Team == TeamId.TeamA ? TeamId.TeamB : TeamId.TeamA;
-            var enemyCanSpot = world.Units.Any(e =>
-                e.IsOperational && e.Team == enemyTeam
-                && e.Spec.Domain is Domain.Air or Domain.Surface
-                && Vec2.Distance(e.Pos, shooter.Pos) <= 200000.0);
-            if (enemyCanSpot)
-                world.RegisterSubFlamingDatum(enemyTeam, shooter.Pos, shooter.Id, 2500.0);
+            if (TryObserveSubMissileLaunch(world, enemyTeam, shooter.Pos, out var jitterM))
+                world.RegisterSubFlamingDatum(enemyTeam, shooter.Pos, shooter.Id, jitterM);
 
             if (!shooter.PendingLaunches.Any(pl => !pl.IsInterceptor && !pl.Weapon.IsSubsurfaceWeapon))
             {
@@ -220,7 +269,7 @@ public static class CombatSystem
         }
 
         var startPhase = w.Phases.Count > 0 ? w.Phases[0] : new WeaponPhaseSpec { SpeedMps = 900.0, AltitudeM = 50.0 };
-        var usesChannel = w.SeekerType is SeekerType.DatalinkCec or SeekerType.Beam;
+        var usesChannel = w.SeekerType is SeekerType.DatalinkCec or SeekerType.Sarh or SeekerType.Beam;
         if (usesChannel) shooter.ActiveFireControlChannelsUsed++;
 
         var initZ = System.Math.Max(shooter.Z, 20.0);
@@ -242,6 +291,7 @@ public static class CombatSystem
             HeadingRad = (threat.Pos - shooter.Pos).AngleRad,
             SpeedMps = System.Math.Min(startPhase.SpeedMps, 80.0),
             PeakBoostSpeedMps = startPhase.SpeedMps,
+            LaunchedAtS = world.TimeS,
             UsesFireControlChannel = usesChannel
         };
 
@@ -264,6 +314,21 @@ public static class CombatSystem
     }
 
     public static void UpdateMunitionsAndIamd(BattleWorld world)
+    {
+        world.BuildJammerCaches();
+        world.BuildRelayCachesForTeam(TeamId.TeamA);
+        world.BuildRelayCachesForTeam(TeamId.TeamB);
+        try
+        {
+            UpdateMunitionsAndIamdCore(world);
+        }
+        finally
+        {
+            world.ClearPhaseCaches();
+        }
+    }
+
+    private static void UpdateMunitionsAndIamdCore(BattleWorld world)
     {
         var dt = world.Dt;
         var c = world.Db.Constants;
@@ -298,6 +363,7 @@ public static class CombatSystem
 
             // Update target position/velocity from Track/Guidance & physical seeker lock
             var targetVz = 0.0;
+            var midGuidance = m.Spec.EffectiveMidcourseGuidance();
             if (m.IsInterceptor)
             {
                 var threat = world.GetMunition(m.InterceptTargetMunitionId);
@@ -306,58 +372,212 @@ public static class CombatSystem
                     Deactivate(world, m, "target_lost");
                     continue;
                 }
-                m.TargetPos = threat.Pos;
-                m.TargetZ = threat.Z;
-                m.TargetVel = Vec2.FromAngle(threat.HeadingRad, threat.SpeedMps);
-                targetVz = threat.VzMps;
+                var dThreat = Vec2.Distance(m.Pos, threat.Pos);
+                if (midGuidance is MidcourseGuidance.SarhIllumination or MidcourseGuidance.CommandBeam)
+                {
+                    if (!HasLiveIllumination(world, m, threat.Pos, threat.Z))
+                    {
+                        m.IlluminationLostS += dt;
+                        if (m.IlluminationLostS > 3.0)
+                        {
+                            world.LogEvent("guidance_lost", m.Team, $"{m.Spec.Id} lost illumination vs {threat.Spec.Id}");
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "illumination_lost");
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        m.IlluminationLostS = 0.0;
+                        m.TargetPos = threat.Pos;
+                        m.TargetZ = threat.Z;
+                        m.TargetVel = Vec2.FromAngle(threat.HeadingRad, threat.SpeedMps);
+                        targetVz = threat.VzMps;
+                    }
+                }
+                else
+                {
+                    // Active / Datalink interceptor: autonomous terminal pitbull <= 18 km, else needs datalink & live track
+                    if (dThreat <= 18000.0 && !m.JammedInsFallback)
+                    {
+                        if (!m.SeekerLocked)
+                        {
+                            m.SeekerLocked = true;
+                            ReleaseChannel(world, m);
+                        }
+                        m.IlluminationLostS = 0.0;
+                        m.TargetPos = threat.Pos;
+                        m.TargetZ = threat.Z;
+                        m.TargetVel = Vec2.FromAngle(threat.HeadingRad, threat.SpeedMps);
+                        targetVz = threat.VzMps;
+                    }
+                    else if (threat.DetectedByEnemy && CanReceiveMidcourseDatalink(world, m, midGuidance))
+                    {
+                        m.IlluminationLostS = 0.0;
+                        m.TargetPos = threat.Pos;
+                        m.TargetZ = threat.Z;
+                        m.TargetVel = Vec2.FromAngle(threat.HeadingRad, threat.SpeedMps);
+                        targetVz = threat.VzMps;
+                    }
+                    else
+                    {
+                        m.IlluminationLostS += dt;
+                        if (m.IlluminationLostS > 8.0 && !m.SeekerLocked)
+                        {
+                            world.LogEvent("guidance_lost", m.Team, $"{m.Spec.Id} lost midcourse datalink vs {threat.Spec.Id}");
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "datalink_lost");
+                            continue;
+                        }
+                    }
+                }
             }
             else if (m.IsAntiAirUnitSam)
             {
                 var realTgt = world.GetUnit(m.TargetUnitId);
                 if (realTgt is null || !realTgt.IsAlive)
                 {
+                    if (realTgt is null && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var gtr) && gtr.IsFalseGhost)
+                    {
+                        m.TargetPos = gtr.EstimatedPos;
+                        m.TargetVel = gtr.EstimatedVel;
+                        m.TargetZ = gtr.EstimatedZ;
+                        if (Vec2.Distance(m.Pos, m.TargetPos) < 1500.0)
+                        {
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "drfm_ghost_miss");
+                        }
+                        continue;
+                    }
                     Deactivate(world, m, "target_lost");
                     continue;
                 }
                 var dReal = Vec2.Distance(m.Pos, realTgt.Pos);
                 var relBearingRad = System.Math.Abs(Kinematics.RelativeBearingRad(m.HeadingRad, m.Pos, realTgt.Pos));
                 var samFovRad = (m.SeekerLocked ? 70.0 : 55.0) * System.Math.PI / 180.0;
-                if (dReal <= 25000.0 && !m.JammedInsFallback && (m.SeekerLocked || relBearingRad <= samFovRad))
+
+                if (midGuidance is MidcourseGuidance.SarhIllumination or MidcourseGuidance.CommandBeam)
                 {
-                    m.SeekerLocked = true;
-                    m.TargetPos = realTgt.Pos;
-                    m.TargetVel = realTgt.Velocity;
-                    m.TargetZ = realTgt.Z;
+                    if (!HasLiveIllumination(world, m, realTgt.Pos, realTgt.Z))
+                    {
+                        m.IlluminationLostS += dt;
+                        if (m.IlluminationLostS > 3.0)
+                        {
+                            world.LogEvent("guidance_lost", m.Team, $"{m.Spec.Id} lost SARH illumination vs {realTgt.Callsign}");
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "illumination_lost");
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        m.IlluminationLostS = 0.0;
+                        m.SeekerLocked = dReal <= 75000.0;
+                        m.TargetPos = realTgt.Pos;
+                        m.TargetVel = realTgt.Velocity;
+                        m.TargetZ = realTgt.Z;
+                    }
                 }
-                else if (!m.SeekerLocked && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var tr) && tr.Level >= TrackLevel.Coarse)
+                else
                 {
-                    m.TargetPos = tr.EstimatedPos;
-                    m.TargetVel = tr.EstimatedVel;
-                    m.TargetZ = tr.EstimatedZ;
+                    var tgtHoj = m.Spec.HomeOnJamCapable && realTgt.JammingActive && realTgt.Spec.DecoysEw.EwJamPower >= 0.8;
+                    var termRange = tgtHoj ? 45000.0 : 25000.0;
+                    if (m.Spec.SeekerType == SeekerType.Iir)
+                    {
+                        var irWeatherMult = world.EffectiveWeather() switch
+                        {
+                            WeatherType.Overcast => c.IrWeatherOvercast,
+                            WeatherType.Storm => c.IrWeatherStorm,
+                            _ => c.IrWeatherClear
+                        };
+                        termRange = 20000.0 * irWeatherMult;
+                    }
+
+                    if (dReal <= termRange && !m.JammedInsFallback && (m.SeekerLocked || relBearingRad <= samFovRad))
+                    {
+                        if (!m.SeekerLocked)
+                        {
+                            m.SeekerLocked = true;
+                            ReleaseChannel(world, m);
+                        }
+                        if (tgtHoj && !m.HomeOnJamLocked)
+                        {
+                            m.HomeOnJamLocked = true;
+                            world.LogEvent("hoj_lock", m.Team, $"{m.Spec.Id} acquired Home-on-Jam lock on {realTgt.Callsign}");
+                        }
+                        m.TargetPos = realTgt.Pos;
+                        m.TargetVel = realTgt.Velocity;
+                        m.TargetZ = realTgt.Z;
+                    }
+                    else if (!m.SeekerLocked && midGuidance == MidcourseGuidance.Datalink
+                             && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var tr)
+                             && tr.Level >= TrackLevel.Coarse && !tr.IsDeadReckoned
+                             && CanReceiveMidcourseDatalink(world, m, midGuidance))
+                    {
+                        m.IlluminationLostS = 0.0;
+                        m.TargetPos = tr.EstimatedPos;
+                        m.TargetVel = tr.EstimatedVel;
+                        m.TargetZ = tr.EstimatedZ;
+                    }
+                    else if (!m.SeekerLocked)
+                    {
+                        m.IlluminationLostS += dt;
+                        m.TargetPos = new Vec2(
+                            System.Math.Clamp(m.TargetPos.X + m.TargetVel.X * dt, 1000.0, world.Scenario.WidthM - 1000.0),
+                            System.Math.Clamp(m.TargetPos.Y + m.TargetVel.Y * dt, 1000.0, world.Scenario.HeightM - 1000.0));
+                        var distCoasted = Vec2.Distance(m.Pos, m.TargetPos);
+                        var dotAhead = Vec2.Dot(m.TargetPos - m.Pos, Vec2.FromAngle(m.HeadingRad));
+                        if ((distCoasted < 2500.0 && dReal > 3000.0)
+                            || m.IlluminationLostS > 65.0
+                            || (dotAhead < 0.0 && m.FlightTimeS > 45.0 && distCoasted > 15000.0))
+                        {
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, m.IlluminationLostS > 65.0 ? "datalink_lost" : "seeker_miss");
+                            continue;
+                        }
+                    }
                 }
             }
             else if (m.TargetUnitId >= 0)
             {
                 var realTgt = world.GetUnit(m.TargetUnitId);
-                // In-flight AShM terminal seeker retargeting if primary target is sunk or mission-killed
-                if ((realTgt is null || !realTgt.IsOperational)
-                    && m.Spec.Type == WeaponType.Ashm
-                    && m.Spec.SeekerType is SeekerType.Arh or SeekerType.Iir or SeekerType.Dual
-                    && Vec2.Distance(m.Pos, m.TargetPos) > 2000.0)
+                // In-flight AShM/ARM terminal seeker retargeting if primary target is sunk/mission-killed OR drifted out of terminal search basket
+                var isBalHyp = m.Spec.IsBallistic || m.Spec.IsHypersonic;
+                var dToAim = Vec2.Distance(m.Pos, m.TargetPos);
+                var needAutonomousSearch = !isBalHyp && realTgt is not null && realTgt.IsOperational && !m.SeekerLocked
+                                           && m.Spec.Type == WeaponType.Ashm && dToAim <= 22000.0
+                                           && Vec2.Distance(m.Pos, realTgt.Pos) > 26000.0;
+                var canBalHypRetarget = !isBalHyp || (!m.HasRetargeted && dToAim <= 25000.0);
+                if (canBalHypRetarget
+                    && (realTgt is null || !realTgt.IsOperational || needAutonomousSearch)
+                    && m.Spec.Type is WeaponType.Ashm or WeaponType.Arm
+                    && m.Spec.SeekerType is SeekerType.Arh or SeekerType.Iir or SeekerType.Dual or SeekerType.Arm
+                    && dToAim > 2000.0)
                 {
-                    var maxConeRad = 55.0 * System.Math.PI / 180.0;
+                    var isArmRetarget = m.Spec.SeekerType == SeekerType.Arm;
+                    var isStrategicAshm = m.Spec.MaxRangeM >= 300000.0 && m.Spec.AmmoCost >= 18.0;
+                    var isStrategicBallistic = m.Spec.IsBallistic && m.Spec.MaxRangeM >= 1000000.0;
+                    var maxConeRad = (isBalHyp ? 22.0 : (isArmRetarget || dToAim <= 25000.0 ? 65.0 : 55.0)) * System.Math.PI / 180.0;
+                    var retargetMaxRange = isBalHyp ? 12000.0 : (isArmRetarget ? 70000.0 : 45000.0);
                     var altTgt = world.Units
                         .Where(cand => cand.IsOperational && cand.Team != m.Team && cand.Spec.Domain == Domain.Surface
                                        && cand.Id != m.TargetUnitId
-                                       && Vec2.Distance(m.Pos, cand.Pos) <= 35000.0
+                                       && (!isArmRetarget || cand.HasActiveEmitter)
+                                       && (!isStrategicAshm || !cand.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase))
+                                       && (!isStrategicBallistic || (!cand.Spec.RoleTags.Contains("frigate", StringComparer.OrdinalIgnoreCase) && !cand.Spec.RoleTags.Contains("corvette", StringComparer.OrdinalIgnoreCase)))
+                                       && Vec2.Distance(m.Pos, cand.Pos) <= retargetMaxRange
+                                       && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, m.Pos, System.Math.Max(m.Z, 10.0), cand.Pos, System.Math.Max(cand.Spec.DefaultAltitudeM, 10.0))
                                        && System.Math.Abs(Kinematics.RelativeBearingRad(m.HeadingRad, m.Pos, cand.Pos)) <= maxConeRad)
-                        .OrderBy(cand => Vec2.Distance(m.Pos, cand.Pos))
+                        .OrderBy(cand => cand.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase) ? 1 : 0)
+                        .ThenBy(cand => world.Munitions.Count(x => x.IsActive && x.Team == m.Team && x.Id != m.Id && x.TargetUnitId == cand.Id))
+                        .ThenBy(cand => Vec2.Distance(m.Pos, cand.Pos))
                         .FirstOrDefault();
                     if (altTgt is not null)
                     {
                         m.TargetUnitId = altTgt.Id;
                         m.TargetPos = altTgt.Pos;
                         m.TargetZ = altTgt.Z;
+                        m.HasRetargeted = true;
                         realTgt = altTgt;
                         world.LogEvent("retarget", m.Team, $"{m.Spec.Id} retargeted onto {altTgt.Callsign} ({Vec2.Distance(m.Pos, altTgt.Pos) / 1000.0:F1} km)");
                     }
@@ -391,7 +611,8 @@ public static class CombatSystem
                         var effTorpSeeker = crossThermo ? baseTorpSeeker * 0.55 : baseTorpSeeker;
                         var relBearing = System.Math.Abs(Kinematics.RelativeBearingRad(m.HeadingRad, m.Pos, realTgt.Pos));
                         var torpFovRad = (m.SeekerLocked ? 75.0 : 55.0) * System.Math.PI / 180.0;
-                        if (dReal <= effTorpSeeker && !m.JammedInsFallback && (m.SeekerLocked || relBearing <= torpFovRad))
+                        if (dReal <= effTorpSeeker && !m.JammedInsFallback && (m.SeekerLocked || relBearing <= torpFovRad)
+                            && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, m.Pos, 0.0, realTgt.Pos, 0.0, acousticOnly: true))
                         {
                             m.SeekerLocked = true;
                             m.TargetPos = realTgt.Pos;
@@ -415,26 +636,98 @@ public static class CombatSystem
                         var rcsFactor = System.Math.Clamp(System.Math.Pow(System.Math.Max(realTgt.Spec.RcsM2, 1.0) / 100.0, 0.20), 0.55, 1.25);
                         var arhRange = System.Math.Min(horizon, System.Math.Min(38000.0, 32000.0 * rcsFactor));
                         var iirRange = System.Math.Min(horizon, 28000.0 * irWeatherMult);
-                        var effSeekerRange = m.Spec.SeekerType switch
-                        {
-                            SeekerType.Iir => iirRange,
-                            SeekerType.Dual => System.Math.Max(arhRange, iirRange),
-                            SeekerType.Ballistic => System.Math.Min(horizon, 30000.0),
-                            _ => arhRange
-                        };
-
                         var relBearing = System.Math.Abs(Kinematics.RelativeBearingRad(m.HeadingRad, m.Pos, realTgt.Pos));
-                        var fovRad = (m.SeekerLocked ? 65.0 : (m.Spec.SeekerType == SeekerType.Iir ? 35.0 : 45.0)) * System.Math.PI / 180.0;
-                        if (dReal <= effSeekerRange && !m.JammedInsFallback && relBearing <= fovRad)
+                        var blockedByTerrain = TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, m.Pos, System.Math.Max(m.Z, 10.0), realTgt.Pos, tgtAlt);
+
+                        if (m.Spec.SeekerType == SeekerType.Arm)
                         {
-                            m.SeekerLocked = true;
-                            m.TargetPos = realTgt.Pos;
-                            m.TargetZ = realTgt.Z;
+                            var armRange = System.Math.Min(horizon, 140000.0);
+                            if (realTgt.HasActiveEmitter && !blockedByTerrain && dReal <= armRange && relBearing <= 60.0 * System.Math.PI / 180.0)
+                            {
+                                m.SeekerLocked = true;
+                                m.JammedInsFallback = false;
+                                m.TargetPos = realTgt.Pos;
+                                m.TargetZ = realTgt.Z;
+                            }
+                            else if (!realTgt.HasActiveEmitter)
+                            {
+                                m.JammedInsFallback = true;
+                                if (m.Spec.HasMmwTerminalBackup && !blockedByTerrain && dReal <= System.Math.Min(horizon, 15000.0) && relBearing <= 45.0 * System.Math.PI / 180.0)
+                                {
+                                    m.SeekerLocked = true;
+                                    m.TargetPos = realTgt.Pos;
+                                    m.TargetZ = realTgt.Z;
+                                }
+                            }
                         }
-                        else if (!m.SeekerLocked && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var tr) && tr.Level >= TrackLevel.Coarse)
+                        else
                         {
-                            m.TargetPos = tr.EstimatedPos;
-                            m.TargetZ = tr.EstimatedZ;
+                            var hojActive = m.Spec.HomeOnJamCapable && realTgt.JammingActive && realTgt.Spec.DecoysEw.EwJamPower >= 0.8;
+                            var effSeekerRange = m.Spec.SeekerType switch
+                            {
+                                SeekerType.Iir => iirRange,
+                                SeekerType.Dual => System.Math.Max(arhRange, iirRange),
+                                SeekerType.Ballistic => System.Math.Min(horizon, 30000.0),
+                                _ => arhRange
+                            };
+                            if (hojActive)
+                                effSeekerRange = System.Math.Max(effSeekerRange, System.Math.Min(horizon, 55000.0));
+
+                            var fovRad = (m.SeekerLocked ? 65.0 : (m.Spec.SeekerType == SeekerType.Iir ? 35.0 : 45.0)) * System.Math.PI / 180.0;
+                            if (dReal <= effSeekerRange && !m.JammedInsFallback && !blockedByTerrain && relBearing <= fovRad)
+                            {
+                                m.SeekerLocked = true;
+                                if (hojActive && !m.HomeOnJamLocked)
+                                {
+                                    m.HomeOnJamLocked = true;
+                                    world.LogEvent("hoj_lock", m.Team, $"{m.Spec.Id} acquired Home-on-Jam lock on {realTgt.Callsign}");
+                                }
+                                m.TargetPos = realTgt.Pos;
+                                m.TargetZ = realTgt.Z;
+                            }
+                            else if (!m.SeekerLocked)
+                            {
+                                // Midcourse guidance separation: INS-only vs Passive ESM cueing vs Datalink
+                                if (midGuidance == MidcourseGuidance.Datalink
+                                    && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var tr)
+                                    && tr.Level >= TrackLevel.Coarse && !tr.IsDeadReckoned
+                                    && (world.TimeS - tr.LastUpdatedS) <= 20.0
+                                    && CanReceiveMidcourseDatalink(world, m, midGuidance))
+                                {
+                                    m.TargetPos = tr.EstimatedPos;
+                                    m.TargetZ = tr.EstimatedZ;
+                                }
+                                else if (m.Spec.HasPassiveEsmCueing)
+                                {
+                                    if (realTgt.HasActiveEmitter && dReal <= 120000.0 && relBearing <= 60.0 * System.Math.PI / 180.0)
+                                    {
+                                        var bearing = (realTgt.Pos - m.Pos).AngleRad + world.Rng.NextGaussian(0.0, 0.012);
+                                        m.TargetPos = m.Pos + Vec2.FromAngle(bearing, dReal);
+                                        m.TargetZ = realTgt.Z;
+                                    }
+                                    else
+                                    {
+                                        var isStrategicEsm = m.Spec.MaxRangeM >= 300000.0 && m.Spec.AmmoCost >= 18.0;
+                                        var esmAlt = world.Units
+                                            .Where(cand => cand.IsOperational && cand.Team != m.Team && cand.Spec.Domain == Domain.Surface
+                                                           && cand.HasActiveEmitter
+                                                           && (!isStrategicEsm || !cand.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase))
+                                                           && Vec2.Distance(m.Pos, cand.Pos) <= 110000.0
+                                                           && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, m.Pos, System.Math.Max(m.Z, 10.0), cand.Pos, System.Math.Max(cand.Spec.DefaultAltitudeM, 10.0))
+                                                           && System.Math.Abs(Kinematics.RelativeBearingRad(m.HeadingRad, m.Pos, cand.Pos)) <= 55.0 * System.Math.PI / 180.0)
+                                            .OrderBy(cand => Vec2.Distance(m.Pos, cand.Pos))
+                                            .FirstOrDefault();
+                                        if (esmAlt is not null)
+                                        {
+                                            var dAlt = Vec2.Distance(m.Pos, esmAlt.Pos);
+                                            var bearing = (esmAlt.Pos - m.Pos).AngleRad + world.Rng.NextGaussian(0.0, 0.012);
+                                            m.TargetUnitId = esmAlt.Id;
+                                            m.TargetPos = m.Pos + Vec2.FromAngle(bearing, dAlt);
+                                            m.TargetZ = esmAlt.Z;
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         if (!m.SeekerLocked && Vec2.Distance(m.Pos, m.TargetPos) < 1200.0 && dReal > 1500.0)
@@ -525,27 +818,114 @@ public static class CombatSystem
 
             // True 3D Lead-intercept steering for SAMs (preserving lofted high-alt flight); G-limited + weave for offensive munitions
             var isSam = m.IsInterceptor || m.IsAntiAirUnitSam;
+            var interceptThreat = m.IsInterceptor ? world.GetMunition(m.InterceptTargetMunitionId) : null;
             var aimPos = m.TargetPos;
             var aimZ = m.TargetZ;
             if (isSam)
             {
-                var relPos = m.TargetPos - m.Pos;
-                var relZ = m.TargetZ - m.Z;
-                var tLead = Kinematics.SolveLeadIntercept3D(relPos, relZ, m.TargetVel, targetVz, m.SpeedMps);
-                if (tLead.HasValue)
+                if (m.IsAntiAirUnitSam && !m.SeekerLocked && m.IlluminationLostS > 1.0)
                 {
-                    aimPos = m.TargetPos + m.TargetVel * tLead.Value;
-                    aimZ = System.Math.Max(5.0, m.TargetZ + targetVz * tLead.Value);
+                    // Coast directly to INS-projected basket instead of double-leading on stale velocity
+                    aimPos = m.TargetPos;
+                    aimZ = m.TargetZ;
                 }
-                else if (m.IsInterceptor)
+                else if (interceptThreat is not null && interceptThreat.Z > m.Spec.MaxAltitudeM)
                 {
-                    var threatSpeed = System.Math.Sqrt(m.TargetVel.LengthSquared + targetVz * targetVz);
-                    var dotAhead = Vec2.Dot(relPos, Vec2.FromAngle(m.HeadingRad));
-                    if (dotAhead < 0.0 && threatSpeed > m.SpeedMps && distToTarget > 4000.0)
+                    var useLegacyBal = !world.Db.Constants.ObservableOnlyTewa;
+                    var obsBal = false;
+                    var estRemDist = double.MaxValue;
+                    var estDiveTrig = 0.0;
+                    if (useLegacyBal)
                     {
-                        world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
-                        Deactivate(world, m, "kinematic_miss");
-                        continue;
+                        obsBal = interceptThreat.Spec.IsBallistic
+                                 && interceptThreat.PhaseIndex == 0
+                                 && interceptThreat.Spec.Phases.Count > 1;
+                        if (obsBal)
+                        {
+                            estRemDist = Vec2.Distance(interceptThreat.Pos, interceptThreat.TargetPos);
+                            estDiveTrig = interceptThreat.Spec.Phases[^1].TriggerRangeM;
+                        }
+                    }
+                    else
+                    {
+                        var friendlySurf = world.Units
+                            .Where(u => u.IsOperational && u.Team == m.Team && u.Spec.Domain == Domain.Surface && !u.IsCoastalTel)
+                            .ToList();
+                        var obs = SensorSystem.AssessMunition(world, interceptThreat, friendlySurf);
+                        obsBal = obs.IsBallistic && interceptThreat.VzMps >= -10.0;
+                        if (obsBal)
+                        {
+                            estRemDist = obs.PredictedTargetDistM < double.MaxValue
+                                ? obs.PredictedTargetDistM
+                                : Vec2.Distance(interceptThreat.Pos, m.Pos);
+                            estDiveTrig = obs.EstDiveTriggerRangeM;
+                        }
+                    }
+
+                    if (obsBal)
+                    {
+                        var tHoriz = Kinematics.SolveLeadIntercept(m.TargetPos - m.Pos, m.TargetVel, m.SpeedMps);
+                        if (tHoriz.HasValue)
+                        {
+                            aimPos = m.TargetPos + m.TargetVel * tHoriz.Value;
+                            var remAtLead = System.Math.Max(0.0, estRemDist - interceptThreat.SpeedMps * tHoriz.Value);
+                            aimZ = (estDiveTrig > 1.0 && remAtLead <= estDiveTrig)
+                                ? System.Math.Clamp(interceptThreat.Z * (remAtLead / estDiveTrig), 800.0, m.Spec.MaxAltitudeM * 0.90)
+                                : m.Spec.MaxAltitudeM * 0.85;
+                        }
+                    }
+                    else
+                    {
+                        var relPos = m.TargetPos - m.Pos;
+                        var relZ = m.TargetZ - m.Z;
+                        var tLead = Kinematics.SolveLeadIntercept3D(relPos, relZ, m.TargetVel, targetVz, m.SpeedMps);
+                        if (tLead.HasValue)
+                        {
+                            aimPos = m.TargetPos + m.TargetVel * tLead.Value;
+                            aimZ = System.Math.Max(5.0, m.TargetZ + targetVz * tLead.Value);
+                        }
+                    }
+                }
+                else
+                {
+                    var relPos = m.TargetPos - m.Pos;
+                    var relZ = m.TargetZ - m.Z;
+                    var tLead = Kinematics.SolveLeadIntercept3D(relPos, relZ, m.TargetVel, targetVz, m.SpeedMps);
+                    if (tLead.HasValue)
+                    {
+                        aimPos = m.TargetPos + m.TargetVel * tLead.Value;
+                        aimZ = System.Math.Max(5.0, m.TargetZ + targetVz * tLead.Value);
+                    }
+                    else if (m.IsInterceptor)
+                    {
+                        var threatSpeed = System.Math.Sqrt(m.TargetVel.LengthSquared + targetVz * targetVz);
+                        var dotAhead = Vec2.Dot(relPos, Vec2.FromAngle(m.HeadingRad));
+                        if (dotAhead < 0.0 && threatSpeed > m.SpeedMps && distToTarget > 4000.0)
+                        {
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "kinematic_miss");
+                            continue;
+                        }
+                    }
+
+                    if (m.IsAntiAirUnitSam && !m.SeekerLocked && m.FlightTimeS > 90.0 && m.Spec.DragCoeff > 0.0)
+                    {
+                        var closingLost = false;
+                        if (!tLead.HasValue)
+                        {
+                            closingLost = true;
+                        }
+                        else if (m.SpeedMps < 600.0 && distToTarget > 40000.0 && Vec2.Dot(relPos, Vec2.FromAngle(m.HeadingRad)) > 0.0)
+                        {
+                            var closure = m.SpeedMps - Vec2.Dot(m.TargetVel, relPos.Normalized());
+                            if (closure < 100.0) closingLost = true;
+                        }
+                        if (closingLost)
+                        {
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "kinematic_miss");
+                            continue;
+                        }
                     }
                 }
             }
@@ -561,6 +941,12 @@ public static class CombatSystem
             }
 
             var desiredHeading = (aimPos - m.Pos).AngleRad;
+            if (!isSam && !m.Spec.IsBallistic && !m.Spec.IsSubsurfaceWeapon && targetAlt < 300.0 && world.Scenario.Islands.Count > 0
+                && distToTarget > 55000.0 && !m.SeekerLocked
+                && !TerrainMath.IsPointInIsland(world.Scenario.Islands, m.Pos, 4000.0, out _))
+            {
+                desiredHeading = TerrainMath.ComputeIslandAvoidanceHeading(world.Scenario.Islands, m.Pos, desiredHeading, 28000.0, 3500.0);
+            }
             var weaveStopDist = System.Math.Max(1200.0, m.SpeedMps * 7.0);
             var weaveStartDist = System.Math.Max(25000.0, weaveStopDist + 12000.0);
             if (!isSam && m.Spec.TerminalManeuver is "sea_skim_weave" or "high_g_jink" && distToTarget < weaveStartDist && distToTarget > weaveStopDist)
@@ -577,9 +963,11 @@ public static class CombatSystem
             if (isSam)
             {
                 var terminalDiveRange = System.Math.Min(15000.0, m.Spec.MaxRangeM * 0.30);
-                var samAltGoal = distToTarget > terminalDiveRange
-                    ? System.Math.Max(aimZ, targetAlt)
-                    : aimZ;
+                var samAltGoal = (interceptThreat is { Spec.IsBallistic: true } || distToTarget <= terminalDiveRange)
+                    ? aimZ
+                    : System.Math.Max(aimZ, targetAlt);
+                if (m.IsInterceptor && m.Spec.MaxAltitudeM > 0.0)
+                    samAltGoal = System.Math.Min(samAltGoal, m.Spec.MaxAltitudeM);
                 var horizToAim = System.Math.Max(Vec2.Distance(m.Pos, aimPos), 50.0);
                 var pitchRad = System.Math.Clamp(System.Math.Atan2(samAltGoal - m.Z, horizToAim), -1.15, 1.15);
                 var vHoriz = m.SpeedMps * System.Math.Cos(pitchRad);
@@ -617,13 +1005,41 @@ public static class CombatSystem
             else
             {
                 var step = m.SpeedMps * dt;
-                m.Pos += Vec2.FromAngle(m.HeadingRad, step);
+                var nextPos = m.Pos + Vec2.FromAngle(m.HeadingRad, step);
+                if (m.Spec.IsSubsurfaceWeapon)
+                {
+                    if (TerrainMath.IsPointInIsland(world.Scenario.Islands, nextPos, 0.0, out _))
+                    {
+                        world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                        Deactivate(world, m, "terrain_impact");
+                        continue;
+                    }
+                }
+                else if (world.Scenario.Islands.Count > 0)
+                {
+                    var lookaheadPos = m.Pos + Vec2.FromAngle(m.HeadingRad, System.Math.Max(step, m.SpeedMps * 4.5));
+                    var reqAlt = TerrainMath.RequiredFlightAltitudeOverIslands(
+                        world.Scenario.Islands, m.Pos, lookaheadPos, 50.0, System.Math.Max(1500.0, m.SpeedMps * 2.0));
+                    if (reqAlt > targetAlt)
+                        targetAlt = reqAlt;
+                }
+
+                m.Pos = nextPos;
                 m.TraveledM += step;
 
                 var dz = targetAlt - m.Z;
-                var maxDz = (m.Spec.IsSubsurfaceWeapon ? 8.0 : c.MaxMissileClimbMps) * dt;
+                var maxDz = (m.Spec.IsSubsurfaceWeapon ? 8.0 : System.Math.Max(150.0, System.Math.Min(c.MaxMissileClimbMps, m.SpeedMps * 0.65))) * dt;
                 m.Z += System.Math.Abs(dz) <= maxDz ? dz : System.Math.Sign(dz) * maxDz;
                 m.VzMps = (m.Z - m.PrevZ) / dt;
+
+                if (!m.Spec.IsSubsurfaceWeapon && world.Scenario.Islands.Count > 0
+                    && TerrainMath.IsPointInIsland(world.Scenario.Islands, m.Pos, -200.0, out var hitIsl)
+                    && hitIsl is not null && m.Z < hitIsl.ElevationM)
+                {
+                    world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                    Deactivate(world, m, "terrain_impact");
+                    continue;
+                }
             }
         }
 
@@ -662,6 +1078,15 @@ public static class CombatSystem
                 var targetUnit = world.GetUnit(m.TargetUnitId);
                 if (targetUnit is null || !targetUnit.IsAlive)
                 {
+                    if (targetUnit is null && world.Tracks[(int)m.Team].UnitTracks.TryGetValue(m.TargetUnitId, out var gtr) && gtr.IsFalseGhost)
+                    {
+                        if (Vec2.Distance(m.Pos, gtr.EstimatedPos) < 1500.0)
+                        {
+                            world.GetOrCreateWeaponStats(m.Team, m.Spec).Missed++;
+                            Deactivate(world, m, "drfm_ghost_miss");
+                        }
+                        continue;
+                    }
                     Deactivate(world, m, "target_lost");
                     continue;
                 }
@@ -705,7 +1130,8 @@ public static class CombatSystem
                     PrevPos = m.Pos,
                     Z = torpStart.AltitudeM,
                     HeadingRad = (m.TargetPos - m.Pos).AngleRad,
-                    SpeedMps = torpStart.SpeedMps
+                    SpeedMps = torpStart.SpeedMps,
+                    LaunchedAtS = world.TimeS
                 });
                 var asrocStats = world.GetOrCreateWeaponStats(m.Team, m.Spec);
                 asrocStats.PayloadDropped++;
@@ -775,6 +1201,21 @@ public static class CombatSystem
         // Weave / jink maneuver bonus against SAM
         var weaveBonus = threat.Spec.TerminalManeuver is "sea_skim_weave" or "high_g_jink" ? 0.85 : 1.0;
         var fEvasion = System.Math.Max(0.42, (1.0 - 0.08 * threat.Spec.EvasionRating) * weaveBonus);
+
+        // Dedicated exo/upper-tier KKV (SM-3 Blk IIA) and high-G HTK ACM interceptors (PAC-3 MSE / HHQ-9C)
+        if (sam.Spec.CanInterceptBallistic && sam.Spec.MinAltitudeM >= 20000.0 && threat.Spec.IsBallistic)
+        {
+            fSpeed = System.Math.Max(fSpeed, 0.85);
+        }
+        else if (sam.Spec.CanInterceptHypersonic && sam.Spec.MinAltitudeM >= 20000.0 && threat.Spec.IsHypersonic)
+        {
+            fSpeed = System.Math.Max(fSpeed, 0.62);
+        }
+        else if (sam.Spec.CanInterceptHypersonic && sam.Spec.MaxGLoad >= 45.0 && (threat.Spec.IsBallistic || threat.Spec.IsHypersonic))
+        {
+            fSpeed = System.Math.Max(fSpeed, 0.72);
+            fEvasion = System.Math.Max(fEvasion, 0.70);
+        }
         var fSeaSkim = threat.Z <= 30.0 && !sam.Spec.SeaSkimCapable ? 0.62 : (threat.Z <= 30.0 ? 0.84 : 1.0);
 
         // Stealth seeker lock degradation on ultra-low RCS missiles
@@ -785,6 +1226,15 @@ public static class CombatSystem
         var fRange = rangeFrac <= 0.70
             ? 1.0
             : System.Math.Max(c.OuterRangePkFloor, 1.0 - ((rangeFrac - 0.70) / 0.30) * (1.0 - c.OuterRangePkFloor));
+        if (sam.Spec.AgileEnvelopeRangeM is { } agileR && sam.TraveledM > agileR)
+        {
+            var over = System.Math.Clamp((sam.TraveledM - agileR) / System.Math.Max(sam.Spec.MaxRangeM - agileR, 1.0), 0.0, 1.0);
+            var lowManeuverThreat = threat.Spec.EvasionRating <= 1 && threat.Spec.TerminalManeuver == "none"
+                                    && !threat.Spec.IsHypersonic && !threat.Spec.IsBallistic;
+            fRange *= lowManeuverThreat
+                ? System.Math.Max(0.40, 1.0 - 0.60 * over)
+                : System.Math.Max(0.05, System.Math.Pow(1.0 - over, 2.5));
+        }
 
         // Crossing-aspect penalty (Area Air Defense lateral shots are harder than head-on)
         var shooter = world.GetUnit(sam.ShooterUnitId);
@@ -811,13 +1261,16 @@ public static class CombatSystem
                 fSaturation = System.Math.Max(0.55, 1.0 - c.SaturationPkPenaltyPerRatio * (ratio - 0.5));
         }
 
-        // EW jammer penalty against SAM guidance
+        // EW jammer penalty against SAM guidance (mitigated by ECCM / negated by HOJ)
         var fJamSam = 1.0;
         if (shooter is not null)
         {
             var jam = SensorSystem.ComputeJamOnObserver(world, shooter, threat.Team);
             if (jam > 0.0)
-                fJamSam = System.Math.Max(1.0 - c.MaxJamSamPkPenalty, 1.0 - 0.08 * System.Math.Sqrt(jam));
+            {
+                var eccmScale = 1.0 - 0.45 * sam.Spec.EccmResistance;
+                fJamSam = System.Math.Max(1.0 - c.MaxJamSamPkPenalty, 1.0 - 0.08 * System.Math.Sqrt(jam) * eccmScale);
+            }
         }
 
         // Per-battle epistemic Pk uncertainty shift
@@ -851,6 +1304,15 @@ public static class CombatSystem
         var fRange = rangeFrac <= 0.70
             ? 1.0
             : System.Math.Max(c.OuterRangePkFloor, 1.0 - ((rangeFrac - 0.70) / 0.30) * (1.0 - c.OuterRangePkFloor));
+        if (sam.Spec.AgileEnvelopeRangeM is { } agileRAir && sam.TraveledM > agileRAir)
+        {
+            var over = System.Math.Clamp((sam.TraveledM - agileRAir) / System.Math.Max(sam.Spec.MaxRangeM - agileRAir, 1.0), 0.0, 1.0);
+            var lowManeuverAir = targetUnit.Spec.IsAew || targetUnit.Spec.IsBomber || targetUnit.Spec.IsMpa
+                                 || targetUnit.Spec.IsIsr || targetUnit.Spec.IsHeli || targetUnit.Spec.TurnRateRadS <= 0.12;
+            fRange *= lowManeuverAir
+                ? System.Math.Max(0.40, 1.0 - 0.60 * over)
+                : System.Math.Max(0.05, System.Math.Pow(1.0 - over, 2.5));
+        }
 
         var fStealth = targetUnit.Spec.RcsM2 <= c.StealthLockRcsThresholdM2 ? c.StealthLockPkMult : 1.0;
         var fEvade = targetUnit.EvadeSamUntilS > world.TimeS ? 0.78 : 1.0;
@@ -876,12 +1338,43 @@ public static class CombatSystem
                 fSaturation = System.Math.Max(0.55, 1.0 - c.SaturationPkPenaltyPerRatio * (ratio - 0.5));
 
             var jam = SensorSystem.ComputeJamOnObserver(world, shooter, targetUnit.Team);
-            if (jam > 0.0)
-                fJamSam = System.Math.Max(1.0 - c.MaxJamSamPkPenalty, 1.0 - 0.08 * System.Math.Sqrt(jam));
+            if (jam > 0.0 && !sam.HomeOnJamLocked)
+            {
+                var eccmScale = 1.0 - 0.45 * sam.Spec.EccmResistance;
+                fJamSam = System.Math.Max(1.0 - c.MaxJamSamPkPenalty, 1.0 - 0.08 * System.Math.Sqrt(jam) * eccmScale);
+            }
+        }
+
+        // Aircraft self-protection EW (chaff/IR flares, active RF decoy, onboard jammer, HOJ!)
+        var fAirSoftKill = 1.0;
+        if (targetUnit.Spec.Domain == Domain.Air && !sam.SoftKillAttempted)
+        {
+            sam.SoftKillAttempted = true;
+            var airEccmScale = 1.0 - 0.45 * sam.Spec.EccmResistance;
+            if (targetUnit.DecoyCooldownS <= 0.0 && targetUnit.ChaffIrAmmo > 0 && sam.Spec.SeekerType is SeekerType.Arh or SeekerType.Sarh or SeekerType.DatalinkCec or SeekerType.Iir or SeekerType.Dual)
+            {
+                targetUnit.ChaffIrAmmo--;
+                targetUnit.ChaffCloudUntilS = world.TimeS + 8.0;
+                targetUnit.DecoyCooldownS = targetUnit.Spec.DecoysEw.CooldownS;
+                fAirSoftKill *= 1.0 - 0.16 * airEccmScale;
+                world.LogEvent("soft_kill", targetUnit.Team, $"{targetUnit.Callsign} popped chaff/flares vs {sam.Spec.Id}");
+            }
+            if (targetUnit.ActiveRfDecoyAmmo > 0 && sam.Spec.SeekerType is SeekerType.Arh or SeekerType.Sarh or SeekerType.DatalinkCec or SeekerType.Dual
+                && !sam.HomeOnJamLocked && targetUnit.ActiveRfCloudUntilS <= world.TimeS)
+            {
+                targetUnit.ActiveRfDecoyAmmo--;
+                targetUnit.ActiveRfCloudUntilS = world.TimeS + 10.0;
+                fAirSoftKill *= 1.0 - 0.22 * airEccmScale;
+                world.LogEvent("soft_kill", targetUnit.Team, $"{targetUnit.Callsign} deployed towed/active RF decoy vs {sam.Spec.Id}");
+            }
+            if (sam.HomeOnJamLocked)
+                fAirSoftKill *= 1.08;
+            else if (targetUnit.JammingActive && sam.Spec.SeekerType is SeekerType.Arh or SeekerType.Sarh or SeekerType.DatalinkCec)
+                fAirSoftKill *= 1.0 - System.Math.Min(0.25, 0.08 * System.Math.Sqrt(targetUnit.Spec.DecoysEw.EwJamPower)) * airEccmScale;
         }
 
         var basePk = System.Math.Clamp(sam.Spec.BasePk + world.GetBattlePkShift(sam.Spec.Id), 0.10, 0.96);
-        var pk = System.Math.Clamp(basePk * fRange * fAspect * fStealth * fSaturation * fJamSam * fEvade, 0.05, 0.95);
+        var pk = System.Math.Clamp(basePk * fRange * fAspect * fStealth * fSaturation * fJamSam * fEvade * fAirSoftKill, 0.05, 0.95);
 
         var st = world.GetOrCreateWeaponStats(sam.Team, sam.Spec);
         if (!world.Rng.Chance(pk))
@@ -918,7 +1411,8 @@ public static class CombatSystem
         if (targetUnit.HullHp <= 0.0 && !targetUnit.IsSunk)
         {
             targetUnit.IsSunk = true;
-            if (!targetUnit.IsMissionKilled && targetUnit.MissionKillConfirmedAtS <= 0.0)
+            targetUnit.NeutralizedAtS = System.Math.Min(targetUnit.NeutralizedAtS, world.TimeS);
+            if (!world.Scenario.StrictFogOfWar && !targetUnit.HasBdaPendingOrConfirmed)
                 targetUnit.MissionKillConfirmedAtS = world.TimeS + 25.0;
             targetUnit.KilledByWeaponId = sam.Spec.Id;
             targetUnit.KilledByCallsign = sam.ShooterCallsign;
@@ -930,6 +1424,7 @@ public static class CombatSystem
             }
             world.LogEvent("sunk", targetUnit.Team, $"{targetUnit.Callsign} SUNK by {sam.ShooterCallsign} ({sam.Spec.Id})!");
         }
+        world.RefreshCombatPhaseCaches();
 
         Deactivate(world, sam, "hit");
     }
@@ -969,16 +1464,19 @@ public static class CombatSystem
 
             // High-altitude ballistic/hypersonic warheads diving at Mach 5+ separate rapidly from ship-level chaff/IR clouds
             var decoyEff = (m.Spec.IsHypersonic || m.Spec.IsBallistic) ? 0.35 : 1.0;
+            var rfEccmScale = 1.0 - 0.45 * m.Spec.EccmResistance;
             if (chaffActive)
             {
                 var raw = seeker switch
                 {
                     SeekerType.Arh => 0.80,
+                    SeekerType.Sarh => 0.78,
                     SeekerType.Iir => 0.82,
                     SeekerType.Dual => 0.85,
                     _ => 1.0
                 };
-                mult *= 1.0 - (1.0 - raw) * decoyEff;
+                var scale = seeker == SeekerType.Iir ? decoyEff : decoyEff * rfEccmScale;
+                mult *= 1.0 - (1.0 - raw) * scale;
             }
             else if (tgt.DecoyCooldownS <= 0 && tgt.ChaffIrAmmo > 0)
             {
@@ -988,25 +1486,28 @@ public static class CombatSystem
                 var raw = seeker switch
                 {
                     SeekerType.Arh => 0.80,
+                    SeekerType.Sarh => 0.78,
                     SeekerType.Iir => 0.82,
                     SeekerType.Dual => 0.85,
                     _ => 1.0
                 };
-                mult *= 1.0 - (1.0 - raw) * decoyEff;
+                var scale = seeker == SeekerType.Iir ? decoyEff : decoyEff * rfEccmScale;
+                mult *= 1.0 - (1.0 - raw) * scale;
             }
 
-            if (seeker is SeekerType.Arh or SeekerType.Dual or SeekerType.Arm)
+            if (seeker is SeekerType.Arh or SeekerType.Sarh or SeekerType.Dual or SeekerType.Arm)
             {
                 if (activeRfActive)
                 {
                     var raw = seeker switch
                     {
                         SeekerType.Arh => 0.55,
+                        SeekerType.Sarh => 0.58,
                         SeekerType.Dual => 0.82,
                         SeekerType.Arm => 0.90,
                         _ => 1.0
                     };
-                    mult *= 1.0 - (1.0 - raw) * decoyEff;
+                    mult *= 1.0 - (1.0 - raw) * decoyEff * rfEccmScale;
                 }
                 else if (tgt.DecoyCooldownS <= 0 && tgt.ActiveRfDecoyAmmo > 0)
                 {
@@ -1016,11 +1517,12 @@ public static class CombatSystem
                     var raw = seeker switch
                     {
                         SeekerType.Arh => 0.55,
+                        SeekerType.Sarh => 0.58,
                         SeekerType.Dual => 0.82,
                         SeekerType.Arm => 0.90,
                         _ => 1.0
                     };
-                    mult *= 1.0 - (1.0 - raw) * decoyEff;
+                    mult *= 1.0 - (1.0 - raw) * decoyEff * rfEccmScale;
                     world.LogEvent("soft_kill", tgt.Team, $"{tgt.Callsign} deployed active RF decoy vs {m.Spec.Id}");
                 }
             }
@@ -1031,19 +1533,21 @@ public static class CombatSystem
                 tgt.ActiveDecoyBuffUntilS = System.Math.Max(tgt.ChaffCloudUntilS, tgt.ActiveRfCloudUntilS);
             }
 
-            if (tgt.Spec.DecoysEw.EwJamPower > 0 && tgt.IsOperational && tgt.SensorHealthRatio > 0.05)
+            if (tgt.JammingActive && tgt.Spec.DecoysEw.EwJamPower > 0 && tgt.IsOperational && tgt.SensorHealthRatio > 0.05)
             {
                 var jamScale = tgt.SensorHealthRatio;
                 var rawJam = seeker switch
                 {
-                    SeekerType.Arh => 1.0 - 0.40 * jamScale,
-                    SeekerType.Iir => 1.00, // RF jamming ineffective vs IIR!
-                    SeekerType.Dual => 1.0 - 0.15 * jamScale,
+                    SeekerType.Arh => 1.0 - 0.40 * jamScale * rfEccmScale,
+                    SeekerType.Sarh => 1.0 - 0.35 * jamScale * rfEccmScale,
+                    SeekerType.Iir => 1.00, // RF jamming 100% ineffective vs IIR!
+                    SeekerType.Dual => 1.0 - 0.15 * jamScale * rfEccmScale,
                     SeekerType.Arm => 1.0 + 0.15 * jamScale, // Home-on-Jam penalty!
                     _ => 1.0
                 };
-                // Modern ARH/Dual seekers occasionally trigger ECCM Home-on-Jam against strong active jamming
-                if (tgt.Spec.DecoysEw.EwJamPower > 0.9 && seeker is SeekerType.Arh or SeekerType.Dual
+                if (m.HomeOnJamLocked)
+                    rawJam = 1.08;
+                else if (tgt.Spec.DecoysEw.EwJamPower > 0.9 && seeker is SeekerType.Arh or SeekerType.Dual
                     && m.Spec.BasePk >= 0.84 && !m.Spec.IsHypersonic && world.Rng.Chance(0.15))
                 {
                     rawJam = 1.05;
@@ -1051,14 +1555,17 @@ public static class CombatSystem
                 mult *= rawJam >= 1.0 ? rawJam : 1.0 - (1.0 - rawJam) * decoyEff;
             }
 
-            // ARM counter: smart ship shuts radar off (INS fallback)
-            if (seeker == SeekerType.Arm && tgt.RadarActive)
+            // ARM counter: smart ship shuts BOTH radar and jammer off (INS fallback; MMW backup preserves terminal lock!)
+            if (seeker == SeekerType.Arm && (tgt.RadarActive || tgt.JammingActive))
             {
                 tgt.RadarActive = false;
+                tgt.JammingActive = false;
+                world.RefreshCombatPhaseCaches();
                 tgt.EmconOffUntilS = world.TimeS + 20.0;
-                m.JammedInsFallback = true;
-                mult *= 0.35;
-                world.LogEvent("soft_kill", tgt.Team, $"{tgt.Callsign} shut down radar to defeat ARM {m.Spec.Id}");
+                tgt.JammingOffUntilS = world.TimeS + 20.0;
+                m.JammedInsFallback = !m.Spec.HasMmwTerminalBackup;
+                mult *= m.Spec.HasMmwTerminalBackup ? 0.72 : 0.35;
+                world.LogEvent("soft_kill", tgt.Team, $"{tgt.Callsign} went full EMCON (radar+EW off) vs ARM {m.Spec.Id}" + (m.Spec.HasMmwTerminalBackup ? " (MMW backup active)" : " (INS fallback)"));
             }
         }
 
@@ -1067,7 +1574,7 @@ public static class CombatSystem
 
     private static void ResolvePointDefense(BattleWorld world, MunitionState m, UnitState tgt, double dist, double dt)
     {
-        if (tgt.WeaponsHealthRatio <= 0.1 || m.Spec.IsBallistic) return;
+        if (tgt.WeaponsHealthRatio <= 0.1) return;
 
         var c = world.Db.Constants;
         var inc = world.Db.Incidents;
@@ -1086,6 +1593,7 @@ public static class CombatSystem
                 if (!w.IsPointDefense) continue;
                 if (dist > w.MaxRangeM) continue;
                 if (m.Spec.IsHypersonic && !w.CanInterceptHypersonic) continue;
+                if (m.Spec.IsBallistic && !(w.Type == WeaponType.Railgun && w.CanInterceptBallistic)) continue;
 
                 // Point defense firing arcs / superstructure blind zones
                 var relDeg = System.Math.Abs(Kinematics.RelativeBearingRad(tgt.HeadingRad, tgt.Pos, m.Pos)) * 180.0 / System.Math.PI;
@@ -1159,7 +1667,9 @@ public static class CombatSystem
                     m.LastPointDefenseCheckS = world.TimeS;
                     tgt.AmmoCostBurned += w.AmmoCost;
 
-                    var speedPenalty = m.SpeedMps > 700.0 ? 0.55 : 1.0;
+                    var speedPenalty = w.Type == WeaponType.Railgun
+                        ? (m.SpeedMps > 1500.0 ? 0.80 : 1.0)
+                        : (m.SpeedMps > 700.0 ? 0.55 : 1.0);
                     var weavePenalty = m.Spec.TerminalManeuver is "sea_skim_weave" or "high_g_jink" ? 0.85 : 1.0;
                     var evasionPenalty = System.Math.Max(0.60, 1.0 - 0.06 * m.Spec.EvasionRating);
                     var rangeFrac = System.Math.Clamp(dist / System.Math.Max(w.MaxRangeM, 1.0), 0.0, 1.0);
@@ -1177,7 +1687,7 @@ public static class CombatSystem
                         world.LogEvent("pd_kill", tgt.Team, $"{tgt.Callsign} {w.Id} destroyed {m.Spec.Id} at {dist / 1000.0:F1} km");
                         mount.EngagedMunitionId = -1;
                         mount.SlewReadyAtS = world.TimeS + 1.0;
-                        Deactivate(world, m, "ciws_killed");
+                        Deactivate(world, m, w.Type == WeaponType.Railgun ? "railgun_killed" : "ciws_killed");
                         return;
                     }
                 }
@@ -1271,6 +1781,23 @@ public static class CombatSystem
             tgt.SensorsHp = System.Math.Max(0.0, tgt.SensorsHp - totalDmg * 0.20);
             tgt.WeaponsHp = System.Math.Max(0.0, tgt.WeaponsHp - totalDmg * 0.25);
             tgt.PropulsionHp = System.Math.Max(0.0, tgt.PropulsionHp - totalDmg * 0.15);
+            if (tgt.Spec.HangarSpec is not null)
+            {
+                var prevDeckHp = tgt.FlightDeckHp;
+                tgt.FlightDeckHp = System.Math.Max(0.0, tgt.FlightDeckHp - totalDmg * 0.30);
+                if (prevDeckHp > 0.0 && tgt.FlightDeckHp <= 0.0)
+                {
+                    var deckText = tgt.Spec.HangarSpec.DeckType switch
+                    {
+                        DeckType.Emals => "EMALS catapult launches halted",
+                        DeckType.Catobar => "CATOBAR catapult launches halted",
+                        DeckType.Stobar => "STOBAR ski-jump launches halted",
+                        DeckType.Stovl => "STOVL ski-jump launches halted",
+                        _ => "flight operations halted"
+                    };
+                    world.LogEvent("flight_deck_disabled", tgt.Team, $"{tgt.Callsign} flight deck disabled — {deckText}!");
+                }
+            }
         }
 
         st.Hits++;
@@ -1284,7 +1811,8 @@ public static class CombatSystem
         if (tgt.HullHp <= 0.0 && !tgt.IsSunk)
         {
             tgt.IsSunk = true;
-            if (!tgt.IsMissionKilled && tgt.MissionKillConfirmedAtS <= 0.0)
+            tgt.NeutralizedAtS = System.Math.Min(tgt.NeutralizedAtS, world.TimeS);
+            if (!world.Scenario.StrictFogOfWar && !tgt.HasBdaPendingOrConfirmed)
                 tgt.MissionKillConfirmedAtS = world.TimeS + 25.0;
             tgt.KilledByWeaponId = m.Spec.Id;
             tgt.KilledByCallsign = m.ShooterCallsign;
@@ -1292,6 +1820,7 @@ public static class CombatSystem
             if (shooter is not null) shooter.Kills++;
             world.LogEvent("sunk", tgt.Team, $"{tgt.Callsign} SUNK by {m.ShooterCallsign} ({m.Spec.Id})!");
         }
+        world.RefreshCombatPhaseCaches();
 
         Deactivate(world, m, "hit");
     }
@@ -1312,7 +1841,8 @@ public static class CombatSystem
                     if (u.HullHp <= 0.0 && !u.IsSunk)
                     {
                         u.IsSunk = true;
-                        if (!u.IsMissionKilled && u.MissionKillConfirmedAtS <= 0.0)
+                        u.NeutralizedAtS = System.Math.Min(u.NeutralizedAtS, world.TimeS);
+                        if (!world.Scenario.StrictFogOfWar && !u.HasBdaPendingOrConfirmed)
                             u.MissionKillConfirmedAtS = world.TimeS + 25.0;
                         var attacker = world.GetUnit(u.LastAttackerUnitId);
                         if (attacker is not null)
@@ -1343,7 +1873,9 @@ public static class CombatSystem
                 if (blinded || disarmed || criticalFlood)
                 {
                     u.IsMissionKilled = true;
-                    u.MissionKillConfirmedAtS = world.TimeS + 25.0; // BDA confirmation delay
+                    u.NeutralizedAtS = System.Math.Min(u.NeutralizedAtS, world.TimeS);
+                    if (!world.Scenario.StrictFogOfWar && !u.HasBdaPendingOrConfirmed)
+                        u.MissionKillConfirmedAtS = world.TimeS + 25.0; // Non-strict BDA confirmation delay
                     var attacker = world.GetUnit(u.LastAttackerUnitId);
                     if (attacker is not null) attacker.MissionKillsInflicted++;
                     world.LogEvent("mission_kill", u.Team, $"{u.Callsign} MISSION KILLED (hull={hullRatio * 100:F0}%)");
@@ -1352,16 +1884,198 @@ public static class CombatSystem
         }
     }
 
+    private static bool HasLiveIllumination(BattleWorld world, MunitionState m, Vec2 tgtPos, double tgtZ)
+    {
+        var enemyTeam = m.Team == TeamId.TeamA ? TeamId.TeamB : TeamId.TeamA;
+        var shooter = world.GetUnit(m.ShooterUnitId);
+        if (shooter is not null && shooter.IsOperational && shooter.RadarActive && shooter.SensorHealthRatio > 0.1)
+        {
+            var shAlt = shooter.Spec.Domain == Domain.Air ? System.Math.Max(shooter.Z, 20.0) : System.Math.Max(shooter.Spec.DefaultAltitudeM, 15.0);
+            var horizon = Kinematics.RadarHorizonMeters(shAlt, System.Math.Max(tgtZ, 5.0));
+            var dist = Vec2.Distance(shooter.Pos, tgtPos);
+            if (dist <= horizon && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, shooter.Pos, shAlt, tgtPos, System.Math.Max(tgtZ, 5.0)))
+            {
+                var jam = SensorSystem.ComputeJamOnObserver(world, shooter, enemyTeam);
+                if (jam < 3.0 || dist <= 25000.0)
+                    return true;
+            }
+        }
+
+        // SARH CEC cooperative handoff (NOT available to CommandBeam)
+        if (m.Spec.SeekerType == SeekerType.Sarh && shooter is not null && world.EffectiveCecTier(shooter) == 1)
+        {
+            foreach (var ally in world.Units)
+            {
+                if (!ally.IsOperational || ally.Team != m.Team || ally.Id == m.ShooterUnitId || ally.Spec.Domain != Domain.Surface) continue;
+                if (!ally.RadarActive || ally.SensorHealthRatio <= 0.1 || ally.AvailableChannels() <= 0) continue;
+                var allyAlt = System.Math.Max(ally.Spec.DefaultAltitudeM, 15.0);
+                var horizon = Kinematics.RadarHorizonMeters(allyAlt, System.Math.Max(tgtZ, 5.0));
+                var dist = Vec2.Distance(ally.Pos, tgtPos);
+                if (dist <= horizon && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, ally.Pos, allyAlt, tgtPos, System.Math.Max(tgtZ, 5.0))
+                    && (SensorSystem.ComputeJamOnObserver(world, ally, enemyTeam) < 3.0 || dist <= 25000.0))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool CanReceiveMidcourseDatalink(BattleWorld world, MunitionState m, MidcourseGuidance mg)
+    {
+        if (mg != MidcourseGuidance.Datalink) return false;
+
+        var enemyTeam = m.Team == TeamId.TeamA ? TeamId.TeamB : TeamId.TeamA;
+        var shooter = world.GetUnit(m.ShooterUnitId);
+
+        // Compute nearest operational friendly uplink transmitter for continuous burn-through J/S budget
+        var txDist = double.MaxValue;
+        var hasDirectShooterLos = false;
+        if (shooter is not null && shooter.IsOperational)
+        {
+            var shAlt = shooter.Spec.Domain == Domain.Air ? System.Math.Max(shooter.Z, 20.0) : System.Math.Max(shooter.Spec.DefaultAltitudeM, 15.0);
+            var directLos = System.Math.Max(60000.0, Kinematics.RadarHorizonMeters(shAlt, System.Math.Max(m.Z, 20.0)) * 1.15);
+            var dSh = Vec2.Distance(shooter.Pos, m.Pos);
+            if (dSh <= directLos)
+            {
+                hasDirectShooterLos = true;
+                txDist = System.Math.Min(txDist, dSh);
+            }
+        }
+
+        var hasAirRelay = false;
+        if (world.CachedUnjammedAirRelays?[(int)m.Team] is { } cachedRelays)
+        {
+            foreach (var (relay, _, _) in cachedRelays)
+            {
+                hasAirRelay = true;
+                txDist = System.Math.Min(txDist, Vec2.Distance(relay.Pos, m.Pos));
+            }
+            if (!world.IsCecBlackout(m.Team) && world.CachedSurfaceCec1Ships?[(int)m.Team] is { } cachedCec1)
+            {
+                foreach (var s in cachedCec1)
+                {
+                    txDist = System.Math.Min(txDist, Vec2.Distance(s.Pos, m.Pos));
+                }
+            }
+        }
+        else
+        {
+            foreach (var a in world.Units)
+            {
+                if (!a.IsOperational || a.Team != m.Team) continue;
+                if (a.Spec.Domain == Domain.Air && a.AirState != AirMissionState.Rearming && a.Z >= 3000.0)
+                {
+                    if (SensorSystem.ComputeCommsJamOnPoint(world, a.Pos, enemyTeam, a.Z) < 1.8)
+                    {
+                        hasAirRelay = true;
+                        txDist = System.Math.Min(txDist, Vec2.Distance(a.Pos, m.Pos));
+                    }
+                }
+                else if (!world.IsCecBlackout(m.Team) && a.Spec.Domain == Domain.Surface && world.EffectiveCecTier(a) == 1 && a.RadarActive)
+                {
+                    txDist = System.Math.Min(txDist, Vec2.Distance(a.Pos, m.Pos));
+                }
+            }
+        }
+
+        var hasAnyLink = hasDirectShooterLos || hasAirRelay
+                         || (!world.IsCecBlackout(m.Team) && txDist < double.MaxValue);
+        if (!hasAnyLink)
+            return false;
+
+        // Continuous instantaneous J/S burn-through check (recovers cleanly when leaving jammer lobe or near friendly TX!)
+        var dlJam = SensorSystem.ComputeCommsJamOnPoint(world, m.Pos, enemyTeam, m.Z);
+        if (dlJam > 0.0)
+        {
+            var effTxDist = txDist < double.MaxValue ? txDist : 250000.0;
+            var signalBoost = System.Math.Clamp(System.Math.Pow(70000.0 / System.Math.Max(effTxDist, 10000.0), 0.75), 0.75, 2.8);
+            var altShield = (m.Spec.IsHypersonic || m.Spec.IsBallistic) && m.Z >= 15000.0 ? 1.45 : 1.0;
+            var effThresh = m.Spec.DatalinkJamResistance * 2.35 * signalBoost * altShield;
+            if (dlJam > effThresh)
+            {
+                if (!m.DatalinkJammed)
+                {
+                    m.DatalinkJammed = true;
+                    world.LogEvent("ew_datalink_jam", enemyTeam, $"EW suppressed midcourse datalink on {m.Spec.Id} #{m.Id} (J={dlJam:F1} > T={effThresh:F1})");
+                }
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static void ReleaseChannel(BattleWorld world, MunitionState m)
+    {
+        if (!m.UsesFireControlChannel || m.ChannelReleased) return;
+        m.ChannelReleased = true;
+        var shooter = world.GetUnit(m.ShooterUnitId);
+        if (shooter is not null && shooter.ActiveFireControlChannelsUsed > 0)
+            shooter.ActiveFireControlChannelsUsed--;
+    }
+
+    private static bool TryObserveSubMissileLaunch(BattleWorld world, TeamId enemyTeam, Vec2 launchPos, out double jitterM)
+    {
+        var minDetectDist = double.MaxValue;
+        var islands = world.Scenario.Islands;
+        var wxMult = world.EffectiveWeather() switch
+        {
+            WeatherType.Clear => 1.0,
+            WeatherType.Overcast => 0.65,
+            _ => 0.30
+        };
+
+        foreach (var e in world.Units)
+        {
+            if (!e.IsOperational || e.Team != enemyTeam || e.SensorHealthRatio <= 0.10) continue;
+            if (e.Spec.Domain == Domain.Air && e.AirState == AirMissionState.Rearming) continue;
+            var dist = Vec2.Distance(e.Pos, launchPos);
+            var obsAlt = e.Spec.Domain == Domain.Air ? System.Math.Max(e.Z, 20.0) : System.Math.Max(e.Spec.DefaultAltitudeM, 15.0);
+
+            if (e.RadarActive && e.MaxRadarRangeM > 0.0)
+            {
+                var maxR = System.Math.Min(e.MaxRadarRangeM, Kinematics.RadarHorizonMeters(obsAlt, 150.0));
+                if (dist <= maxR && !TerrainMath.IsLineBlockedByIsland(islands, e.Pos, obsAlt, launchPos, 150.0))
+                    minDetectDist = System.Math.Min(minDetectDist, dist);
+            }
+
+            if (e.Sensors.Any(s => s.Type == SensorType.EoIr) || e.Spec.Domain == Domain.Air)
+            {
+                var eoCap = (e.Spec.Domain == Domain.Air ? 90000.0 : 30000.0) * wxMult;
+                var maxEo = System.Math.Min(eoCap, Kinematics.RadarHorizonMeters(obsAlt, 200.0));
+                if (dist <= maxEo && !TerrainMath.IsLineBlockedByIsland(islands, e.Pos, obsAlt, launchPos, 200.0))
+                    minDetectDist = System.Math.Min(minDetectDist, dist);
+            }
+
+            if (dist <= 35000.0 && e.Sensors.Any(s => s.Type is SensorType.HullSonar or SensorType.TowedSonar or SensorType.DippingSonar)
+                && !TerrainMath.IsLineBlockedByIsland(islands, e.Pos, 0.0, launchPos, 0.0, acousticOnly: true))
+            {
+                minDetectDist = System.Math.Min(minDetectDist, dist);
+            }
+        }
+
+        foreach (var b in world.Sonobuoys)
+        {
+            if (b.Team != enemyTeam || world.TimeS >= b.ExpiresAtS) continue;
+            var dist = Vec2.Distance(b.Pos, launchPos);
+            if (dist <= b.MaxRangeM * 1.4 && !TerrainMath.IsLineBlockedByIsland(islands, b.Pos, 0.0, launchPos, 0.0, acousticOnly: true))
+                minDetectDist = System.Math.Min(minDetectDist, dist);
+        }
+
+        if (minDetectDist < double.MaxValue)
+        {
+            jitterM = System.Math.Clamp(minDetectDist * 0.04, 2500.0, 12000.0);
+            return true;
+        }
+        jitterM = 0.0;
+        return false;
+    }
+
     private static void Deactivate(BattleWorld world, MunitionState m, string reason)
     {
         if (!m.IsActive) return;
         m.IsActive = false;
         m.Resolution = reason;
-        if (m.UsesFireControlChannel)
-        {
-            var shooter = world.GetUnit(m.ShooterUnitId);
-            if (shooter is not null && shooter.ActiveFireControlChannelsUsed > 0)
-                shooter.ActiveFireControlChannelsUsed--;
-        }
+        ReleaseChannel(world, m);
     }
 }

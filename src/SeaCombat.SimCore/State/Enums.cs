@@ -41,14 +41,26 @@ public enum WeaponType
 public enum SeekerType
 {
     Arh,
+    Sarh,
     Iir,
     Dual,
     Arm,
+    PassiveRf,
     Acoustic,
     Supercavitating,
     DatalinkCec,
     Beam,
     Ballistic
+}
+
+public enum MidcourseGuidance
+{
+    Auto,
+    InsOnly,
+    Datalink,
+    SarhIllumination,
+    CommandBeam,
+    WireGuided
 }
 
 public enum SensorType
@@ -101,4 +113,18 @@ public enum AirMissionState
     Rtb,
     Rearming,
     Orphaned
+}
+
+public enum TeamPosture
+{
+    Auto,
+    FleetClash,
+    ExpeditionaryStrike,
+    BastionHold,
+    ConvoyEscort,
+    RaiderStrike,
+    StraitBreakout,
+    LittoralAmbush,
+    BarrierDefense,
+    StealthBreakout
 }

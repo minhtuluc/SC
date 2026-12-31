@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SeaCombat.SimCore.State;
 
 namespace SeaCombat.SimCore.Data;
 
@@ -27,6 +28,12 @@ public sealed class UnitSpawnSpec
     public double OffsetYM { get; set; }
     [JsonPropertyName("initial_z_m")]
     public double? InitialZM { get; set; }
+    [JsonPropertyName("launch_delay_s")]
+    public double? LaunchDelayS { get; set; }
+    [JsonPropertyName("launch_on_contact")]
+    public bool LaunchOnContact { get; set; }
+    [JsonPropertyName("is_land_based")]
+    public bool? IsLandBased { get; set; }
 }
 
 public sealed class TeamSpawnSpec
@@ -38,6 +45,7 @@ public sealed class TeamSpawnSpec
     [JsonPropertyName("anchor_y_m")]
     public double AnchorYM { get; set; }
     public double HeadingDeg { get; set; }
+    public TeamPosture Posture { get; set; } = TeamPosture.Auto;
     public List<UnitSpawnSpec> Units { get; set; } = new();
 }
 
@@ -47,6 +55,35 @@ public sealed class ObjectiveZoneSpec
     public double Y { get; set; }
     public double RadiusM { get; set; } = 25000.0;
     public double PointsPerS { get; set; } = 0.5;
+}
+
+public sealed class IslandObstacleSpec
+{
+    public string Name { get; set; } = string.Empty;
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double RadiusM { get; set; }
+    public double ElevationM { get; set; } = 150.0;
+}
+
+public sealed class MissionGoalSpec
+{
+    public string Profile { get; set; } = "standard"; // standard | convoy_escort | strait_breakout | asw_barrier_hunt
+    public string AttackerTeam { get; set; } = "team_a"; // team_a | team_b
+    public double GoalX { get; set; }
+    public double GoalY { get; set; }
+    public double GoalRadiusM { get; set; } = 35000.0;
+    public double RequiredSurvivalRatio { get; set; } = 0.50;
+}
+
+public sealed class WithdrawalRulesSpec
+{
+    public bool Enabled { get; set; } = true;
+    public double MinLossRatio { get; set; } = 0.35;
+    public double MinLossGap { get; set; } = 0.22;
+    public double CollapseLossRatio { get; set; } = 0.55;
+    public double WinchesterLossRatio { get; set; } = 0.25;
+    public double DisengageDurationS { get; set; } = 360.0;
 }
 
 public sealed class ScenarioSpec
@@ -62,6 +99,13 @@ public sealed class ScenarioSpec
     public int SeaState { get; set; } = 3;
     public string Weather { get; set; } = "clear"; // clear | overcast | storm
     public double MaxMatchDurationS { get; set; } = 5400.0;
+    public double? FirstSatSweepDelayS { get; set; }
+    public bool EnableSatIsr { get; set; } = true;
+    public bool EnableSbirsWarning { get; set; } = true;
+    public bool StrictFogOfWar { get; set; } = true;
+    public List<IslandObstacleSpec> Islands { get; set; } = new();
+    public MissionGoalSpec? MissionGoal { get; set; }
+    public WithdrawalRulesSpec? WithdrawalRules { get; set; }
     public ObjectiveZoneSpec? ObjectiveZone { get; set; }
     public TeamSpawnSpec TeamA { get; set; } = new();
     public TeamSpawnSpec TeamB { get; set; } = new();

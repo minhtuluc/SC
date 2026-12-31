@@ -20,5 +20,28 @@ public sealed class SensorSpec
     public bool IgnoresThermocline { get; set; }
     public double? TowedSpeedCapMps { get; set; }
     public double DeployTimeS { get; set; }
+    public double LpiFactor { get; set; } = 1.0;
     public string? Notes { get; set; }
+
+    private int _bandKind = -1;
+    private int BandKind => _bandKind >= 0 ? _bandKind : ComputeBandKind();
+
+    private int ComputeBandKind()
+    {
+        var b = Band.ToLowerInvariant();
+        _bandKind = b switch
+        {
+            "vhf" or "uhf" => 1,
+            "l" => 2,
+            "x" => 3,
+            "s" or "c" => 4,
+            _ => 0
+        };
+        return _bandKind;
+    }
+
+    public bool IsVhfOrUhf => BandKind == 1;
+    public bool IsLBand => BandKind == 2;
+    public bool IsXBand => BandKind == 3;
+    public bool IsSOrCBand => BandKind == 4;
 }

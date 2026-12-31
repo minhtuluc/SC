@@ -11,6 +11,12 @@ public sealed class SimConstants
     public double SnorkelNoiseDb { get; set; } = 25.0;
     public double SnorkelRcsM2 { get; set; } = 2.0;
     public double PassiveSonarRefRangeM { get; set; } = 6000.0;
+    public double PassiveSonarSnrOffsetDb { get; set; } = 32.0;
+    public double PassiveSonarSensGainDb { get; set; } = 18.0;
+    public double TowedSonarSelfNoiseMult { get; set; } = 0.30;
+    public double TowedSonarDiBonusDb { get; set; } = 6.0;
+    public double SubSonarDiBonusDb { get; set; } = 5.0;
+    public double SonobuoySnrOffsetDb { get; set; } = 36.0;
     public double ActiveSonarRefRangeM { get; set; } = 14000.0;
     public double SonarSpeedNoiseSlope { get; set; } = 0.08;
     public double QuietSpeedKt { get; set; } = 6.0;
@@ -50,6 +56,7 @@ public sealed class SimConstants
     public double LaserWeatherStorm { get; set; } = 0.15;
 
     // Physics realism tuning (multipath, look-down clutter, Pk uncertainty factors)
+    public bool ObservableOnlyTewa { get; set; } = true;
     public double SeaSkimMultipathMult { get; set; } = 0.68;
     public double LookDownNonAewClutterMult { get; set; } = 0.52;
     public double SaturationPkPenaltyPerRatio { get; set; } = 0.28;

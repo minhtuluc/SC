@@ -36,20 +36,42 @@
         <select id="simScenarioSelect"></select>
       </label>
       <label>Seed
-        <input type="number" id="simSeed" value="42" style="width:90px">
+        <input type="number" id="simSeed" value="42" style="width:82px">
       </label>
       <button id="btnRandSeed" class="btn-icon" title="Seed ngẫu nhiên">🎲</button>
-      <button id="btnRunSingle" class="btn-primary">▶ Chạy 1 Trận & Xem Replay</button>
+      <label>Step
+        <select id="simReplayStep" title="Khoảng cách frame replay">
+          <option value="0.5">0.5s</option>
+          <option value="1" selected>1.0s</option>
+          <option value="2">2.0s</option>
+        </select>
+      </label>
+      <label>Sự cố
+        <select id="simIncidentsMode">
+          <option value="config" selected>Theo config</option>
+          <option value="on">Bật</option>
+          <option value="off">Tắt</option>
+        </select>
+      </label>
+      <button id="btnRunSingle" class="btn-primary">▶ Chạy & Replay</button>
       <span class="sep"></span>
       <label>Batch
         <select id="simRuns">
+          <option value="10">10 trận</option>
           <option value="20">20 trận</option>
           <option value="50" selected>50 trận</option>
           <option value="100">100 trận</option>
           <option value="200">200 trận</option>
         </select>
       </label>
-      <button id="btnRunBatch" class="btn-accent">📊 Chạy Batch Monte Carlo</button>
+      <button id="btnRunBatch" class="btn-accent">📊 Monte Carlo</button>
+      <span class="sep"></span>
+      <label>Replay cũ
+        <select id="savedReplaySelect" style="max-width:200px"><option value="">(out/ trống)</option></select>
+      </label>
+      <button id="btnOpenReplay" class="btn-secondary sm">📂 Mở</button>
+      <button id="btnImportReplay" class="btn-secondary sm" title="Mở file replay JSON từ máy">⬆ Import</button>
+      <input type="file" id="replayFileInput" accept=".json" class="hidden">
       <span id="overrideBadge" class="badge warn hidden">Đang dùng đội hình tạm (chưa lưu)</span>
     </div>
 
@@ -62,31 +84,55 @@
             <button data-vmode="b">Team B (FoW)</button>
           </div>
           <label><input type="checkbox" id="chkSensors" checked> Radar</label>
-          <label><input type="checkbox" id="chkLabels" checked> Nhãn</label>
+          <label><input type="checkbox" id="chkLabels" checked> Nhãn tàu</label>
+          <label><input type="checkbox" id="chkTrails" checked> Đuôi đạn</label>
+          <label><input type="checkbox" id="chkMunLabels"> Nhãn đạn</label>
+          <label><input type="checkbox" id="chkIslands" checked> Đảo & NV</label>
+          <label><input type="checkbox" id="chkEwSonar" checked> EW & Sonar</label>
           <button id="btnResetView" class="btn-secondary sm">Reset Zoom</button>
           <span id="simMeta" class="muted right">Chưa chạy trận nào</span>
         </div>
-        <div class="canvas-wrap">
+        <div class="canvas-wrap" id="canvasWrap">
           <canvas id="simCanvas"></canvas>
+          <div id="hudPlaybooks" class="hud-overlay hidden"></div>
+          <div id="pinnedInspector" class="pinned-card hidden"></div>
+          <div id="canvasTooltip" class="canvas-tooltip hidden"></div>
         </div>
-        <div class="playback-bar">
-          <button id="btnPlay" class="btn-secondary sm">Play</button>
-          <select id="speedSel">
-            <option value="1">1x</option>
-            <option value="5">5x</option>
-            <option value="15" selected>15x</option>
-            <option value="40">40x</option>
-            <option value="100">100x</option>
-          </select>
-          <span id="timeLabel" class="mono">00:00 / 00:00</span>
-          <input type="range" id="scrubber" min="0" max="0" value="0">
+        <div class="playback-wrap">
+          <canvas id="timelineMarkers" height="10"></canvas>
+          <div class="playback-bar">
+            <button id="btnPlay" class="btn-secondary sm">Play</button>
+            <button id="btnStepBack" class="btn-secondary sm" title="Lùi 1 frame (←)">◀</button>
+            <button id="btnStepFwd" class="btn-secondary sm" title="Tiến 1 frame (→)">▶</button>
+            <select id="speedSel">
+              <option value="1">1x</option>
+              <option value="5">5x</option>
+              <option value="15" selected>15x</option>
+              <option value="40">40x</option>
+              <option value="100">100x</option>
+            </select>
+            <span id="timeLabel" class="mono">00:00 / 00:00</span>
+            <input type="range" id="scrubber" min="0" max="0" value="0">
+            <span id="munCountBadge" class="badge">0 đạn bay</span>
+          </div>
         </div>
       </div>
 
       <aside class="side-card">
-        <div class="sub-head">Trạng thái lực lượng (theo thời gian)</div>
+        <div class="sub-head">Trạng thái lực lượng <span id="liveUnitSummary" class="muted" style="float:right;text-transform:none"></span></div>
         <div id="liveUnits" class="scroll-box short">Chưa có dữ liệu</div>
-        <div class="sub-head">Event Log</div>
+        <div class="sub-head">
+          Event Log
+          <div class="evt-filters" id="evtFilters">
+            <button class="ef-btn active" data-ef="all">All</button>
+            <button class="ef-btn" data-ef="combat">Combat</button>
+            <button class="ef-btn" data-ef="playbook">Playbook</button>
+            <button class="ef-btn" data-ef="ew">EW</button>
+            <button class="ef-btn" data-ef="asw">ASW</button>
+            <button class="ef-btn" data-ef="deck">Deck</button>
+            <button class="ef-btn" data-ef="incident">Sự cố</button>
+          </div>
+        </div>
         <div id="liveEvents" class="scroll-box"></div>
       </aside>
     </div>
@@ -105,6 +151,7 @@
         <div id="winBarLabels" class="winbar-labels"></div>
       </div>
       <div id="kpiRow" class="kpi-row"></div>
+      <div id="playbookSummaryRow" class="playbook-summary hidden"></div>
       <div class="tables-grid">
         <div>
           <h4>Hiệu suất Phương tiện</h4>
@@ -132,7 +179,11 @@
               <option value="eagle">eagle (Đại Bàng)</option>
               <option value="dragon">dragon (Rồng)</option>
               <option value="bear">bear (Gấu Trắng)</option>
-              <option value="lion">lion (Sư Tử)</option>
+              <option value="lion">lion (Sư Tử Anh/NATO)</option>
+              <option value="griffin">griffin (Điểu Sư Pháp/Ý/TBN)</option>
+              <option value="crane">crane (Hạc Đầu Đỏ Nhật)</option>
+              <option value="tiger">tiger (Hổ Hàn Quốc)</option>
+              <option value="elephant">elephant (Voi Ấn Độ)</option>
             </select>
             <select id="wpFilterType">
               <option value="">Tất cả loại</option>
@@ -160,6 +211,7 @@
     <div class="split-layout">
       <div class="list-pane narrow">
         <div class="pane-head">
+          <input id="scSearch" placeholder="Tìm kịch bản...">
           <div class="row-2">
             <button id="btnScNew" class="btn-secondary sm">+ Tạo mới</button>
             <button id="btnScClone" class="btn-secondary sm">Nhân bản</button>
@@ -195,13 +247,13 @@
     <div class="subtabs">
       <button class="subtab active" data-sub="constants">🌡 Hằng số Vật lý (sim_constants.json)</button>
       <button class="subtab" data-sub="incidents">⚡ Sự cố ngẫu nhiên (incidents.json)</button>
-      <button class="subtab" data-sub="platforms">🚢 Phương tiện & Loadout VLS (platforms.json)</button>
+      <button class="subtab" data-sub="platforms">🚢✈️ Phương tiện & Máy bay (platforms.json)</button>
       <button class="subtab" data-sub="sensors">📡 Cảm biến (sensors.json)</button>
     </div>
 
     <div id="sub-constants" class="subpanel active">
       <div class="editor-head">
-        <h2>Hằng số Vật lý, Thủy âm & Sát thương</h2>
+        <h2>Hằng số Vật lý, Thủy âm, EW & Sát thương</h2>
         <button id="btnSaveConstants" class="btn-primary">💾 Lưu sim_constants.json</button>
       </div>
       <div id="constForm" class="form-area"></div>
@@ -217,12 +269,36 @@
 
     <div id="sub-platforms" class="subpanel">
       <div class="split-layout">
-        <div class="list-pane narrow">
+        <div class="list-pane">
+          <div class="pane-head">
+            <input id="pfSearch" placeholder="Tìm tàu / máy bay / UAV...">
+            <div class="domain-pills" id="pfDomainPills">
+              <button class="ef-btn active" data-pdom="">All</button>
+              <button class="ef-btn" data-pdom="surface">🚢 Mặt nước</button>
+              <button class="ef-btn" data-pdom="subsurface">🤿 Ngầm</button>
+              <button class="ef-btn" data-pdom="air">✈️ Máy bay</button>
+            </div>
+            <select id="pfFilterFaction">
+              <option value="">Tất cả phe</option>
+              <option value="eagle">eagle (Đại Bàng)</option>
+              <option value="dragon">dragon (Rồng)</option>
+              <option value="bear">bear (Gấu Trắng)</option>
+              <option value="lion">lion (Sư Tử Anh/NATO)</option>
+              <option value="griffin">griffin (Điểu Sư Pháp/Ý/TBN)</option>
+              <option value="crane">crane (Hạc Đầu Đỏ Nhật)</option>
+              <option value="tiger">tiger (Hổ Hàn Quốc)</option>
+              <option value="elephant">elephant (Voi Ấn Độ)</option>
+            </select>
+            <div class="row-2">
+              <button id="btnPfClone" class="btn-secondary sm">+ Nhân bản</button>
+              <button id="btnPfDelete" class="btn-danger sm">🗑 Xóa</button>
+            </div>
+          </div>
           <div id="pfList" class="item-list"></div>
         </div>
         <div class="editor-pane">
           <div class="editor-head">
-            <h2 id="pfEditorTitle">Chọn phương tiện</h2>
+            <h2 id="pfEditorTitle">Chọn phương tiện / máy bay</h2>
             <button id="btnSavePlatforms" class="btn-primary">💾 Lưu platforms.json</button>
           </div>
           <div id="pfForm" class="form-area"></div>
@@ -232,7 +308,33 @@
 
     <div id="sub-sensors" class="subpanel">
       <div class="split-layout">
-        <div class="list-pane narrow">
+        <div class="list-pane">
+          <div class="pane-head">
+            <input id="snSearch" placeholder="Tìm cảm biến...">
+            <div class="row-2">
+              <select id="snFilterFaction">
+                <option value="">Tất cả phe</option>
+                <option value="eagle">eagle</option>
+                <option value="dragon">dragon</option>
+                <option value="bear">bear</option>
+                <option value="lion">lion</option>
+                <option value="griffin">griffin</option>
+                <option value="crane">crane</option>
+                <option value="tiger">tiger</option>
+                <option value="elephant">elephant</option>
+              </select>
+              <select id="snFilterType">
+                <option value="">Tất cả loại</option>
+              </select>
+            </div>
+            <select id="snFilterBand">
+              <option value="">Tất cả băng tần</option>
+            </select>
+            <div class="row-2">
+              <button id="btnSnClone" class="btn-secondary sm">+ Nhân bản</button>
+              <button id="btnSnDelete" class="btn-danger sm">🗑 Xóa</button>
+            </div>
+          </div>
           <div id="snList" class="item-list"></div>
         </div>
         <div class="editor-pane">

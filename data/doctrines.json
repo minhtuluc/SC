@@ -13,7 +13,7 @@
   },
   {
     "faction": "dragon",
-    "emcon_aggressiveness": 0.60,
+    "emcon_aggressiveness": 0.6,
     "salvo_size_target": 12,
     "use_shoot_shoot_look_below_s": 40,
     "risk_tolerance": 0.75,
@@ -37,7 +37,7 @@
   },
   {
     "faction": "lion",
-    "emcon_aggressiveness": 0.70,
+    "emcon_aggressiveness": 0.7,
     "salvo_size_target": 8,
     "use_shoot_shoot_look_below_s": 35,
     "risk_tolerance": 0.55,
@@ -45,6 +45,54 @@
     "asw_caution": 0.85,
     "ammo_conservation_ratio": 0.2,
     "sat_revisit_s": 260,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "griffin",
+    "emcon_aggressiveness": 0.68,
+    "salvo_size_target": 8,
+    "use_shoot_shoot_look_below_s": 38,
+    "risk_tolerance": 0.58,
+    "swarm_priority": 0.35,
+    "asw_caution": 0.78,
+    "ammo_conservation_ratio": 0.2,
+    "sat_revisit_s": 240,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "crane",
+    "emcon_aggressiveness": 0.72,
+    "salvo_size_target": 8,
+    "use_shoot_shoot_look_below_s": 40,
+    "risk_tolerance": 0.52,
+    "swarm_priority": 0.3,
+    "asw_caution": 0.88,
+    "ammo_conservation_ratio": 0.22,
+    "sat_revisit_s": 220,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "tiger",
+    "emcon_aggressiveness": 0.62,
+    "salvo_size_target": 11,
+    "use_shoot_shoot_look_below_s": 40,
+    "risk_tolerance": 0.68,
+    "swarm_priority": 0.55,
+    "asw_caution": 0.72,
+    "ammo_conservation_ratio": 0.18,
+    "sat_revisit_s": 250,
+    "sat_mode": "sar_eo"
+  },
+  {
+    "faction": "elephant",
+    "emcon_aggressiveness": 0.58,
+    "salvo_size_target": 12,
+    "use_shoot_shoot_look_below_s": 42,
+    "risk_tolerance": 0.74,
+    "swarm_priority": 0.45,
+    "asw_caution": 0.68,
+    "ammo_conservation_ratio": 0.16,
+    "sat_revisit_s": 300,
     "sat_mode": "sar_eo"
   }
 ]

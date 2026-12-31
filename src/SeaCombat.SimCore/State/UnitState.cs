@@ -88,6 +88,10 @@ public sealed class UnitState
     // Sensors, EMCON & EW
     public List<SensorSpec> Sensors { get; init; } = new();
     public bool RadarActive { get; set; }
+    public bool JammingActive { get; set; }
+    public double JammingOffUntilS { get; set; }
+    public double LastDrfmSpoofS { get; set; } = -1000.0;
+    public double MaxRadarLpiFactor { get; set; } = 1.0;
     public bool ActiveSonarOn { get; set; }
     public bool TowedSonarDeployed { get; set; }
     public int MaxFireControlChannels { get; set; }
@@ -122,11 +126,20 @@ public sealed class UnitState
     public int LastAttackerUnitId { get; set; } = -1;
     public string LastAttackerWeaponId { get; set; } = string.Empty;
     public string LastAttackerCallsign { get; set; } = string.Empty;
+    public double NeutralizedAtS { get; set; } = double.MaxValue;
     public double MissionKillConfirmedAtS { get; set; } = double.MaxValue;
+    public bool HasBdaPendingOrConfirmed => MissionKillConfirmedAtS < 1e9;
     public double NextSubMissileCycleS { get; set; }
     public int HomeShipUnitId { get; set; } = -1;
+    public int EscortCarrierUnitId { get; set; } = -1;
+    public bool IsLandBasedAir { get; set; }
+    public bool IsCoastalTel => Spec.RoleTags.Contains("coastal_tel", StringComparer.OrdinalIgnoreCase);
+    public Vec2 HomeAirbasePos { get; set; }
     public AirMissionState AirState { get; set; } = AirMissionState.Airborne;
     public double RearmReadyAtS { get; set; }
+    public double NextDeckLaunchAtS { get; set; }
+    public bool LaunchOnContact { get; set; }
+    public bool HasLaunchedBefore { get; set; } = true;
     public double NextSonobuoyDropS { get; set; }
     public double RadarToggleReadyAtS { get; set; }
     public double EvadeUntilS { get; set; }
@@ -142,6 +155,18 @@ public sealed class UnitState
     public int PatrolLegIndex { get; set; }
     public double EvadeSamUntilS { get; set; }
     public double EvadeSamHeadingRad { get; set; }
+
+    // Layer 1 & 2 bounded tactical randomization (seeded via world.Rng)
+    public int CrankPreferenceSign { get; set; } = 1;
+    public double CrankJitterRad { get; set; }
+    public double NextCrankFlipS { get; set; } = 90.0;
+    public int MultiAxisApproachSign { get; set; } = 1;
+    public double MultiAxisOffsetRad { get; set; } = 0.35;
+    public double RadarBlinkPhaseS { get; set; }
+    public double PatrolPhaseJitterM { get; set; }
+    public bool IsFeintElement { get; set; }
+    public double ShootScootUntilS { get; set; } = -1000.0;
+    public double ShootScootHeadingRad { get; set; }
 
     // Sequential launch queue & incident runtime timers
     public List<PendingLaunch> PendingLaunches { get; } = new();
@@ -168,7 +193,7 @@ public sealed class UnitState
     public string KilledByWeaponId { get; set; } = string.Empty;
     public string KilledByCallsign { get; set; } = string.Empty;
 
-    public bool HasActiveEmitter => IsAlive && RadarActive;
+    public bool HasActiveEmitter => IsAlive && (RadarActive || JammingActive);
 
     public int RemainingTotalAmmo() => Mounts.Sum(m => m.TotalRemaining());
 

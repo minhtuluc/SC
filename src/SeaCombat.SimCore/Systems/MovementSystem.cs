@@ -40,11 +40,39 @@ public static class MovementSystem
                 UpdateSubmarinePower(world, u, bat, dt);
             }
 
-            // Handle helicopter rearming/refueling on host ship deck
+            // Handle land-based airbase and carrier/ship deck rearming, alert standby, and launch queue
             if (u.Spec.Domain == Domain.Air && u.AirState == AirMissionState.Rearming)
             {
+                if (u.IsLandBasedAir)
+                {
+                    u.Pos = u.HomeAirbasePos;
+                    u.Z = 0.0;
+                    u.SpeedMps = 0.0;
+                    u.RadarActive = false;
+                    u.ActiveSonarOn = false;
+                    if (world.TimeS >= u.RearmReadyAtS && !world.TeamWithdrawing[(int)u.Team])
+                    {
+                        u.FuelRemainingS = u.Spec.EnduranceS;
+                        u.SonobuoysRemaining = u.Spec.SonobuoyCapacity > 0 ? u.Spec.SonobuoyCapacity : 16;
+                        foreach (var m in u.Mounts)
+                        {
+                            foreach (var (wid, initCnt) in m.InitialAmmo)
+                                m.Ammo[wid] = initCnt;
+                            m.CooldownS = 0.0;
+                        }
+                        u.AirState = AirMissionState.Airborne;
+                        u.Z = u.Spec.DefaultAltitudeM;
+                        u.SpeedMps = u.Spec.CruiseSpeedMps;
+                        u.HeadingRad = u.Team == TeamId.TeamA ? 0.0 : System.Math.PI;
+                        u.LaunchOnContact = false;
+                        u.HasLaunchedBefore = true;
+                        world.LogEvent("air_relaunch", u.Team, $"{u.Callsign} completed turnaround and relaunched from land airbase");
+                    }
+                    continue;
+                }
+
                 var home = world.GetUnit(u.HomeShipUnitId);
-                if (home is null || !home.IsOperational)
+                if (home is null || !home.IsAlive)
                 {
                     u.IsSunk = true;
                     u.KilledByWeaponId = "host_ship_lost";
@@ -56,9 +84,25 @@ public static class MovementSystem
                 u.SpeedMps = 0.0;
                 u.RadarActive = false;
                 u.ActiveSonarOn = false;
+
+                if (u.LaunchOnContact)
+                {
+                    var firstDet = u.Team == TeamId.TeamA ? world.FirstDetectionTeamAS : world.FirstDetectionTeamBS;
+                    if (firstDet >= 0.0 && u.RearmReadyAtS > firstDet + 30.0)
+                        u.RearmReadyAtS = firstDet + 30.0;
+                }
+
                 if (world.TimeS >= u.RearmReadyAtS)
                 {
-                    u.FuelRemainingS = u.Spec.EnduranceS;
+                    var deckType = home.Spec.HangarSpec?.DeckType ?? DeckType.Helipad;
+                    var isFixedWingAew = u.Spec.RoleTags.Contains("aew", StringComparer.OrdinalIgnoreCase) && u.Spec.MaxSpeedMps > 120.0;
+                    if (isFixedWingAew && deckType is not (DeckType.Catobar or DeckType.Emals))
+                        continue; // Fixed-wing AEW cannot launch from ski-jump/helipad decks
+
+                    var payloadFactor = deckType is DeckType.Stobar or DeckType.Stovl
+                        ? System.Math.Clamp(home.Spec.HangarSpec?.LaunchPayloadFactor ?? 0.90, 0.5, 1.0)
+                        : 1.0;
+                    u.FuelRemainingS = u.Spec.EnduranceS * payloadFactor;
                     u.SonobuoysRemaining = u.Spec.SonobuoyCapacity > 0 ? u.Spec.SonobuoyCapacity : 16;
                     foreach (var m in u.Mounts)
                     {
@@ -66,17 +110,48 @@ public static class MovementSystem
                             m.Ammo[wid] = initCnt;
                         m.CooldownS = 0.0;
                     }
-                    u.AirState = AirMissionState.Airborne;
-                    u.Z = 180.0;
-                    world.LogEvent("helo_relaunch", u.Team, $"{u.Callsign} completed rearm/refuel and relaunched from {home.Callsign}");
+                    if (!world.TeamWithdrawing[(int)u.Team] && home.IsOperational && home.FlightDeckHp > 0.0 && world.TimeS >= home.NextDeckLaunchAtS)
+                    {
+                        var baseInterval = home.Spec.HangarSpec?.LaunchIntervalS ?? 20.0;
+                        var seaMult = seaState >= 5
+                            ? (deckType is DeckType.Stobar or DeckType.Catobar ? 1.20 : 1.10)
+                            : 1.0;
+                        home.NextDeckLaunchAtS = world.TimeS + baseInterval * seaMult;
+                        var isHeli = u.Spec.RoleTags.Contains("heli", StringComparer.OrdinalIgnoreCase);
+                        u.AirState = AirMissionState.Airborne;
+                        u.Z = isHeli ? 180.0 : u.Spec.DefaultAltitudeM;
+                        u.SpeedMps = u.Spec.CruiseSpeedMps;
+                        u.HeadingRad = home.HeadingRad;
+                        u.LaunchOnContact = false;
+                        if (u.HasLaunchedBefore)
+                        {
+                            world.LogEvent(isHeli ? "helo_relaunch" : "air_relaunch", u.Team, $"{u.Callsign} completed rearm/refuel and relaunched from {home.Callsign} ({deckType})");
+                        }
+                        else
+                        {
+                            u.HasLaunchedBefore = true;
+                            var launchVerb = deckType switch
+                            {
+                                DeckType.Emals => $"launched via EMALS catapult from {home.Callsign}",
+                                DeckType.Catobar => $"catapulted from {home.Callsign} (CATOBAR)",
+                                DeckType.Stobar => $"launched via ski-jump (STOBAR) from {home.Callsign} (fuel={payloadFactor * 100:F0}%)",
+                                DeckType.Stovl => $"launched via ski-jump (STOVL) from {home.Callsign} (fuel={payloadFactor * 100:F0}%)",
+                                _ => $"lifted off from {home.Callsign}"
+                            };
+                            world.LogEvent("deck_launch", u.Team, $"{u.Callsign} {launchVerb}");
+                        }
+                    }
                 }
                 continue;
             }
 
-            // Fuel for aircraft
+            // Fuel for aircraft (realistic higher consumption during low-altitude dense-air penetration)
             if (u.Spec.Domain == Domain.Air && u.FuelRemainingS > 0)
             {
-                u.FuelRemainingS = System.Math.Max(0.0, u.FuelRemainingS - dt);
+                var lowAltFuelMult = (!u.Spec.IsHeli && u.Spec.DefaultAltitudeM >= 5000.0 && u.Z < 2000.0)
+                    ? 1.0 + 0.25 * System.Math.Clamp((2000.0 - u.Z) / 2000.0, 0.0, 1.0)
+                    : 1.0;
+                u.FuelRemainingS = System.Math.Max(0.0, u.FuelRemainingS - dt * lowAltFuelMult);
                 if (u.FuelRemainingS <= 0.0)
                 {
                     u.IsSunk = true;
@@ -86,6 +161,14 @@ public static class MovementSystem
                 }
             }
 
+            // Stationary coastal TEL batteries stay pinned and proceed directly to draining PendingLaunches
+            if (u.IsCoastalTel)
+            {
+                u.SpeedMps = 0.0;
+                u.TargetSpeedMps = 0.0;
+            }
+            else
+            {
             // Smooth turning and speed clamping (with realistic turning speed bleed)
             var effMax = u.EffectiveMaxSpeedMps(seaState, world.TimeS);
             var headingErr = System.Math.Abs(Kinematics.NormalizeAngle(u.TargetHeadingRad - u.HeadingRad));
@@ -104,6 +187,19 @@ public static class MovementSystem
                 u.SpeedMps += System.Math.Sign(speedDelta) * maxAccel * dt;
 
             u.HeadingRad = Kinematics.TurnToward(u.HeadingRad, u.TargetHeadingRad, u.Spec.TurnRateRadS * dt);
+
+            if (u.Spec.Domain is Domain.Surface or Domain.Subsurface && world.Scenario.Islands.Count > 0)
+            {
+                var safeHeading = TerrainMath.ComputeIslandAvoidanceHeading(
+                    world.Scenario.Islands, u.Pos, u.TargetHeadingRad,
+                    u.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase) ? 14000.0 : 22000.0,
+                    u.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase) ? 1800.0 : 3500.0);
+                if (System.Math.Abs(Kinematics.NormalizeAngle(safeHeading - u.TargetHeadingRad)) > 0.01)
+                {
+                    u.TargetHeadingRad = safeHeading;
+                    u.HeadingRad = Kinematics.TurnToward(u.HeadingRad, safeHeading, u.Spec.TurnRateRadS * dt);
+                }
+            }
 
             // Track undetected SSK high-speed AI sanity KPI
             if (u.Spec.Domain == Domain.Subsurface
@@ -136,6 +232,9 @@ public static class MovementSystem
             u.Pos = new Vec2(
                 System.Math.Clamp(u.Pos.X, 1000.0, world.Scenario.WidthM - 1000.0),
                 System.Math.Clamp(u.Pos.Y, 1000.0, world.Scenario.HeightM - 1000.0));
+            if (u.Spec.Domain is Domain.Surface or Domain.Subsurface && world.Scenario.Islands.Count > 0)
+                u.Pos = TerrainMath.PushOutOfIslands(world.Scenario.Islands, u.Pos, 450.0);
+            }
 
             // Drain sequential launch queue (respects launch_cadence_s and VLS jams!)
             if (u.PendingLaunches.Count > 0 && u.IsOperational)
@@ -160,10 +259,10 @@ public static class MovementSystem
                     }
                     else
                     {
-                        // Abort & refund queued offensive launch if target is already confirmed MissionKilled/Sunk!
+                        // Abort & refund queued offensive launch ONLY if friendly BDA has confirmed target neutralized!
                         var realTgt = world.GetUnit(pl.TargetUnitId);
                         var observedDead = world.Tracks[(int)u.Team].UnitTracks.TryGetValue(pl.TargetUnitId, out var tr) && tr.IsMissionKilledObserved;
-                        var bdaDead = realTgt is not null && ((realTgt.IsSunk || realTgt.IsMissionKilled) && world.TimeS >= realTgt.MissionKillConfirmedAtS);
+                        var bdaDead = realTgt is not null && world.TimeS >= realTgt.MissionKillConfirmedAtS;
                         if (observedDead || bdaDead)
                         {
                             var mt = u.Mounts.FirstOrDefault(m => string.Equals(m.MountId, pl.MountId, StringComparison.OrdinalIgnoreCase));

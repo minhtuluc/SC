@@ -22,6 +22,7 @@ public sealed class MunitionState
     public bool IsAntiAirUnitSam { get; init; }
     public bool IsActive { get; set; } = true;
     public bool UsesFireControlChannel { get; init; }
+    public bool ChannelReleased { get; set; }
 
     // Kinematics
     public Vec2 LaunchPos { get; init; }
@@ -34,20 +35,28 @@ public sealed class MunitionState
     public double SpeedMps { get; set; }
     public double PeakBoostSpeedMps { get; init; }
     public bool SeekerLocked { get; set; }
+    public bool HasRetargeted { get; set; }
     public int PhaseIndex { get; set; }
     public double FlightTimeS { get; set; }
     public double TraveledM { get; set; }
     public double WeavePhaseRad { get; init; }
     public double TrackAgeAtLaunchS { get; init; }
+    public double LaunchedAtS { get; init; }
     public bool IsDud { get; set; }
     public bool LaunchFailed { get; set; }
 
     // Defense tracking
     public bool DetectedByEnemy { get; set; }
     public bool DetectedBySurfaceRadar { get; set; }
+    public bool DetectedBySbirs { get; set; }
+    public double LastSurfaceRadarSeenS { get; set; } = -1.0;
     public double FirstDetectedTimeS { get; set; } = -1.0;
     public bool SoftKillAttempted { get; set; }
     public bool JammedInsFallback { get; set; }
+    public bool DatalinkJammed { get; set; }
+    public bool HomeOnJamLocked { get; set; }
+    public double IlluminationLostS { get; set; }
+    public double NextDatalinkJamCheckS { get; set; }
     public double SoftKillPkMult { get; set; } = 1.0;
     public double LaserDwellAccumS { get; set; }
     public double LastPointDefenseCheckS { get; set; }
@@ -61,6 +70,18 @@ public sealed class FalseSonarContact
     public int SyntheticId { get; init; }
     public TeamId Team { get; init; }
     public Vec2 Pos { get; init; }
+    public double ExpiresAtS { get; init; }
+}
+
+public sealed class FalseRadarContact
+{
+    public int SyntheticId { get; init; }
+    public TeamId Team { get; init; }
+    public int SourceUnitId { get; init; }
+    public Vec2 Pos { get; set; }
+    public Vec2 Vel { get; init; }
+    public Domain Domain { get; init; }
+    public double CreatedAtS { get; init; }
     public double ExpiresAtS { get; init; }
 }
 
@@ -83,6 +104,21 @@ public sealed class TrackEntry
     public double SharedAvailableAtS { get; set; }
     public bool IsSubLaunchDatum { get; set; }
     public bool IsDeadReckoned { get; set; }
+    public bool IsClassified { get; set; }
+    public bool IsFalseGhost { get; set; }
+
+    // FOW-safe observed classification populated only by SensorSystem
+    public string ObservedRoleClass { get; set; } = string.Empty;
+    public double ObservedDisplacementTons { get; set; } = 4000.0;
+    public bool ObservedIsStealth { get; set; }
+    public bool ObservedIsDdgOrIamd => ObservedRoleClass is "ddg" or "cruiser" or "iamd";
+    public bool ObservedIsCapitalOrDdg =>
+        ObservedRoleClass is "carrier" or "cruiser" or "ddg" or "iamd"
+        || (ObservedRoleClass is not ("frigate" or "corvette" or "convoy" or "usv") && ObservedDisplacementTons >= 8500.0);
+    public bool ObservedIsUsv => ObservedRoleClass == "usv";
+    public bool ObservedIsIsrOrUav => ObservedRoleClass is "isr" or "uav";
+    public bool ObservedIsAewOrIsr => ObservedRoleClass is "aew" or "isr" or "uav";
+    public bool ObservedIsSlowHvt => ObservedRoleClass is "aew" or "bomber" or "ew" or "mpa";
 }
 
 public sealed class SonobuoyState
@@ -110,6 +146,7 @@ public sealed class SalvoOrder
     public string MountId { get; init; } = string.Empty;
     public string WeaponId { get; init; } = string.Empty;
     public int Count { get; init; }
+    public int TargetUnitId { get; set; } = -1;
     public double LaunchAtS { get; set; }
     public bool Dispatched { get; set; }
 }
@@ -133,12 +170,15 @@ public sealed class FactionTrackTable
     public TeamId Team { get; init; }
     public Dictionary<int, TrackEntry> UnitTracks { get; } = new();
     public Dictionary<int, (double BearingRad, Vec2 ObserverPos, double TimeS)> EsmBearings { get; } = new();
+    public Dictionary<int, List<(double BearingRad, Vec2 ObserverPos, double TimeS, int ObserverId)>> EsmBearingHistory { get; } = new();
+    public Dictionary<int, double> LastEsmTriangulateLogS { get; } = new();
     public HashSet<int> DetectedMunitionIds { get; } = new();
     public Dictionary<int, double> MunitionFirstSeenS { get; } = new();
     public List<SubLaunchDatum> FlamingDatums { get; } = new();
     public Dictionary<int, List<int>> PendingAntiAirUnitSams { get; } = new();
     public Dictionary<int, double> CounterAirCooldownByTarget { get; } = new();
     public double LastSurfaceEnemySeenS { get; set; } = -1000.0;
+    public bool HasObservedHypersonicThreat { get; set; }
     public FleetSalvoPlan? ActiveSalvoPlan { get; set; }
 }
 
