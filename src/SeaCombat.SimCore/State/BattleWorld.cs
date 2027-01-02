@@ -1,5 +1,6 @@
 using SeaCombat.SimCore.Data;
 using SeaCombat.SimCore.MathUtils;
+using SeaCombat.SimCore.Output;
 
 namespace SeaCombat.SimCore.State;
 
@@ -9,9 +10,12 @@ public sealed class BattleWorld
     public ScenarioSpec Scenario { get; }
     public SeededRng Rng { get; }
     public int Seed { get; }
-    public double Dt { get; }
+    public double BaseDt { get; }
+    public double Dt { get; set; }
     public double TimeS { get; set; }
     public int TickCount { get; set; }
+    public int TacticalTicks { get; set; }
+    public int OperationalTicks { get; set; }
     public bool RecordReplay { get; }
 
     public List<UnitState> Units { get; } = new();
@@ -29,6 +33,9 @@ public sealed class BattleWorld
     public double ObjectiveScoreB { get; set; }
     public double NextSatSweepA { get; set; }
     public double NextSatSweepB { get; set; }
+    public double NextFullAiUpdateS { get; set; }
+    public double NextUnitSensorScanS { get; set; }
+    public double LastUnitSensorScanS { get; set; }
 
     // Fleet tactical withdrawal & combat loss tracking
     public bool[] TeamWithdrawing { get; } = new bool[2];
@@ -52,11 +59,16 @@ public sealed class BattleWorld
     public double NextSquallTriggerS { get; set; } = -1;
     public double NextBiologicsTriggerS { get; set; } = -1;
     public double NextCecBlackoutTriggerS { get; set; } = -1;
+    public HashSet<string> ActiveWeatherFrontIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public string LastDiurnalPhase { get; set; } = "day";
+    public string LastSatIsrTier { get; set; } = string.Empty;
+    public CampaignScoreBreakdown? CampaignScore { get; set; }
     public List<FalseSonarContact> FalseContacts { get; } = new();
     public List<FalseRadarContact> FalseRadarContacts { get; } = new();
     public int NextFalseRadarId { get; set; } = 8000;
     public Dictionary<string, double> BattleWeaponPkShift { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> IncidentCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _eventCountsByType = new(StringComparer.Ordinal);
 
     // AI Sanity KPI counters
     public int TotalSalvoShotsVsValidTarget { get; set; }
@@ -74,6 +86,11 @@ public sealed class BattleWorld
 
     private readonly Dictionary<int, UnitState> _unitById = new();
     private readonly Dictionary<int, MunitionState> _munitionById = new();
+    private readonly Dictionary<string, TaskGroupSpec>[] _taskGroupsByTeam =
+    {
+        new(StringComparer.OrdinalIgnoreCase),
+        new(StringComparer.OrdinalIgnoreCase)
+    };
     private int _indexedMunCount;
     private int _indexedLastMunId = -1;
 
@@ -90,7 +107,10 @@ public sealed class BattleWorld
         Scenario = scenario;
         Seed = seed;
         Rng = new SeededRng(seed);
-        Dt = db.Constants.TickDtS;
+        BaseDt = scenario.TacticalDtS.HasValue
+            ? System.Math.Clamp(scenario.TacticalDtS.Value, 0.25, 1.0)
+            : db.Constants.TickDtS;
+        Dt = BaseDt;
         RecordReplay = recordReplay;
         Tracks = new[]
         {
@@ -98,9 +118,14 @@ public sealed class BattleWorld
             new FactionTrackTable { Team = TeamId.TeamB }
         };
 
+        foreach (var tg in scenario.TeamA.TaskGroups)
+            _taskGroupsByTeam[0][tg.Id] = tg;
+        foreach (var tg in scenario.TeamB.TaskGroups)
+            _taskGroupsByTeam[1][tg.Id] = tg;
+
         var satDelay = scenario.FirstSatSweepDelayS ?? 0.0;
-        NextSatSweepA = satDelay + GetDoctrine(TeamId.TeamA).SatRevisitS * 0.45;
-        NextSatSweepB = satDelay + GetDoctrine(TeamId.TeamB).SatRevisitS * 0.45;
+        NextSatSweepA = satDelay + GetEffectiveSatRevisitS(TeamId.TeamA) * 0.45;
+        NextSatSweepB = satDelay + GetEffectiveSatRevisitS(TeamId.TeamB) * 0.45;
 
         // Pre-sample per-battle epistemic Pk uncertainty per weapon (shared reality bias per weapon family)
         if (db.Incidents.Enabled && db.Incidents.EnablePkUncertainty)
@@ -133,51 +158,108 @@ public sealed class BattleWorld
         SpawnTeam(TeamId.TeamA, scenario.TeamA);
         SpawnTeam(TeamId.TeamB, scenario.TeamB);
 
-        if (Scenario.WidthM >= 1200000.0)
+        foreach (var team in new[] { TeamId.TeamA, TeamId.TeamB })
         {
-            foreach (var team in new[] { TeamId.TeamA, TeamId.TeamB })
+            var carriers = Units.Where(u => u.Team == team && u.Spec.IsCarrier).ToList();
+            if (carriers.Count == 0) continue;
+            foreach (var u in Units)
             {
-                var carriers = Units.Where(u => u.Team == team && u.Spec.IsCarrier).ToList();
-                if (carriers.Count == 0) continue;
-                foreach (var u in Units)
+                if (u.Team != team || u.Spec.Domain != Domain.Surface || u.Spec.IsCarrier || u.Spec.IsConvoy || u.Spec.IsUsv || u.IsStationarySite)
+                    continue;
+                if (!string.IsNullOrEmpty(u.TaskGroupId))
                 {
-                    if (u.Team != team || u.Spec.Domain != Domain.Surface || u.Spec.IsCarrier || u.Spec.IsConvoy || u.Spec.IsUsv || u.IsCoastalTel)
-                        continue;
-                    UnitState? nearestCv = null;
-                    var bestD = 130000.0;
-                    foreach (var cv in carriers)
+                    var tgCarrier = carriers.FirstOrDefault(cv => string.Equals(cv.TaskGroupId, u.TaskGroupId, StringComparison.OrdinalIgnoreCase));
+                    if (tgCarrier is not null)
                     {
-                        var d = Vec2.Distance(u.Pos, cv.Pos);
-                        if (d <= bestD)
-                        {
-                            bestD = d;
-                            nearestCv = cv;
-                        }
+                        u.EscortCarrierUnitId = tgCarrier.Id;
+                        continue;
                     }
-                    if (nearestCv is not null)
-                        u.EscortCarrierUnitId = nearestCv.Id;
+                    continue;
                 }
+                if (Scenario.WidthM < 1200000.0) continue;
+                UnitState? nearestCv = null;
+                var bestD = 130000.0;
+                foreach (var cv in carriers)
+                {
+                    var d = Vec2.Distance(u.Pos, cv.Pos);
+                    if (d <= bestD)
+                    {
+                        bestD = d;
+                        nearestCv = cv;
+                    }
+                }
+                if (nearestCv is not null)
+                    u.EscortCarrierUnitId = nearestCv.Id;
             }
         }
 
         InitialCombatTonnage[0] = Units
-            .Where(u => u.Team == TeamId.TeamA && !u.IsCoastalTel && u.Spec.Domain is Domain.Surface or Domain.Subsurface)
+            .Where(u => u.Team == TeamId.TeamA && CountsTowardCombatLoss(u))
             .Sum(u => u.Spec.DisplacementTons);
         InitialCombatTonnage[1] = Units
-            .Where(u => u.Team == TeamId.TeamB && !u.IsCoastalTel && u.Spec.Domain is Domain.Surface or Domain.Subsurface)
+            .Where(u => u.Team == TeamId.TeamB && CountsTowardCombatLoss(u))
             .Sum(u => u.Spec.DisplacementTons);
 
         TacticalStates[0] = InitializeTacticalState(TeamId.TeamA);
         TacticalStates[1] = InitializeTacticalState(TeamId.TeamB);
+        LastDiurnalPhase = DiurnalPhase();
+        LastSatIsrTier = GetSatIsrStatus();
     }
 
     public TeamTacticalState GetTacticalState(TeamId team) => TacticalStates[(int)team];
+
+    public TaskGroupSpec? GetTaskGroup(TeamId team, string? id) =>
+        !string.IsNullOrEmpty(id) && _taskGroupsByTeam[(int)team].TryGetValue(id, out var tg) ? tg : null;
+
+    public double GetSatIsrHealthFraction()
+    {
+        if (!Scenario.EnableSatIsr) return 0.0;
+        var sd = Scenario.SatIsrDegradation;
+        if (sd is not { Enabled: true }) return 1.0;
+        if (TimeS < sd.DegradeStartS) return 1.0;
+        if (TimeS >= sd.FullDenialAtS) return 0.0;
+        return 1.0 - (TimeS - sd.DegradeStartS) / (sd.FullDenialAtS - sd.DegradeStartS);
+    }
+
+    public string GetSatIsrStatus()
+    {
+        if (!Scenario.EnableSatIsr) return "off";
+        var h = GetSatIsrHealthFraction();
+        if (h <= 0.0) return "denied";
+        if (h > 0.95) return "limited";
+        return h >= 0.45 ? "degraded" : "severely_degraded";
+    }
+
+    public double GetEffectiveSatRevisitS(TeamId team)
+    {
+        var baseRevisit = Scenario.SatRevisitOverrideS ?? GetDoctrine(team).SatRevisitS;
+        if (Scenario.SatIsrDegradation is not { Enabled: true } sd) return baseRevisit;
+        var h = GetSatIsrHealthFraction();
+        return baseRevisit * (1.0 + (1.0 - h) * (sd.MaxRevisitMult - 1.0));
+    }
+
+    public double? GetEffectiveSatSwathWidthM()
+    {
+        if (!Scenario.SatSwathWidthM.HasValue) return null;
+        var baseSwath = Scenario.SatSwathWidthM.Value;
+        if (Scenario.SatIsrDegradation is not { Enabled: true } sd) return baseSwath;
+        var h = GetSatIsrHealthFraction();
+        return baseSwath * (1.0 - (1.0 - h) * (1.0 - sd.MinSwathFraction));
+    }
+
+    public double GetEffectiveSatPassProb()
+    {
+        var h = GetSatIsrHealthFraction();
+        if (h <= 0.0) return 0.0;
+        if (Scenario.SatIsrDegradation is not { Enabled: true } sd) return 1.0;
+        return sd.MinPassProb + h * (1.0 - sd.MinPassProb);
+    }
 
     private TeamTacticalState InitializeTacticalState(TeamId team)
     {
         var doc = GetDoctrine(team);
         var myUnits = Units.Where(u => u.Team == team).ToList();
-        var mySurface = myUnits.Where(u => u.Spec.Domain == Domain.Surface && !u.IsCoastalTel && !u.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase)).ToList();
+        var mySurface = myUnits.Where(u => u.Spec.Domain == Domain.Surface && !u.IsStationarySite && !u.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase)).ToList();
         var mySubs = myUnits.Where(u => u.Spec.Domain == Domain.Subsurface).ToList();
         var aewCount = myUnits.Count(u => u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("aew", StringComparer.OrdinalIgnoreCase));
         var fighterCount = myUnits.Count(u => u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("fighter", StringComparer.OrdinalIgnoreCase));
@@ -470,12 +552,17 @@ public sealed class BattleWorld
         return state;
     }
 
+    private bool CountsTowardCombatLoss(UnitState u) =>
+        !u.IsStationarySite
+        && u.Spec.Domain is Domain.Surface or Domain.Subsurface
+        && (!u.Spec.IsConvoy || string.Equals(Scenario.MissionGoal?.Profile, "convoy_escort", StringComparison.OrdinalIgnoreCase));
+
     public double ComputeCombatLossRatio(TeamId team, bool requireBdaConfirmed = false)
     {
         var lostTonnage = 0.0;
         foreach (var u in Units)
         {
-            if (u.Team != team || u.IsCoastalTel || u.Spec.Domain is not (Domain.Surface or Domain.Subsurface)) continue;
+            if (u.Team != team || !CountsTowardCombatLoss(u)) continue;
             if (requireBdaConfirmed && Scenario.StrictFogOfWar && !u.EverDetected) continue;
             var hullRatio = u.HullHp / System.Math.Max(u.Spec.HullHp, 1.0);
             if (u.IsSunk && (!requireBdaConfirmed || TimeS >= u.MissionKillConfirmedAtS))
@@ -483,7 +570,11 @@ public sealed class BattleWorld
             else if (u.IsMissionKilled && (!requireBdaConfirmed || TimeS >= u.MissionKillConfirmedAtS))
                 lostTonnage += 0.75 * u.Spec.DisplacementTons;
             else if (!requireBdaConfirmed && hullRatio < 0.50)
-                lostTonnage += 0.40 * (1.0 - hullRatio) * u.Spec.DisplacementTons;
+            {
+                var startRatio = u.InitialHullHp > 0.0 ? System.Math.Clamp(u.InitialHullHp / System.Math.Max(u.Spec.HullHp, 1.0), 0.0, 1.0) : 1.0;
+                var deltaLost = System.Math.Max(0.0, startRatio - hullRatio);
+                lostTonnage += 0.40 * deltaLost * u.Spec.DisplacementTons;
+            }
         }
         return lostTonnage / System.Math.Max(InitialCombatTonnage[(int)team], 1.0);
     }
@@ -509,6 +600,192 @@ public sealed class BattleWorld
         var baseW = GetWeather();
         if (TimeS >= ActiveSquallUntilS) return baseW;
         return baseW == WeatherType.Clear ? WeatherType.Overcast : WeatherType.Storm;
+    }
+
+    public static bool TryGetWeatherFrontPos(WeatherFrontSpec f, double timeS, out Vec2 pos)
+    {
+        if (timeS < f.StartTimeS || timeS > f.EndTimeS)
+        {
+            pos = Vec2.Zero;
+            return false;
+        }
+        var span = f.EndTimeS - f.StartTimeS;
+        var frac = span > 1e-6 ? System.Math.Clamp((timeS - f.StartTimeS) / span, 0.0, 1.0) : 0.0;
+        pos = new Vec2(
+            f.StartX + (f.EndX - f.StartX) * frac,
+            f.StartY + (f.EndY - f.StartY) * frac);
+        return true;
+    }
+
+    private static WeatherType ParseWeatherType(string? s) => (s ?? string.Empty).ToLowerInvariant() switch
+    {
+        "overcast" => WeatherType.Overcast,
+        "storm" => WeatherType.Storm,
+        _ => WeatherType.Clear
+    };
+
+    public WeatherType EffectiveWeatherAt(Vec2 pos)
+    {
+        var w = EffectiveWeather();
+        var fronts = Scenario.WeatherFronts;
+        if (fronts.Count == 0) return w;
+        for (var i = 0; i < fronts.Count; i++)
+        {
+            var f = fronts[i];
+            if (!TryGetWeatherFrontPos(f, TimeS, out var fPos)) continue;
+            if (Vec2.DistanceSquared(pos, fPos) <= f.RadiusM * f.RadiusM)
+            {
+                var fw = ParseWeatherType(f.Weather);
+                if (fw > w) w = fw;
+            }
+        }
+        return w;
+    }
+
+    public int EffectiveSeaStateAt(Vec2 pos)
+    {
+        var baseSs = EffectiveSeaState();
+        var fronts = Scenario.WeatherFronts;
+        if (fronts.Count == 0) return baseSs;
+        var addMax = 0;
+        for (var i = 0; i < fronts.Count; i++)
+        {
+            var f = fronts[i];
+            if (!TryGetWeatherFrontPos(f, TimeS, out var fPos)) continue;
+            if (Vec2.DistanceSquared(pos, fPos) <= f.RadiusM * f.RadiusM && f.SeaStateAdd > addMax)
+                addMax = f.SeaStateAdd;
+        }
+        return System.Math.Clamp(baseSs + addMax, 0, 6);
+    }
+
+    public double EffectiveWaterDepthAt(Vec2 pos)
+    {
+        var depth = Scenario.WaterDepthM;
+        var zones = Scenario.BathymetryZones;
+        if (zones.Count == 0) return depth;
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            var dx = pos.X - z.X;
+            var dy = pos.Y - z.Y;
+            if (dx * dx + dy * dy <= z.RadiusM * z.RadiusM && z.WaterDepthM < depth)
+                depth = z.WaterDepthM;
+        }
+        return depth;
+    }
+
+    public double EffectiveThermoclineAt(Vec2 pos)
+    {
+        var zones = Scenario.BathymetryZones;
+        if (zones.Count == 0) return Scenario.ThermoclineDepthM;
+        var found = false;
+        var shallowest = double.NegativeInfinity;
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            var dx = pos.X - z.X;
+            var dy = pos.Y - z.Y;
+            if (dx * dx + dy * dy <= z.RadiusM * z.RadiusM)
+            {
+                if (!found || z.ThermoclineDepthM > shallowest)
+                {
+                    shallowest = z.ThermoclineDepthM;
+                    found = true;
+                }
+            }
+        }
+        return found ? shallowest : Scenario.ThermoclineDepthM;
+    }
+
+    public double EffectiveAmbientNoiseDbAt(Vec2 pos)
+    {
+        var nl = Scenario.AmbientNoiseDb;
+        var zones = Scenario.BathymetryZones;
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            var dx = pos.X - z.X;
+            var dy = pos.Y - z.Y;
+            if (dx * dx + dy * dy <= z.RadiusM * z.RadiusM && z.AmbientNoiseDb > nl)
+                nl = z.AmbientNoiseDb;
+        }
+        var fronts = Scenario.WeatherFronts;
+        if (fronts.Count > 0)
+        {
+            var addMax = 0.0;
+            for (var i = 0; i < fronts.Count; i++)
+            {
+                var f = fronts[i];
+                if (!TryGetWeatherFrontPos(f, TimeS, out var fPos)) continue;
+                if (Vec2.DistanceSquared(pos, fPos) <= f.RadiusM * f.RadiusM && f.AmbientNoiseAddDb > addMax)
+                    addMax = f.AmbientNoiseAddDb;
+            }
+            nl += addMax;
+        }
+        return nl;
+    }
+
+    public double EffectiveActiveSonarReverbMultAt(Vec2 pos)
+    {
+        var zones = Scenario.BathymetryZones;
+        if (zones.Count == 0) return 1.0;
+        var mult = 1.0;
+        for (var i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            var dx = pos.X - z.X;
+            var dy = pos.Y - z.Y;
+            if (dx * dx + dy * dy <= z.RadiusM * z.RadiusM && z.ActiveSonarReverbMult < mult)
+                mult = z.ActiveSonarReverbMult;
+        }
+        return mult;
+    }
+
+    public double LocalHourOfDay()
+    {
+        var raw = (Scenario.DiurnalCycle?.StartLocalHour ?? 12.0) + TimeS / 3600.0;
+        var mod = raw % 24.0;
+        return mod < 0.0 ? mod + 24.0 : mod;
+    }
+
+    public double EffectiveNightFactor()
+    {
+        if (Scenario.DiurnalCycle is not { Enabled: true }) return 0.0;
+        var h = LocalHourOfDay();
+        if (h >= 6.0 && h < 18.0) return 0.0;
+        if ((h >= 5.0 && h < 6.0) || (h >= 18.0 && h < 19.0)) return 0.5;
+        return 1.0;
+    }
+
+    public string DiurnalPhase()
+    {
+        var nf = EffectiveNightFactor();
+        return nf <= 0.0 ? "day" : (nf < 1.0 ? "twilight" : "night");
+    }
+
+    public double EffectiveNightIrContrastMult() =>
+        Scenario.DiurnalCycle is { Enabled: true } dc
+            ? 1.0 + EffectiveNightFactor() * (dc.NightIrContrastMult - 1.0)
+            : 1.0;
+
+    public double EffectiveDiurnalEoMult() =>
+        Scenario.DiurnalCycle is { Enabled: true } dc
+            ? 1.0 - EffectiveNightFactor() * (1.0 - dc.NightEoMult)
+            : 1.0;
+
+    public double EffectiveIrWeatherMultAt(Vec2 posA, Vec2 posB)
+    {
+        var c = Db.Constants;
+        var wA = EffectiveWeatherAt(posA);
+        var wB = EffectiveWeatherAt(posB);
+        var worst = wA > wB ? wA : wB;
+        var baseMult = worst switch
+        {
+            WeatherType.Overcast => c.IrWeatherOvercast,
+            WeatherType.Storm => c.IrWeatherStorm,
+            _ => c.IrWeatherClear
+        };
+        return baseMult * EffectiveNightIrContrastMult();
     }
 
     public bool IsCecBlackout(TeamId team) =>
@@ -675,6 +952,24 @@ public sealed class BattleWorld
     {
         if (!RecordReplay && type is "detect" or "soft_kill")
             return;
+        if (RecordReplay)
+        {
+            var count = _eventCountsByType.GetValueOrDefault(type);
+            var typeCap = type switch
+            {
+                "esm_triangulate" => 2500,
+                "detect_munition" => 2500,
+                "sam_launch" => 5000,
+                "sonobuoy_drop" => 1500,
+                "detect" or "soft_kill" or "air_rtb" or "air_relaunch" or "air_rtb_complete" or "helo_rtb" or "helo_relaunch" or "deck_launch" => 3000,
+                _ => int.MaxValue
+            };
+            if (count >= typeCap)
+                return;
+            if (typeCap != int.MaxValue && Events.Count >= 45000)
+                return;
+        }
+        _eventCountsByType[type] = _eventCountsByType.GetValueOrDefault(type) + 1;
         Events.Add(new SimEvent
         {
             TimeS = System.Math.Round(TimeS, 1),
@@ -708,6 +1003,69 @@ public sealed class BattleWorld
     private void SpawnTeam(TeamId team, TeamSpawnSpec spawn)
     {
         var headingRad = spawn.HeadingDeg * System.Math.PI / 180.0;
+        var airbaseUnitById = new Dictionary<string, UnitState>(StringComparer.OrdinalIgnoreCase);
+        var hostAviationOverridesById = new Dictionary<int, Dictionary<string, int>>();
+
+        // Spawn destructible AirbaseSite infrastructure units (no changes required to platforms.json)
+        foreach (var site in spawn.Airbases)
+        {
+            var abSpec = new PlatformSpec
+            {
+                Id = "Airbase-Site",
+                Factions = new List<string> { spawn.Faction },
+                Domain = Domain.Surface,
+                RoleTags = new List<string> { "airbase", "infrastructure", "hvu" },
+                DisplacementTons = 12000.0,
+                DefaultAltitudeM = 35.0,
+                MaxSpeedMps = 0.0,
+                CruiseSpeedMps = 0.0,
+                TurnRateRadS = 0.0,
+                RcsM2 = 400.0,
+                IrSignature = 2.0,
+                HullHp = site.RunwayHp * 2.5,
+                Subsystems = new SubsystemsHpSpec
+                {
+                    Sensors = 100.0,
+                    Weapons = 100.0,
+                    Propulsion = 100.0,
+                    FlightDeck = site.RunwayHp
+                },
+                DamageControlRate = 4.0,
+                CecTier = 1
+            };
+            var initRunwayPct = site.InitialRunwayHpPct.HasValue ? System.Math.Clamp(site.InitialRunwayHpPct.Value, 0.0, 100.0) : 100.0;
+            var initAbHull = site.InitialRunwayHpPct.HasValue ? abSpec.HullHp * (0.4 + 0.6 * initRunwayPct / 100.0) : abSpec.HullHp;
+            var abUnit = new UnitState
+            {
+                Id = _nextUnitId++,
+                Callsign = string.IsNullOrWhiteSpace(site.Name) ? site.Id : site.Name,
+                Team = team,
+                Faction = spawn.Faction,
+                Spec = abSpec,
+                Pos = new Vec2(site.X, site.Y),
+                Z = 0.0,
+                TargetZ = 0.0,
+                HeadingRad = headingRad,
+                TargetHeadingRad = headingRad,
+                InitialHullHp = initAbHull,
+                HullHp = initAbHull,
+                SensorsHp = abSpec.Subsystems.Sensors,
+                WeaponsHp = abSpec.Subsystems.Weapons,
+                PropulsionHp = abSpec.Subsystems.Propulsion,
+                FlightDeckHp = site.RunwayHp * (initRunwayPct / 100.0),
+                HomeAirbaseId = site.Id,
+                AirbaseRepairTimeS = site.RepairTimeS,
+                AirbaseLaunchIntervalS = site.LaunchIntervalS
+            };
+            Units.Add(abUnit);
+            airbaseUnitById[site.Id] = abUnit;
+            if (site.AviationOrdnanceOverrides is not null)
+                hostAviationOverridesById[abUnit.Id] = site.AviationOrdnanceOverrides;
+        }
+
+        var unrepEnabled = Scenario.CampaignLogistics is { Enabled: true, EnableUnrep: true };
+        var unrepPerHvu = Scenario.CampaignLogistics?.UnrepSupplyPointsPerHvu ?? 0;
+
         foreach (var us in spawn.Units)
         {
             var spec = Db.Platforms[us.PlatformId];
@@ -719,10 +1077,28 @@ public sealed class BattleWorld
             var hasTowed = sensors.Any(s => s.Type == SensorType.TowedSonar);
             var isStealthAir = spec.Domain == Domain.Air && spec.RoleTags.Contains("stealth", StringComparer.OrdinalIgnoreCase);
 
+            var spawnPos = new Vec2(spawn.AnchorXM + us.OffsetXM, spawn.AnchorYM + us.OffsetYM);
             var initZ = us.InitialZM ?? spec.DefaultAltitudeM;
             if (spec.Domain == Domain.Subsurface)
-                initZ = System.Math.Max(initZ, -(Scenario.WaterDepthM - 20.0));
+                initZ = System.Math.Max(initZ, -(EffectiveWaterDepthAt(spawnPos) - 20.0));
 
+            var initHullHp = us.InitialHullPct.HasValue
+                ? spec.HullHp * (System.Math.Clamp(us.InitialHullPct.Value, 5.0, 100.0) / 100.0)
+                : spec.HullHp;
+            var initSensorsHp = us.InitialSensorsPct.HasValue
+                ? spec.Subsystems.Sensors * (System.Math.Clamp(us.InitialSensorsPct.Value, 0.0, 100.0) / 100.0)
+                : spec.Subsystems.Sensors;
+            var initWeaponsHp = us.InitialWeaponsPct.HasValue
+                ? spec.Subsystems.Weapons * (System.Math.Clamp(us.InitialWeaponsPct.Value, 0.0, 100.0) / 100.0)
+                : spec.Subsystems.Weapons;
+            var initPropHp = us.InitialPropulsionPct.HasValue
+                ? spec.Subsystems.Propulsion * (System.Math.Clamp(us.InitialPropulsionPct.Value, 0.0, 100.0) / 100.0)
+                : spec.Subsystems.Propulsion;
+            var initDeckHp = us.InitialFlightDeckPct.HasValue
+                ? spec.Subsystems.FlightDeck * (System.Math.Clamp(us.InitialFlightDeckPct.Value, 0.0, 100.0) / 100.0)
+                : spec.Subsystems.FlightDeck;
+
+            var arrivalS = us.ArrivalTimeS ?? 0.0;
             var unit = new UnitState
             {
                 Id = _nextUnitId++,
@@ -730,18 +1106,22 @@ public sealed class BattleWorld
                 Team = team,
                 Faction = spawn.Faction,
                 Spec = spec,
-                Pos = new Vec2(spawn.AnchorXM + us.OffsetXM, spawn.AnchorYM + us.OffsetYM),
+                TaskGroupId = us.TaskGroupId,
+                ArrivalTimeS = arrivalS,
+                HasArrived = arrivalS <= 0.0,
+                Pos = spawnPos,
                 Z = initZ,
                 TargetZ = initZ,
                 HeadingRad = headingRad,
                 TargetHeadingRad = headingRad,
                 SpeedMps = spec.Domain == Domain.Subsurface ? System.Math.Min(spec.CruiseSpeedMps, 3.0) : spec.CruiseSpeedMps,
                 TargetSpeedMps = spec.Domain == Domain.Subsurface ? System.Math.Min(spec.CruiseSpeedMps, 3.0) : spec.CruiseSpeedMps,
-                HullHp = spec.HullHp,
-                SensorsHp = spec.Subsystems.Sensors,
-                WeaponsHp = spec.Subsystems.Weapons,
-                PropulsionHp = spec.Subsystems.Propulsion,
-                FlightDeckHp = spec.Subsystems.FlightDeck,
+                InitialHullHp = initHullHp,
+                HullHp = initHullHp,
+                SensorsHp = initSensorsHp,
+                WeaponsHp = initWeaponsHp,
+                PropulsionHp = initPropHp,
+                FlightDeckHp = initDeckHp,
                 Sensors = sensors,
                 RadarActive = spec.Domain == Domain.Air && maxRadar > 0 && !(Scenario.StrictFogOfWar && isStealthAir), // Stealth jets start LPI/EMCON silent in strict FOW
                 JammingActive = !Scenario.StrictFogOfWar && spec.DecoysEw.EwJamPower > 0.0,
@@ -770,36 +1150,51 @@ public sealed class BattleWorld
             };
 
             // Load presets
-            if (spec.LoadoutPresets.TryGetValue(us.Loadout, out var preset))
+            spec.LoadoutPresets.TryGetValue(us.Loadout, out var preset);
+            foreach (var mSpec in spec.LaunchMounts)
             {
-                foreach (var mSpec in spec.LaunchMounts)
+                var rt = new MountRuntimeState
                 {
-                    var rt = new MountRuntimeState
+                    MountId = mSpec.MountId,
+                    MountClass = mSpec.MountClass
+                };
+                if (us.AmmoOverrides is not null && us.AmmoOverrides.TryGetValue(mSpec.MountId, out var overrideMap))
+                {
+                    foreach (var (wid, count) in overrideMap)
                     {
-                        MountId = mSpec.MountId,
-                        MountClass = mSpec.MountClass
-                    };
-                    if (preset.TryGetValue(mSpec.MountId, out var ammoMap))
-                    {
-                        foreach (var (wid, count) in ammoMap)
+                        if (!Db.Weapons.ContainsKey(wid)) continue;
+                        var qty = System.Math.Max(0, count);
+                        if (qty > 0)
                         {
-                            rt.Ammo[wid] = count;
-                            rt.InitialAmmo[wid] = count;
+                            rt.Ammo[wid] = qty;
+                            rt.InitialAmmo[wid] = qty;
                         }
                     }
-                    unit.Mounts.Add(rt);
                 }
+                else if (preset is not null && preset.TryGetValue(mSpec.MountId, out var ammoMap))
+                {
+                    foreach (var (wid, count) in ammoMap)
+                    {
+                        rt.Ammo[wid] = count;
+                        rt.InitialAmmo[wid] = count;
+                    }
+                }
+                unit.Mounts.Add(rt);
             }
+            if (us.AviationOrdnanceOverrides is not null)
+                hostAviationOverridesById[unit.Id] = us.AviationOrdnanceOverrides;
             unit.InitialTotalAmmo = unit.RemainingTotalAmmo();
             if (spec.Domain == Domain.Subsurface && unit.Mounts.Any(m => m.InitialAmmo.Keys.Any(wid => !Db.Weapons[wid].IsSubsurfaceWeapon)))
             {
                 unit.NextCommsPeekS = 90.0 + (unit.Id % 4) * 35.0;
             }
+            if (spec.IsConvoy && unrepEnabled && unrepPerHvu > 0)
+                unit.UnrepSupplyUnits = unrepPerHvu;
             Units.Add(unit);
         }
 
         // Assign HomeShipUnitId for carrier-embarked air & helicopters; strictly separate land-based aircraft
-        var teamShips = Units.Where(u => u.Team == team && u.Spec.Domain == Domain.Surface && !u.IsCoastalTel
+        var teamShips = Units.Where(u => u.Team == team && u.Spec.Domain == Domain.Surface && !u.IsStationarySite
                                          && !u.Spec.RoleTags.Contains("usv", StringComparer.OrdinalIgnoreCase)).ToList();
         var teamCarriers = teamShips.Where(u => u.Spec.RoleTags.Contains("carrier", StringComparer.OrdinalIgnoreCase)).ToList();
         var spawnByCallsign = spawn.Units.ToDictionary(x => x.Callsign, StringComparer.OrdinalIgnoreCase);
@@ -815,9 +1210,18 @@ public sealed class BattleWorld
             {
                 air.IsLandBasedAir = true;
                 air.HomeShipUnitId = -1;
-                air.HomeAirbasePos = new Vec2(
-                    team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0,
-                    System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
+                if (!string.IsNullOrEmpty(uSpec?.HomeAirbaseId) && airbaseUnitById.TryGetValue(uSpec.HomeAirbaseId, out var abUnit))
+                {
+                    air.HomeAirbaseId = uSpec.HomeAirbaseId;
+                    air.HomeAirbaseUnitId = abUnit.Id;
+                    air.HomeAirbasePos = abUnit.Pos;
+                }
+                else
+                {
+                    air.HomeAirbasePos = new Vec2(
+                        uSpec?.HomeBaseXM ?? (team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0),
+                        uSpec?.HomeBaseYM ?? System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
+                }
             }
             else if (isCarrierTag && teamCarriers.Count > 0)
             {
@@ -827,28 +1231,36 @@ public sealed class BattleWorld
                     : teamCarriers;
                 if (compatible.Count > 0)
                 {
-                    air.HomeShipUnitId = compatible.OrderBy(s => Vec2.Distance(s.Pos, air.Pos)).First().Id;
+                    var tgCompatible = !string.IsNullOrEmpty(air.TaskGroupId)
+                        ? compatible.Where(cv => string.Equals(cv.TaskGroupId, air.TaskGroupId, StringComparison.OrdinalIgnoreCase)).ToList()
+                        : new List<UnitState>();
+                    var pickPool = tgCompatible.Count > 0 ? tgCompatible : compatible;
+                    air.HomeShipUnitId = pickPool.OrderBy(s => Vec2.Distance(s.Pos, air.Pos)).First().Id;
                 }
                 else
                 {
                     air.IsLandBasedAir = true;
                     air.HomeShipUnitId = -1;
                     air.HomeAirbasePos = new Vec2(
-                        team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0,
-                        System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
+                        uSpec?.HomeBaseXM ?? (team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0),
+                        uSpec?.HomeBaseYM ?? System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
                 }
             }
             else if (isHeliTag && teamShips.Count > 0)
             {
-                air.HomeShipUnitId = teamShips.OrderBy(s => Vec2.Distance(s.Pos, air.Pos)).First().Id;
+                var tgShips = !string.IsNullOrEmpty(air.TaskGroupId)
+                    ? teamShips.Where(s => string.Equals(s.TaskGroupId, air.TaskGroupId, StringComparison.OrdinalIgnoreCase)).ToList()
+                    : new List<UnitState>();
+                var pickPool = tgShips.Count > 0 ? tgShips : teamShips;
+                air.HomeShipUnitId = pickPool.OrderBy(s => Vec2.Distance(s.Pos, air.Pos)).First().Id;
             }
             else
             {
                 air.IsLandBasedAir = true;
                 air.HomeShipUnitId = -1;
                 air.HomeAirbasePos = new Vec2(
-                    team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0,
-                    System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
+                    uSpec?.HomeBaseXM ?? (team == TeamId.TeamA ? 15000.0 : Scenario.WidthM - 15000.0),
+                    uSpec?.HomeBaseYM ?? System.Math.Clamp(air.Pos.Y, 30000.0, Scenario.HeightM - 30000.0));
             }
         }
 
@@ -859,7 +1271,7 @@ public sealed class BattleWorld
             var air = Units.FirstOrDefault(u => u.Team == team && string.Equals(u.Callsign, us.Callsign, StringComparison.OrdinalIgnoreCase));
             if (air is null || air.Spec.Domain != Domain.Air) continue;
             air.AirState = AirMissionState.Rearming;
-            air.RearmReadyAtS = us.LaunchDelayS.Value;
+            air.RearmReadyAtS = air.ArrivalTimeS > 0.0 ? air.ArrivalTimeS + us.LaunchDelayS.Value : us.LaunchDelayS.Value;
             air.LaunchOnContact = us.LaunchOnContact;
             air.HasLaunchedBefore = false;
             air.SpeedMps = 0.0;
@@ -872,6 +1284,45 @@ public sealed class BattleWorld
                 {
                     air.Pos = home.Pos;
                     air.Z = home.Z + 10.0;
+                }
+            }
+            else if (air.IsLandBasedAir && air.HomeAirbaseUnitId > 0)
+            {
+                air.Pos = air.HomeAirbasePos;
+                air.Z = 0.0;
+            }
+        }
+
+        // Populate finite aviation ordnance magazines on carriers and airbases (opt-in via CampaignLogistics)
+        if (Scenario.CampaignLogistics is { Enabled: true, FiniteAviationMagazines: true } cl)
+        {
+            foreach (var host in Units.Where(u => u.Team == team && (u.Spec.IsCarrier || u.IsAirbase)))
+            {
+                if (hostAviationOverridesById.TryGetValue(host.Id, out var exactStock))
+                {
+                    foreach (var (wid, cnt) in exactStock)
+                    {
+                        if (cnt > 0 && Db.Weapons.ContainsKey(wid))
+                            host.AviationOrdnanceStock[wid] = cnt;
+                    }
+                    continue;
+                }
+                var mult = host.IsAirbase ? cl.AirbaseMagazineMult : cl.CarrierAirMagazineMult;
+                var rawSums = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var air in Units.Where(a => a.Team == team && a.Spec.Domain == Domain.Air))
+                {
+                    var bound = host.IsAirbase ? air.HomeAirbaseUnitId == host.Id : air.HomeShipUnitId == host.Id;
+                    if (!bound) continue;
+                    foreach (var mt in air.Mounts)
+                    {
+                        foreach (var (wid, cnt) in mt.InitialAmmo)
+                            rawSums[wid] = rawSums.GetValueOrDefault(wid) + cnt;
+                    }
+                }
+                foreach (var (wid, sum) in rawSums)
+                {
+                    if (sum > 0)
+                        host.AviationOrdnanceStock[wid] = System.Math.Max(1, (int)System.Math.Ceiling(sum * mult));
                 }
             }
         }

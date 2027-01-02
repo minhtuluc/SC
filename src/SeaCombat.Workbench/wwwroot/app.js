@@ -55,6 +55,12 @@ const $ = id => document.getElementById(id);
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtTime(s) {
   if (!Number.isFinite(s) || s < 0) return 'n/a';
+  if (s >= 86400) {
+    const d = Math.floor(s / 86400) + 1;
+    const rem = s % 86400;
+    const h = Math.floor(rem / 3600), m = Math.floor((rem % 3600) / 60);
+    return `D${d} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  }
   const m = Math.floor(s / 60), sec = Math.floor(s % 60);
   return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
 }
@@ -176,7 +182,42 @@ function getIncidentsOverride() {
   return v === 'on' ? true : v === 'off' ? false : null;
 }
 
+function getSatOverrides() {
+  const el = $('simSatMode');
+  if (!el) return {};
+  const v = el.value;
+  if (v === 'off') return { enable_sat_isr_override: false };
+  if (v === 'scenario') return {};
+  const rev = Number(v);
+  if (Number.isFinite(rev) && rev >= 60) {
+    return {
+      enable_sat_isr_override: true,
+      sat_revisit_override_s: rev,
+      sat_swath_width_m_override: 500000
+    };
+  }
+  return {};
+}
+
+function hydrateReplayUnitMeta(rep) {
+  if (!Array.isArray(rep?.unit_meta) || !Array.isArray(rep?.snapshots)) return;
+  const map = new Map();
+  for (const m of rep.unit_meta) map.set(m.id, m);
+  for (const snap of rep.snapshots) {
+    for (const u of snap.units || []) {
+      const m = map.get(u.id);
+      if (!m) continue;
+      if (!u.callsign) u.callsign = m.callsign;
+      if (!u.platform_id) u.platform_id = m.platform_id;
+      if (!Array.isArray(u.role_tags) || u.role_tags.length === 0) u.role_tags = m.role_tags || [];
+      if (!u.domain) u.domain = m.domain;
+      if (!u.radar_range_m) u.radar_range_m = m.radar_range_m || 0;
+    }
+  }
+}
+
 function loadReplayObject(rep, metaExtra = '') {
+  hydrateReplayUnitMeta(rep);
   replay = rep;
   snapIdx = 0;
   playing = false;
@@ -190,7 +231,9 @@ function loadReplayObject(rep, metaExtra = '') {
   $('scrubber').value = 0;
   const endR = replay.end_reason ? ` [${replay.end_reason}]` : '';
   const fow = replay.strict_fog_of_war ? ' | STRICT FoW' : '';
-  $('simMeta').textContent = `${replay.scenario_id} | seed=${replay.seed} | Thắng: ${replay.winner}${endR} @ ${fmtTime(replay.duration_s)}${fow}${metaExtra}`;
+  const cs = replay.campaign_score;
+  const csTxt = cs ? ` | Score ${cs.total_a.toFixed(1)}-${cs.total_b.toFixed(1)}` : '';
+  $('simMeta').textContent = `${replay.scenario_id} | seed=${replay.seed} | Thắng: ${replay.winner}${endR} @ ${fmtTime(replay.duration_s)}${fow}${csTxt}${metaExtra}`;
   resizeSimCanvas();
   drawTimelineMarkers();
   updateLiveSidebar();
@@ -202,7 +245,8 @@ $('btnRunSingle').addEventListener('click', async () => {
     const body = {
       seed: Number($('simSeed').value) || 42,
       replay_interval_s: Number($('simReplayStep').value) || 1.0,
-      incidents_enabled_override: getIncidentsOverride()
+      incidents_enabled_override: getIncidentsOverride(),
+      ...getSatOverrides()
     };
     if (scenarioOverrideActive) body.scenario_override = getCurrentScenario();
     else body.scenario_id = scId;
@@ -223,7 +267,8 @@ $('btnRunBatch').addEventListener('click', async () => {
     const body = {
       runs: Number($('simRuns').value) || 50,
       base_seed: Number($('simSeed').value) || 1,
-      incidents_enabled_override: getIncidentsOverride()
+      incidents_enabled_override: getIncidentsOverride(),
+      ...getSatOverrides()
     };
     if (scenarioOverrideActive) body.scenario_override = getCurrentScenario();
     else body.scenario_id = scId;
@@ -255,7 +300,9 @@ $('replayFileInput').addEventListener('change', async e => {
   const file = e.target.files?.[0];
   if (!file) return;
   try {
-    const text = await file.text();
+    const text = file.name.toLowerCase().endsWith('.gz')
+      ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : await file.text();
     const rep = JSON.parse(text);
     if (!Array.isArray(rep.snapshots)) throw new Error('File JSON không đúng định dạng ReplayDocument.');
     loadReplayObject(rep, ` [import ${file.name}]`);
@@ -807,8 +854,21 @@ function drawSim() {
   const showIslands = $('chkIslands').checked;
   const showEwSonar = $('chkEwSonar').checked;
 
-  // Islands & Mission Goal & Objective Zone
+  // Islands, Bathymetry Shelves, Active Weather Fronts, Mission Goal & Objective Zone
   if (showIslands) {
+    for (const bz of replay.bathymetry_zones || []) {
+      const bx = toX(bz.x), by = toY(bz.y), br = Math.max(6, bz.radius_m * scale);
+      simCtx.save();
+      simCtx.fillStyle = 'rgba(14, 116, 144, 0.12)';
+      simCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      simCtx.setLineDash([4, 4]);
+      simCtx.lineWidth = 1;
+      simCtx.beginPath(); simCtx.arc(bx, by, br, 0, Math.PI * 2); simCtx.fill(); simCtx.stroke();
+      simCtx.setLineDash([]);
+      simCtx.fillStyle = 'rgba(125, 211, 252, 0.72)'; simCtx.font = '9px monospace';
+      simCtx.fillText(`${bz.water_depth_m}m shelf`, bx - br * 0.45, by + br - 4);
+      simCtx.restore();
+    }
     for (const isl of replay.islands || []) {
       const ix = toX(isl.x), iy = toY(isl.y), r = Math.max(4, isl.radius_m * scale);
       simCtx.fillStyle = 'rgba(52, 74, 58, 0.72)';
@@ -831,6 +891,19 @@ function drawSim() {
     simCtx.strokeStyle = 'rgba(251,191,36,0.42)'; simCtx.setLineDash([5, 4]);
     simCtx.beginPath(); simCtx.arc(toX(replay.objective_x), toY(replay.objective_y), replay.objective_radius_m * scale, 0, Math.PI * 2); simCtx.stroke();
     simCtx.setLineDash([]);
+  }
+  for (const wf of snap.active_fronts || []) {
+    const fx = toX(wf.x), fy = toY(wf.y), fr = Math.max(10, wf.radius_m * scale);
+    simCtx.save();
+    simCtx.fillStyle = wf.weather === 'storm' ? 'rgba(99, 102, 241, 0.16)' : 'rgba(148, 163, 184, 0.14)';
+    simCtx.strokeStyle = wf.weather === 'storm' ? 'rgba(129, 140, 248, 0.65)' : 'rgba(203, 213, 225, 0.48)';
+    simCtx.setLineDash([8, 5]);
+    simCtx.lineWidth = 1.6;
+    simCtx.beginPath(); simCtx.arc(fx, fy, fr, 0, Math.PI * 2); simCtx.fill(); simCtx.stroke();
+    simCtx.setLineDash([]);
+    simCtx.fillStyle = '#c7d2fe'; simCtx.font = 'bold 10px monospace';
+    simCtx.fillText(`${wf.name} (${wf.weather.toUpperCase()} +${wf.sea_state_add}SS)`, fx - fr * 0.55, fy - fr + 14);
+    simCtx.restore();
   }
 
   // Sonobuoys & Sub Launch Datums
@@ -1028,6 +1101,17 @@ function drawSim() {
   }
   const envFlags = [];
   if (replay.strict_fog_of_war) envFlags.push(`<span class="hud-chip ok">STRICT FOW</span>`);
+  if (snap.sat_isr_status) {
+    const satCls = snap.sat_isr_status === 'denied' ? 'danger' : (snap.sat_isr_status === 'limited' ? 'ok' : 'warn');
+    const satLbl = snap.sat_isr_status === 'denied' ? 'SAT: DENIED (FOW)' : `SAT: ${snap.sat_isr_status.replace('_', ' ').toUpperCase()}`;
+    envFlags.push(`<span class="hud-chip ${satCls}">${satLbl}</span>`);
+  }
+  if (snap.diurnal_phase) {
+    const hh = Math.floor(snap.local_hour || 0).toString().padStart(2, '0');
+    const mm = Math.floor(((snap.local_hour || 0) % 1) * 60).toString().padStart(2, '0');
+    envFlags.push(`<span class="hud-chip ${snap.diurnal_phase==='night'?'ew':(snap.diurnal_phase==='twilight'?'warn':'ok')}">${snap.diurnal_phase.toUpperCase()} ${hh}:${mm}</span>`);
+  }
+  if (snap.active_fronts && snap.active_fronts.length) envFlags.push(`<span class="hud-chip warn">FRONT ×${snap.active_fronts.length}</span>`);
   if (snap.ducting_active) envFlags.push(`<span class="hud-chip warn">DUCTING</span>`);
   if (snap.squall_active) envFlags.push(`<span class="hud-chip warn">SQUALL</span>`);
   if (snap.cec_blackout_a) envFlags.push(`<span class="hud-chip danger">CEC-A OFF</span>`);

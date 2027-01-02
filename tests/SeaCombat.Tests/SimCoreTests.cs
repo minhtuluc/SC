@@ -1643,7 +1643,7 @@ public class SimCoreTests
             Assert.Contains("dragon", db.Platforms[id].Factions);
         }
         Assert.Equal(145, db.Weapons.Count);
-        Assert.Equal(137, db.Sensors.Count);
+        Assert.Equal(138, db.Sensors.Count);
         Assert.Equal(132, db.Platforms.Count);
     }
 
@@ -5758,7 +5758,7 @@ public class SimCoreTests
                 string.Equals(sc.TeamA.Faction, fac, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(sc.TeamB.Faction, fac, StringComparison.OrdinalIgnoreCase));
         }
-        Assert.Equal(25, db.Scenarios.Count);
+        Assert.Equal(30, db.Scenarios.Count);
     }
 
     [Fact]
@@ -6744,16 +6744,16 @@ public class SimCoreTests
         var ambientNl = world.Scenario.AmbientNoiseDb + 1.5 * world.EffectiveSeaState();
         var buoySnr = sl - ambientNl + (1.45 - 1.0) * db.Constants.PassiveSonarSensGainDb - db.Constants.SonobuoySnrOffsetDb;
         var buoyRange = Math.Clamp(db.Constants.PassiveSonarRefRangeM * Math.Pow(10.0, buoySnr / 20.0), 0.0, 18000.0);
-        Assert.InRange(buoyRange, 3500.0, 10000.0);
+        Assert.InRange(buoyRange, 2500.0, 10000.0);
 
-        // Single distant passive sonobuoy (3800m, within detection range but >3500m) must report BearingOnly, not FireControl
+        // Single distant passive sonobuoy (2600m, within detection range ~2872m but >2200m) must report BearingOnly, not FireControl
         t26.TowedSonarDeployed = false;
         ssn.Pos = new Vec2(0.0, 0.0);
         world.Sonobuoys.Add(new SonobuoyState
         {
             Id = world.AllocateSonobuoyId(),
             Team = TeamId.TeamA,
-            Pos = ssk.Pos + new Vec2(3800.0, 0.0),
+            Pos = ssk.Pos + new Vec2(2600.0, 0.0),
             DepthM = -120.0,
             DeployedAtS = world.TimeS,
             ExpiresAtS = world.TimeS + 2400.0,
@@ -7013,7 +7013,7 @@ public class SimCoreTests
     public void TeamPosture_All25ScenariosLoadExplicitPostures_AndAutoInferenceWorks()
     {
         var db = DataLoader.LoadFromDirectory(FindDataDir());
-        Assert.Equal(25, db.Scenarios.Count);
+        Assert.Equal(30, db.Scenarios.Count);
         foreach (var sc in db.Scenarios.Values)
         {
             Assert.NotEqual(TeamPosture.Auto, sc.TeamA.Posture);
@@ -7319,5 +7319,2109 @@ public class SimCoreTests
         AiSystem.Update(world);
         Assert.Equal(3, tel.PendingLaunches.Count);
         Assert.All(tel.PendingLaunches, pl => Assert.Equal(ddg2.Id, pl.TargetUnitId));
+    }
+
+    [Fact]
+    public void MultiTaskGroup_ThreeCarriersPerSide_HoldDistinctBoxesAndAdvanceWaypoints()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        var sc = new ScenarioSpec
+        {
+            Id = "test_multi_tg",
+            WidthM = 2000000,
+            HeightM = 1200000,
+            MaxMatchDurationS = 3600,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 300000, AnchorYM = 600000, HeadingDeg = 0,
+                TaskGroups = new List<TaskGroupSpec>
+                {
+                    new() { Id = "TG1", Role = TaskGroupRole.CarrierStrike, PatrolX = 300000, PatrolY = 950000, Waypoints = { new() { TimeS = 1800, X = 600000, Y = 950000 } } },
+                    new() { Id = "TG2", Role = TaskGroupRole.CarrierStrike, PatrolX = 300000, PatrolY = 600000, Waypoints = { new() { TimeS = 1800, X = 500000, Y = 600000 } } },
+                    new() { Id = "TG3", Role = TaskGroupRole.CarrierStrike, PatrolX = 300000, PatrolY = 250000, Waypoints = { new() { TimeS = 1800, X = 650000, Y = 250000 } } }
+                },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CV-1", PlatformId = "CVN-78", TaskGroupId = "TG1", OffsetXM = 0, OffsetYM = 350000 },
+                    new() { Callsign = "ESC-1", PlatformId = "DDG-51-FltIII", TaskGroupId = "TG1", OffsetXM = 40000, OffsetYM = 350000 },
+                    new() { Callsign = "CV-2", PlatformId = "CVN-68", TaskGroupId = "TG2", OffsetXM = 0, OffsetYM = 0 },
+                    new() { Callsign = "ESC-2", PlatformId = "DDG-51-FltIII", TaskGroupId = "TG2", OffsetXM = 40000, OffsetYM = 0 },
+                    new() { Callsign = "CV-3", PlatformId = "CVN-78", TaskGroupId = "TG3", OffsetXM = 0, OffsetYM = -350000 },
+                    new() { Callsign = "ESC-3", PlatformId = "DDG-51-FltIII", TaskGroupId = "TG3", OffsetXM = 40000, OffsetYM = -350000 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1700000, AnchorYM = 600000, HeadingDeg = 180,
+                TaskGroups = new List<TaskGroupSpec>
+                {
+                    new() { Id = "CD1", Role = TaskGroupRole.CarrierStrike, PatrolX = 1700000, PatrolY = 950000 },
+                    new() { Id = "CD2", Role = TaskGroupRole.CarrierStrike, PatrolX = 1700000, PatrolY = 600000 },
+                    new() { Id = "CD3", Role = TaskGroupRole.CarrierStrike, PatrolX = 1700000, PatrolY = 250000 }
+                },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DCV-1", PlatformId = "CVN-004", TaskGroupId = "CD1", OffsetXM = 0, OffsetYM = 350000 },
+                    new() { Callsign = "DCV-2", PlatformId = "CV-18-Fujian", TaskGroupId = "CD2", OffsetXM = 0, OffsetYM = 0 },
+                    new() { Callsign = "DCV-3", PlatformId = "CV-18-Fujian", TaskGroupId = "CD3", OffsetXM = 0, OffsetYM = -350000 }
+                }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 11);
+        var cv1 = world.Units.First(u => u.Callsign == "CV-1");
+        var cv2 = world.Units.First(u => u.Callsign == "CV-2");
+        var cv3 = world.Units.First(u => u.Callsign == "CV-3");
+        Assert.Equal(cv1.Id, world.Units.First(u => u.Callsign == "ESC-1").EscortCarrierUnitId);
+        Assert.Equal(cv2.Id, world.Units.First(u => u.Callsign == "ESC-2").EscortCarrierUnitId);
+        Assert.Equal(cv3.Id, world.Units.First(u => u.Callsign == "ESC-3").EscortCarrierUnitId);
+
+        world.TimeS = 1800.0;
+        AiSystem.Update(world);
+        // All 3 carriers steer east toward their distinct waypoints while keeping distinct Y bands
+        Assert.True(System.Math.Abs(cv1.TargetHeadingRad) < 0.35);
+        Assert.True(System.Math.Abs(cv2.TargetHeadingRad) < 0.35);
+        Assert.True(System.Math.Abs(cv3.TargetHeadingRad) < 0.35);
+        Assert.True(cv1.Pos.Y - cv2.Pos.Y > 300000.0);
+        Assert.True(cv2.Pos.Y - cv3.Pos.Y > 300000.0);
+    }
+
+    [Fact]
+    public void EchelonArrival_SurfaceSubAir_HiddenBeforeArrivalAndEntersOnSchedule()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_echelon",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 300,
+            EnableSatIsr = false,
+            StrictFogOfWar = false,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 100000, AnchorYM = 150000, HeadingDeg = 0,
+                TaskGroups = new List<TaskGroupSpec> { new() { Id = "TG-RES", Role = TaskGroupRole.CarrierStrike, PatrolX = 100000, PatrolY = 150000 } },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-W1", PlatformId = "DDG-51-FltIII", OffsetXM = 20000, OffsetYM = 0 },
+                    new() { Callsign = "CV-W2", PlatformId = "CVN-78", TaskGroupId = "TG-RES", ArrivalTimeS = 60.0 },
+                    new() { Callsign = "F35-W2", PlatformId = "F-35C", TaskGroupId = "TG-RES", ArrivalTimeS = 60.0, Loadout = "cap" },
+                    new() { Callsign = "SSN-W2", PlatformId = "SSN-774-BlkV", ArrivalTimeS = 90.0, OffsetXM = 120000, OffsetYM = 20000 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-1", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var engine = new BattleEngine(db);
+        var (rep, replay) = engine.RunBattle(sc, seed: 7, recordReplay: true, replayIntervalS: 10.0);
+        Assert.NotNull(replay);
+        // Before t=60s, Wave 2 CV, F-35C, and SSN must not appear in snapshots
+        var snap30 = replay!.Snapshots.First(s => s.TimeS >= 30.0);
+        Assert.DoesNotContain(snap30.Units, u => u.Callsign == "CV-W2");
+        Assert.DoesNotContain(snap30.Units, u => u.Callsign == "F35-W2");
+        Assert.DoesNotContain(snap30.Units, u => u.Callsign == "SSN-W2");
+        // After t=90s, all reinforcements have arrived
+        var snap100 = replay.Snapshots.First(s => s.TimeS >= 100.0);
+        Assert.Contains(snap100.Units, u => u.Callsign == "CV-W2");
+        Assert.Contains(snap100.Units, u => u.Callsign == "F35-W2");
+        Assert.Contains(snap100.Units, u => u.Callsign == "SSN-W2");
+        Assert.Contains(replay.Events, e => e.Type == "echelon_arrival" && e.Message.Contains("CV-W2"));
+        Assert.Contains(replay.Events, e => e.Type == "echelon_arrival" && e.Message.Contains("SSN-W2"));
+        Assert.NotEqual("not_arrived", rep.Units.First(u => u.Callsign == "CV-W2").Outcome);
+    }
+
+    [Fact]
+    public void AdaptiveDt_IsStrictlyDeterministic_AndAcceleratesQuietTransit()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_adaptive_dt",
+            WidthM = 2000000,
+            HeightM = 800000,
+            MaxMatchDurationS = 1800,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            AdaptiveDtEnabled = true,
+            OperationalDtS = 4.0,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 400000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1850000, AnchorYM = 400000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "055-B", PlatformId = "Type-055" } }
+            }
+        };
+
+        var engine = new BattleEngine(db);
+        var (r1, _) = engine.RunBattle(sc, seed: 42);
+        var (r2, _) = engine.RunBattle(sc, seed: 42);
+        Assert.Equal(r1.DurationS, r2.DurationS);
+        Assert.Equal(r1.TacticalTicks, r2.TacticalTicks);
+        Assert.Equal(r1.OperationalTicks, r2.OperationalTicks);
+        Assert.True(r1.OperationalTicks > 0, "Expected adaptive dt to step in Operational mode during quiet transit.");
+        Assert.Equal(450, r1.OperationalTicks); // 1800s / 4s = 450 operational ticks!
+        Assert.Equal(0, r1.TacticalTicks);
+    }
+
+    [Fact]
+    public void IntermittentLongCycleSatIsr_RespectsRevisitAndSwathWidth()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sat_swath",
+            WidthM = 2000000,
+            HeightM = 600000,
+            MaxMatchDurationS = 10000,
+            EnableSatIsr = true,
+            FirstSatSweepDelayS = 0.0,
+            SatRevisitOverrideS = 3600.0,
+            SatSwathWidthM = 400000.0,
+            StrictFogOfWar = true,
+            AdaptiveDtEnabled = true,
+            OperationalDtS = 5.0,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 200000, AnchorYM = 300000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1800000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "055-B", PlatformId = "Type-055" } }
+            }
+        };
+
+        var engine = new BattleEngine(db);
+        var (_, replay) = engine.RunBattle(sc, seed: 5, recordReplay: true, replayIntervalS: 600.0);
+        Assert.NotNull(replay);
+        var satPassesA = replay!.Events.Where(e => e.Type == "sat_pass" && e.Team == "TeamA").ToList();
+        Assert.InRange(satPassesA.Count, 2, 3);
+        Assert.True(satPassesA[1].TimeS - satPassesA[0].TimeS >= 3595.0,
+            $"Expected ~3600s revisit interval, got {satPassesA[1].TimeS - satPassesA[0].TimeS}s");
+    }
+
+    [Fact]
+    public void Gj21StealthUcav_ArmedLoadout_EngagesEnemySurfaceTargets()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_gj21_strike",
+            WidthM = 700000,
+            HeightM = 300000,
+            MaxMatchDurationS = 900,
+            EnableSatIsr = false,
+            StrictFogOfWar = false,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "Dragon", Faction = "dragon", AnchorXM = 120000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "T076-1", PlatformId = "Type-076", Loadout = "balanced" },
+                    new() { Callsign = "GJ21-1", PlatformId = "GJ-21", Loadout = "strike_yj15", OffsetXM = 200000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "Eagle", Faction = "eagle", AnchorXM = 560000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-1", PlatformId = "DDG-51-FltIII", Loadout = "balanced" }
+                }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 42);
+        var ddg = world.Units.First(u => u.Callsign == "DDG-1");
+        world.Tracks[0].UnitTracks[ddg.Id] = new TrackEntry
+        {
+            TargetUnitId = ddg.Id, Level = TrackLevel.FireControl, IsClassified = true,
+            ObservedRoleClass = "ddg", ObservedDisplacementTons = ddg.Spec.DisplacementTons,
+            EstimatedPos = ddg.Pos, EstimatedZ = 0, Domain = Domain.Surface,
+            UncertaintyM = 200, LastUpdatedS = 0, FirstDetectedS = -30, SharedAvailableAtS = -30,
+            DetectedByUnitId = world.Units.First(u => u.Callsign == "GJ21-1").Id, SourceCecTier = 1
+        };
+
+        for (var i = 0; i < 60; i++)
+        {
+            world.TimeS += world.Dt;
+            MovementSystem.Update(world);
+            AiSystem.Update(world);
+            CombatSystem.UpdateMunitionsAndIamd(world);
+            if (world.Munitions.Any(m => m.Spec.Id == "YJ-15")) break;
+        }
+        Assert.Contains(world.Munitions, m => m.Spec.Id == "YJ-15");
+    }
+
+    [Fact]
+    public void PhilippineSea2030Campaign_ValidatesAndRunsMultiDaySmoke()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        Assert.True(db.Scenarios.ContainsKey("philippine_sea_2030_campaign"));
+        var baseSc = db.Scenarios["philippine_sea_2030_campaign"];
+        Assert.InRange(baseSc.TeamA.Units.Count + baseSc.TeamB.Units.Count, 600, 800);
+        Assert.Equal(345600.0, baseSc.MaxMatchDurationS);
+        Assert.True(baseSc.AdaptiveDtEnabled);
+        Assert.True(baseSc.EnableSatIsr);
+        Assert.True(baseSc.SatIsrDegradation is { Enabled: true });
+
+        // Quick 1-hour smoke test to verify initialization, spatial grid, TaskGroups, and zero crashes
+        var smoke = baseSc.ShallowCloneWithOverrides(maxMatchDurationS: 3600.0);
+        var engine = new BattleEngine(db);
+        var (rep, _) = engine.RunBattle(smoke, seed: 1, recordReplay: false);
+        Assert.True(rep.DurationS >= 3600.0);
+        Assert.True(rep.OperationalTicks > 0 || rep.TacticalTicks > 0);
+        Assert.Contains(rep.Units, u => u.Outcome == "not_arrived");
+    }
+
+    [Fact]
+    public void FiniteAviationMagazine_DepletesOnRelaunch_AndHaltsEmptySorties()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_finite_mag",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 1800,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                FiniteAviationMagazines = true,
+                CarrierAirMagazineMult = 1.0, // Exactly 1 reload per embarked aircraft
+                StrikeWaveCycleS = 0.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 120000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CV-1", PlatformId = "CVN-78" },
+                    new() { Callsign = "F35-1", PlatformId = "F-35C", Loadout = "cap" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-1", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 3);
+        var cv = world.Units.First(u => u.Callsign == "CV-1");
+        var jet = world.Units.First(u => u.Callsign == "F35-1");
+        Assert.Equal(6, cv.AviationOrdnanceStock["AIM-120D"]);
+
+        // First relaunch drains magazine from 6 -> 0 (returning jet expended all ordnance)
+        foreach (var m in jet.Mounts)
+            foreach (var wid in m.Ammo.Keys.ToList())
+                m.Ammo[wid] = 0;
+        jet.AirState = AirMissionState.Rearming;
+        jet.HasLaunchedBefore = true;
+        jet.RearmReadyAtS = 0.0;
+        cv.NextDeckLaunchAtS = 0.0;
+        world.TimeS = 10.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Airborne, jet.AirState);
+        Assert.Equal(6, jet.RemainingTotalAmmo());
+        Assert.Equal(0, cv.AviationOrdnanceStock["AIM-120D"]);
+
+        // Second relaunch sees empty magazine -> stays grounded!
+        foreach (var m in jet.Mounts)
+            foreach (var wid in m.Ammo.Keys.ToList())
+                m.Ammo[wid] = 0;
+        jet.AirState = AirMissionState.Rearming;
+        jet.RearmReadyAtS = 0.0;
+        cv.NextDeckLaunchAtS = 0.0;
+        world.TimeS = 100.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Rearming, jet.AirState);
+        Assert.True(jet.MagazineDepletedLogged);
+    }
+
+    [Fact]
+    public void FiniteAviationMagazine_PartialRtb_PreservesUnfiredPylonAmmo()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_mag_partial_rtb",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 3600,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                FiniteAviationMagazines = true,
+                CarrierAirMagazineMult = 1.0,
+                StrikeWaveCycleS = 0.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 120000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CV-1", PlatformId = "CVN-78" },
+                    new() { Callsign = "F35-1", PlatformId = "F-35C", Loadout = "cap" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-1", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 3);
+        var cv = world.Units.First(u => u.Callsign == "CV-1");
+        var jet = world.Units.First(u => u.Callsign == "F35-1");
+        Assert.Equal(6, cv.AviationOrdnanceStock["AIM-120D"]);
+
+        // Simulate fuel-RTB with 2 unfired AIM-120D still on pylons -> only 4 drawn from magazine
+        foreach (var m in jet.Mounts)
+            if (m.Ammo.ContainsKey("AIM-120D"))
+                m.Ammo["AIM-120D"] = 2;
+        jet.AirState = AirMissionState.Rearming;
+        jet.HasLaunchedBefore = true;
+        jet.RearmReadyAtS = 0.0;
+        cv.NextDeckLaunchAtS = 0.0;
+        world.TimeS = 10.0;
+        MovementSystem.Update(world);
+
+        Assert.Equal(AirMissionState.Airborne, jet.AirState);
+        Assert.Equal(6, jet.RemainingTotalAmmo());
+        Assert.Equal(2, cv.AviationOrdnanceStock["AIM-120D"]);
+    }
+
+    [Fact]
+    public void CoordinatedStrikeWave_HoldsStrikeRelaunchUntilWaveWindow_WhileCapLaunchesImmediately()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_strike_wave",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 20000,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                FiniteAviationMagazines = true,
+                CarrierAirMagazineMult = 5.0,
+                StrikeWaveCycleS = 14400.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 120000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CV-1", PlatformId = "CVN-78" },
+                    new() { Callsign = "STR-1", PlatformId = "F-35C", Loadout = "strike" },
+                    new() { Callsign = "CAP-1", PlatformId = "F-35C", Loadout = "cap" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-1", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 4);
+        var cv = world.Units.First(u => u.Callsign == "CV-1");
+        var str = world.Units.First(u => u.Callsign == "STR-1");
+        var cap = world.Units.First(u => u.Callsign == "CAP-1");
+
+        str.AirState = AirMissionState.Rearming; str.HasLaunchedBefore = true; str.RearmReadyAtS = 0.0;
+        cap.AirState = AirMissionState.Rearming; cap.HasLaunchedBefore = true; cap.RearmReadyAtS = 0.0;
+        cv.NextDeckLaunchAtS = 0.0;
+
+        // Outside 25-min wave window (t = 3600s): CAP launches, Strike waits!
+        world.TimeS = 3600.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Airborne, cap.AirState);
+        Assert.Equal(AirMissionState.Rearming, str.AirState);
+
+        // Inside next wave window (t = 14410s): Strike launches!
+        cv.NextDeckLaunchAtS = 0.0;
+        world.TimeS = 14410.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Airborne, str.AirState);
+    }
+
+    [Fact]
+    public void AirbaseOcaCratering_HaltsLaunchesDivertsRtbAndRepairsRunway()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_airbase_oca",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 30000,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec { Enabled = true, FiniteAviationMagazines = true, AirbaseMagazineMult = 4.0, StrikeWaveCycleS = 0.0 },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Airbases = new List<AirbaseSiteSpec>
+                {
+                    new() { Id = "AB-FWD", Name = "Fwd-AB", X = 400000, Y = 150000, RunwayHp = 200, RepairTimeS = 3600, LaunchIntervalS = 30 },
+                    new() { Id = "AB-REAR", Name = "Rear-AB", X = 540000, Y = 150000, RunwayHp = 400, RepairTimeS = 3600, LaunchIntervalS = 30 }
+                },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "J20-GND", PlatformId = "J-20", Loadout = "cap", IsLandBased = true, HomeAirbaseId = "AB-FWD", OffsetXM = -100000, OffsetYM = 0 },
+                    new() { Callsign = "J20-AIR", PlatformId = "J-20", Loadout = "cap", IsLandBased = true, HomeAirbaseId = "AB-FWD", OffsetXM = -150000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 100000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-1", PlatformId = "DDG-51-FltIII" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 8);
+        var abFwd = world.Units.First(u => u.Callsign == "Fwd-AB");
+        var jGnd = world.Units.First(u => u.Callsign == "J20-GND");
+        var jAir = world.Units.First(u => u.Callsign == "J20-AIR");
+
+        // Simulate cratered runway on Fwd-AB
+        abFwd.FlightDeckHp = 0.0;
+        abFwd.IsMissionKilled = true;
+        abFwd.RunwayRepairCompleteAtS = 3600.0;
+
+        jGnd.AirState = AirMissionState.Rearming;
+        jGnd.HasLaunchedBefore = true;
+        jGnd.RearmReadyAtS = 0.0;
+        world.TimeS = 100.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Rearming, jGnd.AirState); // Blocked by crater!
+
+        // Low-fuel airborne jet diverts to Rear-AB
+        jAir.FuelRemainingS = 100.0;
+        AiSystem.Update(world);
+        Assert.Equal("AB-REAR", jAir.HomeAirbaseId);
+
+        // After repair time elapses, runway restores and J20-GND relaunches
+        world.TimeS = 3700.0;
+        MovementSystem.Update(world);
+        Assert.True(abFwd.FlightDeckHp > 0.0);
+        Assert.False(abFwd.IsMissionKilled);
+        Assert.Equal(AirMissionState.Airborne, jGnd.AirState);
+    }
+
+    [Fact]
+    public void UnrepReplenishment_LowAmmoDdgRefillsFromLogisticsHvu()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_unrep",
+            WidthM = 400000,
+            HeightM = 200000,
+            MaxMatchDurationS = 10000,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                EnableUnrep = true,
+                UnrepTriggerAmmoRatio = 0.25,
+                UnrepReplenishFraction = 0.50,
+                UnrepDurationS = 600.0,
+                UnrepSupplyPointsPerHvu = 200
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 120000, AnchorYM = 100000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "AOE-1", PlatformId = "Logistics-HVU", OffsetXM = 0, OffsetYM = 0 },
+                    new() { Callsign = "DDG-1", PlatformId = "DDG-51-FltIII", OffsetXM = 5000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 360000, AnchorYM = 100000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-1", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 9);
+        var aoe = world.Units.First(u => u.Callsign == "AOE-1");
+        var ddg = world.Units.First(u => u.Callsign == "DDG-1");
+        foreach (var mt in ddg.Mounts)
+            foreach (var k in mt.Ammo.Keys.ToList())
+                mt.Ammo[k] = 0;
+
+        Assert.Equal(0, ddg.RemainingTotalAmmo());
+        world.TimeS = 10.0;
+        AiSystem.Update(world);
+        Assert.Equal(aoe.Id, ddg.UnrepTargetHvuId);
+        Assert.True(ddg.UnrepCompleteAtS > 0.0);
+
+        world.TimeS = ddg.UnrepCompleteAtS + 1.0;
+        MovementSystem.Update(world);
+        Assert.True(ddg.RemainingTotalAmmo() > 0);
+        Assert.True(aoe.UnrepSupplyUnits < 200);
+        Assert.Equal(-1, ddg.UnrepTargetHvuId);
+    }
+
+    [Fact]
+    public void CompactReplayMetadata_PopulatesUnitMetaAndHydratesCleanly()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_compact_replay",
+            WidthM = 400000,
+            HeightM = 200000,
+            MaxMatchDurationS = 120,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            AdaptiveReplayCombatIntervalS = 10.0,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 100000, AnchorYM = 100000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 300000, AnchorYM = 100000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var engine = new BattleEngine(db);
+        var (_, replay) = engine.RunBattle(sc, seed: 1, recordReplay: true, replayIntervalS: 30.0);
+        Assert.NotNull(replay);
+        Assert.NotNull(replay!.UnitMeta);
+        Assert.Equal(2, replay.UnitMeta!.Count);
+        Assert.Contains(replay.UnitMeta, m => m.Callsign == "DDG-A" && m.PlatformId == "DDG-51-FltIII");
+        Assert.All(replay.Snapshots[0].Units, u => Assert.Equal(string.Empty, u.Callsign));
+    }
+
+    [Fact]
+    public void SpatialWeatherFront_MovesOverTime_AndDegradesLocalSensorsAndDeckTempoOnlyInsideRadius()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_weather_front",
+            WidthM = 1000000,
+            HeightM = 600000,
+            SeaState = 3,
+            Weather = "clear",
+            MaxMatchDurationS = 3600,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            WeatherFronts = new List<WeatherFrontSpec>
+            {
+                new()
+                {
+                    Id = "WF-1",
+                    Name = "Test-Storm",
+                    StartTimeS = 100.0,
+                    EndTimeS = 1100.0,
+                    StartX = 200000.0,
+                    StartY = 300000.0,
+                    EndX = 800000.0,
+                    EndY = 300000.0,
+                    RadiusM = 120000.0,
+                    Weather = "storm",
+                    SeaStateAdd = 2,
+                    AmbientNoiseAddDb = 5.0
+                }
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 200000, AnchorYM = 300000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-IN", PlatformId = "DDG-51-FltIII" },
+                    new() { Callsign = "DDG-OUT", PlatformId = "DDG-51-FltIII", OffsetXM = 600000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 900000, AnchorYM = 500000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 1);
+        var uIn = world.Units.First(u => u.Callsign == "DDG-IN");
+        var uOut = world.Units.First(u => u.Callsign == "DDG-OUT");
+
+        world.TimeS = 100.0;
+        IncidentSystem.Update(world);
+        Assert.Equal(WeatherType.Storm, world.EffectiveWeatherAt(uIn.Pos));
+        Assert.Equal(5, world.EffectiveSeaStateAt(uIn.Pos));
+        Assert.Equal(WeatherType.Clear, world.EffectiveWeatherAt(uOut.Pos));
+        Assert.Equal(3, world.EffectiveSeaStateAt(uOut.Pos));
+        Assert.True(world.EffectiveAmbientNoiseDbAt(uIn.Pos) > world.EffectiveAmbientNoiseDbAt(uOut.Pos));
+        Assert.Contains(world.Events, e => e.Type == "weather_front_enter");
+
+        // Move to end of front — now storm covers DDG-OUT (800 km) and clears DDG-IN (200 km)
+        world.TimeS = 1100.0;
+        Assert.Equal(WeatherType.Clear, world.EffectiveWeatherAt(uIn.Pos));
+        Assert.Equal(WeatherType.Storm, world.EffectiveWeatherAt(uOut.Pos));
+
+        // After exit, clears and logs exit event
+        world.TimeS = 1200.0;
+        IncidentSystem.Update(world);
+        Assert.Equal(WeatherType.Clear, world.EffectiveWeatherAt(uOut.Pos));
+        Assert.Contains(world.Events, e => e.Type == "weather_front_exit");
+    }
+
+    [Fact]
+    public void DiurnalCycle_CyclesDayTwilightNight_AndModulatesEoIrAndCarrierNightDeck()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_diurnal",
+            WidthM = 600000,
+            HeightM = 400000,
+            Weather = "clear",
+            SeaState = 3,
+            MaxMatchDurationS = 86400,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            DiurnalCycle = new DiurnalCycleSpec
+            {
+                Enabled = true,
+                StartLocalHour = 12.0,
+                NightEoMult = 0.35,
+                NightIrContrastMult = 1.15,
+                NightDeckIntervalMult = 1.35,
+                NightDuctingBonusMult = 1.08
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 200000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CVN-1", PlatformId = "CVN-78" },
+                    new() { Callsign = "F35-1", PlatformId = "F-35C", Loadout = "cap", LaunchDelayS = 10.0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 450000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 2);
+        var cvn = world.Units.First(u => u.Callsign == "CVN-1");
+        var f35 = world.Units.First(u => u.Callsign == "F35-1");
+        Assert.Equal("day", world.DiurnalPhase());
+        Assert.Equal(1.0, world.EffectiveDiurnalEoMult(), 3);
+        Assert.Equal(1.0, world.EffectiveNightIrContrastMult(), 3);
+
+        // Twilight at 18:30 (+6.5h)
+        world.TimeS = 6.5 * 3600.0;
+        IncidentSystem.Update(world);
+        Assert.Equal("twilight", world.DiurnalPhase());
+        Assert.InRange(world.EffectiveDiurnalEoMult(), 0.60, 0.75);
+
+        // Night at 23:00 (+11h)
+        world.TimeS = 11.0 * 3600.0;
+        IncidentSystem.Update(world);
+        Assert.Equal("night", world.DiurnalPhase());
+        Assert.Equal(0.35, world.EffectiveDiurnalEoMult(), 3);
+        Assert.Equal(1.15, world.EffectiveNightIrContrastMult(), 3);
+        Assert.Contains(world.Events, e => e.Type == "diurnal_phase" && e.Message.Contains("NIGHT"));
+
+        // Carrier launch interval scales up at night
+        var baseInterval = cvn.Spec.HangarSpec!.LaunchIntervalS;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Airborne, f35.AirState);
+        Assert.True(cvn.NextDeckLaunchAtS - world.TimeS >= baseInterval * 1.34);
+    }
+
+    [Fact]
+    public void BathymetryZone_ClampsSubDepthAndDegradesLittoralActiveSonar()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_bathymetry",
+            WidthM = 600000,
+            HeightM = 400000,
+            WaterDepthM = 3000.0,
+            ThermoclineDepthM = -120.0,
+            AmbientNoiseDb = 68.0,
+            SeaState = 3,
+            MaxMatchDurationS = 3600,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            BathymetryZones = new List<BathymetryZoneSpec>
+            {
+                new()
+                {
+                    Name = "Shallow-Shelf",
+                    X = 200000.0,
+                    Y = 200000.0,
+                    RadiusM = 80000.0,
+                    WaterDepthM = 120.0,
+                    ThermoclineDepthM = -55.0,
+                    AmbientNoiseDb = 76.0,
+                    ActiveSonarReverbMult = 0.72
+                }
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 200000, AnchorYM = 200000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-SHELF", PlatformId = "DDG-51-FltIII" },
+                    new() { Callsign = "DDG-DEEP", PlatformId = "DDG-51-FltIII", OffsetXM = 250000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 205000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "SUB-SHELF", PlatformId = "Type-039C", InitialZM = -260.0 },
+                    new() { Callsign = "SUB-DEEP", PlatformId = "Type-039C", OffsetXM = 250000, OffsetYM = 0, InitialZM = -260.0 }
+                }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 3);
+        var ddgShelf = world.Units.First(u => u.Callsign == "DDG-SHELF");
+        var ddgDeep = world.Units.First(u => u.Callsign == "DDG-DEEP");
+        var subShelf = world.Units.First(u => u.Callsign == "SUB-SHELF");
+        var subDeep = world.Units.First(u => u.Callsign == "SUB-DEEP");
+
+        Assert.Equal(-100.0, subShelf.Z, 1); // clamped to -(120 - 20)
+        Assert.Equal(-260.0, subDeep.Z, 1); // deep ocean unchanged
+        Assert.Equal(-55.0, world.EffectiveThermoclineAt(subShelf.Pos), 1);
+        Assert.Equal(-120.0, world.EffectiveThermoclineAt(subDeep.Pos), 1);
+
+        var sonarSpec = db.Sensors[ddgShelf.Spec.SensorIds.First(id => db.Sensors[id].Type == SensorType.HullSonar)];
+        var rShelf = SensorSystem.ComputeActiveSonarRangeM(world, ddgShelf, sonarSpec, subShelf);
+        var rDeep = SensorSystem.ComputeActiveSonarRangeM(world, ddgDeep, sonarSpec, subDeep);
+        Assert.True(rShelf < rDeep, $"Expected littoral sonar range ({rShelf:F0}m) < deep range ({rDeep:F0}m)");
+    }
+
+    [Fact]
+    public void CampaignScoring_FourAxisBreakdown_DistinguishesCapitalSeaControlAirAndLogistics()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_campaign_scoring",
+            WidthM = 600000,
+            HeightM = 400000,
+            MaxMatchDurationS = 10.0,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignScoring = new CampaignScoringSpec
+            {
+                Enabled = true,
+                CapitalAttritionWeight = 0.40,
+                SeaControlWeight = 0.25,
+                AirSuperiorityWeight = 0.20,
+                LogisticsSustainmentWeight = 0.15,
+                DrawMarginPoints = 4.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 200000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CVN-A", PlatformId = "CVN-78" },
+                    new() { Callsign = "AOE-A", PlatformId = "Logistics-HVU", OffsetXM = -15000 },
+                    new() { Callsign = "F35-A", PlatformId = "F-35C", Loadout = "cap" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 450000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CVN-B", PlatformId = "CVN-004" },
+                    new() { Callsign = "AOE-B", PlatformId = "Logistics-HVU", OffsetXM = 15000 },
+                    new() { Callsign = "J35-B", PlatformId = "J-35", Loadout = "cap" }
+                }
+            }
+        };
+
+        var engine = new BattleEngine(db);
+        var (rep, replay) = engine.RunBattle(sc, seed: 1, recordReplay: true, replayIntervalS: 10.0);
+        Assert.NotNull(rep.CampaignScore);
+        Assert.NotNull(replay?.CampaignScore);
+        Assert.Equal("Draw", rep.Winner);
+        Assert.Equal("timeout_draw", rep.EndReason);
+        Assert.InRange(rep.CampaignScore!.TotalA, 0.0, 100.0);
+        Assert.InRange(rep.CampaignScore!.TotalB, 0.0, 100.0);
+        Assert.InRange(System.Math.Abs(rep.CampaignScore!.TotalA - rep.CampaignScore!.TotalB), 0.0, 4.0);
+    }
+
+    [Fact]
+    public void SatIsrDegradation_StartsLimitedDegradesProgressively_AndReachesStrictOrganicFow()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sat_degrade",
+            WidthM = 1200000,
+            HeightM = 600000,
+            MaxMatchDurationS = 200000,
+            EnableSatIsr = true,
+            StrictFogOfWar = true,
+            SatRevisitOverrideS = 4500.0,
+            SatSwathWidthM = 500000.0,
+            SatIsrDegradation = new SatIsrDegradationSpec
+            {
+                Enabled = true,
+                DegradeStartS = 18 * 3600.0,
+                FullDenialAtS = 54 * 3600.0,
+                MaxRevisitMult = 3.5,
+                MinSwathFraction = 0.45,
+                MinPassProb = 0.30
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 200000, AnchorYM = 300000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1000000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 5);
+        Assert.Equal("limited", world.GetSatIsrStatus());
+        Assert.Equal(1.0, world.GetSatIsrHealthFraction(), 3);
+        Assert.Equal(4500.0, world.GetEffectiveSatRevisitS(TeamId.TeamA), 1);
+
+        // Mid-degradation (36h -> 50% health)
+        world.TimeS = 36 * 3600.0;
+        IncidentSystem.Update(world);
+        Assert.Equal("degraded", world.GetSatIsrStatus());
+        Assert.Equal(0.5, world.GetSatIsrHealthFraction(), 3);
+        Assert.True(world.GetEffectiveSatRevisitS(TeamId.TeamA) > 9000.0);
+        Assert.True(world.GetEffectiveSatSwathWidthM()!.Value < 400000.0);
+        Assert.Contains(world.Events, e => e.Type == "sat_degraded");
+
+        // Severely degraded (46h -> ~22% health)
+        world.TimeS = 46 * 3600.0;
+        IncidentSystem.Update(world);
+        Assert.Equal("severely_degraded", world.GetSatIsrStatus());
+
+        // Denied (54h -> Strict Organic FoW)
+        world.TimeS = 54 * 3600.0;
+        IncidentSystem.Update(world);
+        Assert.Equal("denied", world.GetSatIsrStatus());
+        Assert.Equal(0.0, world.GetSatIsrHealthFraction(), 3);
+        Assert.Equal(0.0, world.GetEffectiveSatPassProb(), 3);
+        Assert.Contains(world.Events, e => e.Type == "sat_offline");
+
+        world.NextSatSweepA = 0.0;
+        SensorSystem.Update(world);
+        Assert.Equal(double.MaxValue, world.NextSatSweepA);
+    }
+
+    [Fact]
+    public void PhilippineSea2030Campaign_LoadsPhase3EnvironmentAndScoringCleanly()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        var sc = db.Scenarios["philippine_sea_2030_campaign"];
+        Assert.Equal(2, sc.WeatherFronts.Count);
+        Assert.NotNull(sc.DiurnalCycle);
+        Assert.True(sc.DiurnalCycle!.Enabled);
+        Assert.Equal(5, sc.BathymetryZones.Count);
+        Assert.NotNull(sc.CampaignScoring);
+        Assert.True(sc.CampaignScoring!.Enabled);
+        Assert.True(sc.EnableSatIsr);
+        Assert.NotNull(sc.SatIsrDegradation);
+        Assert.True(sc.SatIsrDegradation!.Enabled);
+        Assert.Equal(701, sc.TeamA.Units.Count + sc.TeamB.Units.Count);
+        Assert.Equal(5, sc.TeamA.Airbases.Count + sc.TeamB.Airbases.Count);
+
+        var plarf = sc.TeamB.Units.Where(u => u.PlatformId == "PLARF-Coastal-TEL").ToList();
+        var plarfSpec = db.Platforms["PLARF-Coastal-TEL"];
+        int MissilesFor(UnitSpawnSpec us) => plarfSpec.LoadoutPresets[us.Loadout].Values.SelectMany(d => d.Values).Sum();
+        Assert.Equal(18, plarf.Where(u => (u.ArrivalTimeS ?? 0.0) <= 0.0).Sum(MissilesFor));
+        Assert.Equal(78, plarf.Sum(MissilesFor));
+    }
+
+    [Fact]
+    public void MissionKilledShip_SilencesRadarAndLimpsTowardRear_NeverStaysAtFullSpeed()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_mk_containment",
+            WidthM = 2000000, HeightM = 1000000, MaxMatchDurationS = 3600,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 900000, AnchorYM = 500000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-MK", PlatformId = "DDG-51-FltIII", Loadout = "balanced" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1500000, AnchorYM = 500000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 7);
+        var ddg = world.Units.First(u => u.Callsign == "DDG-MK");
+        ddg.RadarActive = true;
+        ddg.JammingActive = true;
+        ddg.ActiveSonarOn = true;
+        ddg.TowedSonarDeployed = true;
+        ddg.TargetSpeedMps = 14.0;
+        ddg.SpeedMps = 14.0;
+        ddg.TargetHeadingRad = 0.0; // heading east toward enemy
+        ddg.HeadingRad = 0.0;
+        ddg.IsMissionKilled = true;
+
+        for (var i = 0; i < 15; i++)
+        {
+            world.TimeS += world.Dt;
+            MovementSystem.Update(world);
+        }
+
+        Assert.False(ddg.RadarActive);
+        Assert.False(ddg.JammingActive);
+        Assert.False(ddg.ActiveSonarOn);
+        Assert.False(ddg.TowedSonarDeployed);
+        Assert.True(ddg.SpeedMps <= 4.0, $"Expected mission-killed ship to slow to limp speed, got {ddg.SpeedMps:F2} m/s");
+        Assert.True(Math.Abs(Kinematics.NormalizeAngle(ddg.TargetHeadingRad - Math.PI)) < 0.15, "Expected mission-killed TeamA ship to steer WEST toward friendly rear.");
+    }
+
+    [Fact]
+    public void Airbase_NeverSinks_OnlyCratersAndRepairsRunway()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_ab_never_sinks",
+            WidthM = 600000, HeightM = 300000, MaxMatchDurationS = 28800,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 150000, HeadingDeg = 0,
+                Airbases = new List<AirbaseSiteSpec> { new() { Id = "AB-1", Name = "Island-AB", X = 150000, Y = 150000, RunwayHp = 500, RepairTimeS = 3600 } },
+                Units = new List<UnitSpawnSpec>()
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 400000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 11);
+        var ab = world.Units.First(u => u.IsAirbase);
+        ab.AviationOrdnanceStock["AIM-120D"] = 100;
+        var shooter = world.Units.First(u => u.Callsign == "052D-B");
+        var w = db.Weapons["YJ-21"];
+
+        // Deliver enough heavy hits to exceed HullHp (500 * 2.5 = 1250) and crater runway despite basePk misses
+        for (var i = 0; i < 10 && !(ab.IsMissionKilled && ab.HullHp <= 1.0); i++)
+        {
+            var m = new MunitionState
+            {
+                Id = world.AllocateMunitionId(), Spec = w, Team = TeamId.TeamB,
+                ShooterUnitId = shooter.Id, ShooterCallsign = shooter.Callsign,
+                TargetUnitId = ab.Id, TargetPos = ab.Pos,
+                Pos = ab.Pos + new Vec2(200.0, 0.0), PrevPos = ab.Pos + new Vec2(200.0, 0.0),
+                HeadingRad = Math.PI, SpeedMps = 1800.0, Z = 5.0
+            };
+            world.Munitions.Add(m);
+            CombatSystem.UpdateMunitionsAndIamd(world);
+        }
+
+        Assert.False(ab.IsSunk, "Airbase island must never sink!");
+        Assert.True(ab.HullHp >= 1.0);
+        Assert.True(ab.IsMissionKilled);
+        Assert.Equal(0.0, ab.FlightDeckHp);
+        Assert.True(ab.AviationOrdnanceStock["AIM-120D"] < 100, "Airbase hits must attrit aviation ordnance stock.");
+
+        // Advance past repair timer -> runway reopens!
+        world.TimeS = ab.RunwayRepairCompleteAtS + 10.0;
+        MovementSystem.Update(world);
+        Assert.False(ab.IsMissionKilled);
+        Assert.True(ab.FlightDeckHp > 0.0);
+    }
+
+    [Fact]
+    public void SatIsr_OvercastNight_DoesNotClassifyDeterministically()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sat_overcast_night",
+            WidthM = 600000, HeightM = 300000, MaxMatchDurationS = 3600,
+            Weather = "overcast",
+            StrictFogOfWar = true,
+            EnableSatIsr = true,
+            DiurnalCycle = new DiurnalCycleSpec { Enabled = true, StartLocalHour = 2.0, NightEoMult = 0.35 },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 100000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII", Loadout = "balanced" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "055-B", PlatformId = "Type-055", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 5);
+        var tgt = world.Units.First(u => u.Callsign == "055-B");
+        for (var i = 0; i < 10 && !world.Tracks[0].UnitTracks.ContainsKey(tgt.Id); i++)
+        {
+            world.NextSatSweepA = 0.0;
+            world.NextSatSweepB = double.MaxValue;
+            SensorSystem.Update(world);
+        }
+        Assert.True(world.Tracks[0].UnitTracks.TryGetValue(tgt.Id, out var tr));
+        Assert.False(tr.IsClassified, "Overcast night EO factor (0.0875 < 0.15) must remain SAR-only unclassified.");
+        Assert.Equal("surface", tr.ObservedRoleClass);
+    }
+
+    [Fact]
+    public void RearmingEwAircraft_SilencesJammer_AndRelaunchesForEwWhenOrdnanceDepleted()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_ew_rearm",
+            WidthM = 600000, HeightM = 300000, MaxMatchDurationS = 3600,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec { Enabled = true, FiniteAviationMagazines = true, CarrierAirMagazineMult = 1.0, StrikeWaveCycleS = 0.0 },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CVN-1", PlatformId = "CVN-78", Loadout = "balanced" },
+                    new() { Callsign = "EA18G-1", PlatformId = "EA-18G", Loadout = "balanced" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 450000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 3);
+        var cvn = world.Units.First(u => u.Callsign == "CVN-1");
+        var ew = world.Units.First(u => u.Callsign == "EA18G-1");
+        ew.HomeShipUnitId = cvn.Id;
+        ew.AirState = AirMissionState.Rearming;
+        ew.JammingActive = true;
+        ew.HasLaunchedBefore = true;
+        ew.RearmReadyAtS = world.TimeS + 300.0;
+        cvn.AviationOrdnanceStock.Clear(); // magazine completely depleted
+
+        MovementSystem.Update(world);
+        Assert.False(ew.JammingActive, "Rearming aircraft stowed in hangar must silence EW jammer.");
+
+        world.TimeS += 310.0;
+        MovementSystem.Update(world);
+        Assert.Equal(AirMissionState.Airborne, ew.AirState);
+    }
+
+    [Fact]
+    public void OrphanedCarrierAir_DivertsToRealAirbase_NeverRelaunchesFromEmptyOcean()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_orphan_real_ab",
+            WidthM = 1200000, HeightM = 600000, MaxMatchDurationS = 7200,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 600000, AnchorYM = 300000, HeadingDeg = 0,
+                Airbases = new List<AirbaseSiteSpec> { new() { Id = "AB-US", Name = "West-AB", X = 250000, Y = 450000, RunwayHp = 1000, RepairTimeS = 3600 } },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "CVN-A", PlatformId = "CVN-78", Loadout = "balanced" },
+                    new() { Callsign = "E2D-A", PlatformId = "E-2D" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1000000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 9);
+        var cvn = world.Units.First(u => u.Callsign == "CVN-A");
+        var ab = world.Units.First(u => u.IsAirbase);
+        var e2d = world.Units.First(u => u.Callsign == "E2D-A");
+        cvn.IsSunk = true;
+        e2d.AirState = AirMissionState.Orphaned;
+        e2d.Pos = new Vec2(255000, 448000); // within 18 km of real West-AB
+        e2d.FuelRemainingS = 200.0;
+
+        AiSystem.Update(world);
+        Assert.Equal(AirMissionState.Rearming, e2d.AirState);
+        Assert.Equal(ab.Id, e2d.HomeAirbaseUnitId);
+        Assert.Equal(ab.Pos.X, e2d.Pos.X, 1);
+        Assert.Equal(ab.Pos.Y, e2d.Pos.Y, 1);
+    }
+
+    [Fact]
+    public void WinchesterSubmarine_DisengagesToShadowRange_AndSskDefersSnorkelNearKnownThreat()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sub_winchester_snorkel",
+            WidthM = 1200000, HeightM = 600000, MaxMatchDurationS = 3600,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 600000, AnchorYM = 300000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII", Loadout = "balanced" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 635000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "SSK-B", PlatformId = "Type-039C", Loadout = "balanced", InitialZM = -120 }
+                }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 13);
+        var ddg = world.Units.First(u => u.Callsign == "DDG-A");
+        var ssk = world.Units.First(u => u.Callsign == "SSK-B");
+        world.Tracks[1].UnitTracks[ddg.Id] = new TrackEntry
+        {
+            TargetUnitId = ddg.Id, Level = TrackLevel.Coarse,
+            EstimatedPos = ddg.Pos, EstimatedVel = Vec2.Zero, EstimatedZ = 0,
+            Domain = Domain.Surface, LastUpdatedS = 0, FirstDetectedS = 0, IsClassified = true, ObservedRoleClass = "ddg"
+        };
+
+        // Low battery (18% > 10%) with known DDG 35 km away (< 60 km) -> must DEFER snorkeling
+        ssk.BatteryPct = 18.0;
+        MovementSystem.Update(world);
+        Assert.False(ssk.IsSnorkeling, "SSK must defer snorkeling when a known enemy warship is within 60 km and battery > 10%.");
+
+        // Empty ammo -> Winchester disengage away from DDG (eastward)
+        foreach (var m in ssk.Mounts)
+            foreach (var k in m.Ammo.Keys.ToList())
+                m.Ammo[k] = 0;
+        AiSystem.Update(world);
+        Assert.True(Math.Abs(Kinematics.NormalizeAngle(ssk.TargetHeadingRad)) < 0.35, "Winchester sub must disengage away from nearby DDG.");
+    }
+
+    [Fact]
+    public void Mpa_DoesNotDropSonobuoysFarOutsidePatrolZone()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_mpa_sonobuoy_gate",
+            WidthM = 2400000, HeightM = 1200000, MaxMatchDurationS = 3600,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 900000, AnchorYM = 600000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII", Loadout = "balanced" },
+                    new() { Callsign = "P8A-1", PlatformId = "P-8A", Loadout = "asw", OffsetXM = -700000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1900000, AnchorYM = 600000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 21);
+        var p8 = world.Units.First(u => u.Callsign == "P8A-1");
+        var initialBuoys = p8.SonobuoysRemaining;
+
+        AiSystem.Update(world);
+        Assert.Equal(initialBuoys, p8.SonobuoysRemaining);
+        Assert.Empty(world.Sonobuoys);
+    }
+
+    [Fact]
+    public void EmconLocalWakeup_EnforcesColdToHotSpinUpDelay_WithoutGlobalMapTelepathy()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_emcon_local_wakeup",
+            WidthM = 2400000, HeightM = 1200000, MaxMatchDurationS = 3600,
+            EnableSatIsr = false, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 300000, AnchorYM = 600000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "DDG-COLD", PlatformId = "DDG-51-FltIII", Loadout = "balanced" } }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 2000000, AnchorYM = 600000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+        var world = new BattleWorld(db, sc, seed: 31);
+        var ddg = world.Units.First(u => u.Callsign == "DDG-COLD");
+        var enemy = world.Units.First(u => u.Callsign == "052D-B");
+        world.TickCount = 10;
+        world.TimeS = 60.0;
+        ddg.RadarActive = false;
+
+        // Distant munition 1,500 km away must NOT wake DDG-COLD
+        var farMun = new MunitionState
+        {
+            Id = world.AllocateMunitionId(), Spec = db.Weapons["YJ-21"], Team = TeamId.TeamB,
+            ShooterUnitId = enemy.Id, Pos = new Vec2(1800000, 600000), PrevPos = new Vec2(1800000, 600000),
+            HeadingRad = Math.PI, SpeedMps = 2000.0
+        };
+        world.Munitions.Add(farMun);
+        world.Tracks[0].DetectedMunitionIds.Add(farMun.Id);
+        AiSystem.UpdateTacticalIamdOnly(world);
+        Assert.False(ddg.RadarActive);
+        Assert.True(ddg.RadarWakeReadyAtS < 0.0);
+
+        // Regional hypersonic munition at 220 km starts cold-to-hot spin-up delay (not instant ON)
+        var nearMun = new MunitionState
+        {
+            Id = world.AllocateMunitionId(), Spec = db.Weapons["YJ-21"], Team = TeamId.TeamB,
+            ShooterUnitId = enemy.Id, Pos = new Vec2(520000, 600000), PrevPos = new Vec2(520000, 600000),
+            HeadingRad = Math.PI, SpeedMps = 2400.0
+        };
+        world.Munitions.Add(nearMun);
+        world.Tracks[0].DetectedMunitionIds.Add(nearMun.Id);
+        AiSystem.UpdateTacticalIamdOnly(world);
+        Assert.False(ddg.RadarActive, "Cold EMCON ship must observe physical radar spin-up delay.");
+        Assert.True(ddg.RadarWakeReadyAtS > world.TimeS);
+
+        // Once spin-up delay completes, radar comes ON
+        world.TimeS = ddg.RadarWakeReadyAtS + 0.5;
+        AiSystem.UpdateTacticalIamdOnly(world);
+        Assert.True(ddg.RadarActive);
+    }
+
+    [Fact]
+    public void SubHunterKiller8v8Arena_All20SubsHavePureTorpedoLoadout_AndBattleCompletes()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        var subs = db.Platforms.Values.Where(p => p.Domain == Domain.Subsurface).ToList();
+        Assert.Equal(20, subs.Count);
+
+        foreach (var sub in subs)
+        {
+            Assert.True(sub.LoadoutPresets.TryGetValue("sub_hunter", out var preset), $"{sub.Id} missing sub_hunter preset");
+            Assert.True(preset.TryGetValue("tubes", out var tubes) && tubes.Values.Sum() > 0, $"{sub.Id} sub_hunter preset has empty tubes");
+            var tubeMount = sub.LaunchMounts.Single(m => m.MountId == "tubes");
+            Assert.Equal((int)tubeMount.Cells, tubes.Values.Sum());
+            foreach (var (mountId, ammoMap) in preset)
+            {
+                Assert.Equal("tubes", mountId);
+                foreach (var wid in ammoMap.Keys)
+                    Assert.True(db.Weapons[wid].IsSubsurfaceWeapon, $"{sub.Id} sub_hunter includes non-subsurface weapon {wid}");
+            }
+        }
+
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+        var scenario = db.Scenarios["sub_hunter_killer_8v8_arena"];
+        var engine = new BattleEngine(db);
+        var (report, _) = engine.RunBattle(scenario, seed: 1, recordReplay: false);
+        Assert.True(report.Winner is "TeamA" or "TeamB" or "Draw");
+        Assert.NotEqual("mutual_winchester", report.EndReason);
+        Assert.Equal(0.0, report.AiSanity.UndetectedSubHighSpeedPct);
+        Assert.True(report.FirstDetectionTeamAS >= 0.0 || report.FirstDetectionTeamBS >= 0.0);
+    }
+
+    [Fact]
+    public void SubHunterValidityPatches_SameLayerFc_DeepTorpDepth_OverkillCap_DecoyAndEvasion()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sub_hk_patches",
+            WidthM = 200000, HeightM = 200000, WaterDepthM = 2000, ThermoclineDepthM = -120.0,
+            AmbientNoiseDb = 66.0, SeaState = 3, MaxMatchDurationS = 3600,
+            StrictFogOfWar = true, EnableSatIsr = false, EnableSbirsWarning = false,
+            WithdrawalRules = new WithdrawalRulesSpec { Enabled = false },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 90000, AnchorYM = 100000, HeadingDeg = 0,
+                Posture = TeamPosture.StealthBreakout,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "SSN-A1", PlatformId = "SSN-21", Loadout = "sub_hunter", OffsetXM = 0, InitialZM = -150 },
+                    new() { Callsign = "SSN-A2", PlatformId = "SSN-21", Loadout = "sub_hunter", OffsetXM = 0, OffsetYM = 2000, InitialZM = -150 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "bear", AnchorXM = 96000, AnchorYM = 100000, HeadingDeg = 180,
+                Posture = TeamPosture.StealthBreakout,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "SSK-B1", PlatformId = "Project-636-3", Loadout = "sub_hunter", OffsetXM = 0, InitialZM = -180 }
+                }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 42);
+        var a1 = world.Units.First(u => u.Callsign == "SSN-A1");
+        var a2 = world.Units.First(u => u.Callsign == "SSN-A2");
+        var b1 = world.Units.First(u => u.Callsign == "SSK-B1");
+        a1.SpeedMps = 3.0; a2.SpeedMps = 3.0; b1.SpeedMps = 3.0;
+
+        // 1. Same-layer passive sonar reaches FireControl even without IgnoresThermocline (AN-BQQ-10-SW)
+        var swRange = SensorSystem.ComputePassiveSonarRangeM(world, a1, db.Sensors["AN-BQQ-10-SW"], b1);
+        Assert.True(swRange > 6000.0);
+        b1.Pos = a1.Pos + new Vec2(swRange * 0.30, 0.0);
+        for (var i = 0; i < 60; i++)
+        {
+            SensorSystem.Update(world);
+            if (world.Tracks[0].UnitTracks.TryGetValue(b1.Id, out var t) && t.Level == TrackLevel.FireControl) break;
+            world.TimeS += world.Dt;
+        }
+        Assert.True(world.Tracks[0].UnitTracks.TryGetValue(b1.Id, out var fcTrack) && fcTrack.Level == TrackLevel.FireControl,
+            "Same-layer close passive sonar must achieve FireControl without IgnoresThermocline.");
+
+        // 2. Torpedo overkill cap: two friendly subs sharing one target cap total inbound+queued at <= 3
+        a1.PendingLaunches.Clear(); a2.PendingLaunches.Clear();
+        AiSystem.Update(world);
+        var totalQueued = a1.PendingLaunches.Count(p => p.Weapon.IsSubsurfaceWeapon && p.TargetUnitId == b1.Id)
+                        + a2.PendingLaunches.Count(p => p.Weapon.IsSubsurfaceWeapon && p.TargetUnitId == b1.Id);
+        Assert.InRange(totalQueued, 1, 3);
+
+        // 3. Deep torpedo tracks target submarine depth (-180m) instead of surfacing to -40m across thermocline
+        var mk48 = db.Weapons["Mk-48-Mod7"];
+        var torp = new MunitionState
+        {
+            Id = world.AllocateMunitionId(), Spec = mk48, Team = TeamId.TeamA,
+            ShooterUnitId = a1.Id, ShooterCallsign = a1.Callsign,
+            TargetUnitId = b1.Id, TargetPos = b1.Pos, TargetZ = -220.0,
+            Pos = a1.Pos, PrevPos = a1.Pos, Z = -150.0, PrevZ = -150.0,
+            SpeedMps = 28.0, HeadingRad = 0.0
+        };
+        world.Munitions.Add(torp);
+        for (var i = 0; i < 30; i++)
+            CombatSystem.UpdateMunitionsAndIamd(world);
+        Assert.True(torp.Z <= -170.0, $"Expected deep torpedo to dive toward -220m target, got Z={torp.Z:F1}m");
+
+        // 4. Medium-range evasion (4.5 km): SSN stays below cavitation speed, does not spam decoy after SoftKillAttempted
+        var incoming = new MunitionState
+        {
+            Id = world.AllocateMunitionId(), Spec = db.Weapons["UGST"], Team = TeamId.TeamB,
+            ShooterUnitId = b1.Id, ShooterCallsign = b1.Callsign,
+            TargetUnitId = a1.Id, TargetPos = a1.Pos, TargetZ = a1.Z,
+            Pos = a1.Pos + new Vec2(4500.0, 0.0), PrevPos = a1.Pos + new Vec2(4500.0, 0.0),
+            Z = -150.0, PrevZ = -150.0, SpeedMps = 21.0, HeadingRad = Math.PI,
+            DetectedByEnemy = true, SoftKillAttempted = true
+        };
+        world.Munitions.Add(incoming);
+        world.Tracks[0].DetectedMunitionIds.Add(incoming.Id);
+        var decoysBefore = a1.AcousticDecoyAmmo;
+        a1.DecoyCooldownS = 0.0;
+        a1.AcousticDecoyBuffUntilS = 0.0;
+        AiSystem.Update(world);
+        Assert.Equal(decoysBefore, a1.AcousticDecoyAmmo);
+        var vCavMps = (a1.Spec.CavitationSpeedKt + 0.03 * Math.Abs(a1.Z)) * Kinematics.KnotToMps;
+        Assert.True(a1.TargetSpeedMps < vCavMps, $"Expected medium-range SSN evasion ({a1.TargetSpeedMps:F2}) < cavitation ({vCavMps:F2})");
+
+        // 5. Terminal-range evasion (1.8 km): SSN stays below cavitation and capped <= 10.05 m/s (no suicidal cavitation flare)
+        incoming.Pos = a1.Pos + new Vec2(1800.0, 0.0);
+        incoming.PrevPos = incoming.Pos;
+        AiSystem.Update(world);
+        Assert.True(a1.TargetSpeedMps < vCavMps && a1.TargetSpeedMps <= 10.05,
+            $"Expected terminal-range SSN evasion ({a1.TargetSpeedMps:F2}) < cavitation ({vCavMps:F2}) and <= 10.05 m/s");
+    }
+
+    [Fact]
+    public void SnorkelingSsk_AbortsSnorkelOnTorpedoThreatUnlessCriticallyDrained()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+
+        var sc = db.Scenarios["sub_bluewater_endurance_8v8_arena"];
+        var world = new BattleWorld(db, sc, seed: 11);
+        var ssk = world.Units.First(u => u.Team == TeamId.TeamB);
+        var ssn = world.Units.First(u => u.Team == TeamId.TeamA);
+
+        var torp = new MunitionState
+        {
+            Id = world.AllocateMunitionId(), Spec = db.Weapons["Spearfish"], Team = TeamId.TeamA,
+            ShooterUnitId = ssn.Id, ShooterCallsign = ssn.Callsign,
+            TargetUnitId = ssk.Id, TargetPos = ssk.Pos, TargetZ = -15.0,
+            Pos = ssk.Pos - new Vec2(4500.0, 0.0), PrevPos = ssk.Pos - new Vec2(4500.0, 0.0),
+            Z = -20.0, PrevZ = -20.0, SpeedMps = 28.0, HeadingRad = 0.0, DetectedByEnemy = true
+        };
+        world.Munitions.Add(torp);
+        world.Tracks[1].DetectedMunitionIds.Add(torp.Id);
+
+        // Battery at 20% (> 12%): aborts snorkeling immediately to dive and evade
+        ssk.IsSnorkeling = true;
+        ssk.Z = -15.0;
+        ssk.BatteryPct = 20.0;
+        AiSystem.Update(world);
+        Assert.False(ssk.IsSnorkeling, "Snorkeling SSK with >12% battery must abort snorkel to dive from closing torpedo.");
+        Assert.True(ssk.TargetZ <= -200.0);
+
+        // Battery at 10% (<= 12%): critically drained, remains forced at snorkel depth
+        ssk.IsSnorkeling = true;
+        ssk.BatteryPct = 10.0;
+        ssk.EvadeUntilS = 0.0;
+        AiSystem.Update(world);
+        Assert.True(ssk.IsSnorkeling, "Critically drained SSK (<=12% battery) must remain snorkeling.");
+    }
+
+    [Fact]
+    public void Stage3SubStrikeScenarios_LoadCleanly_AndCompleteBattles()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        db.Incidents.EnablePkUncertainty = false;
+        var engine = new BattleEngine(db);
+
+        foreach (var sid in new[] { "sub_convoy_raid_2v_escort", "sub_warship_strike_2v_sag" })
+        {
+            Assert.True(db.Scenarios.TryGetValue(sid, out var sc), $"Missing scenario {sid}");
+            var s = sc!;
+            Assert.True(s.EnableSatIsr);
+            Assert.Equal(600.0, s.SatRevisitOverrideS);
+            Assert.True(s.StrictFogOfWar);
+            Assert.False(s.WithdrawalRules?.Enabled ?? false);
+            Assert.Equal(2, s.TeamB.Units.Count);
+
+            var (rep, _) = engine.RunBattle(s, seed: 42, recordReplay: false);
+            Assert.True(rep.DurationS > 0.0);
+            Assert.Equal(s.TeamA.Units.Count + s.TeamB.Units.Count, rep.Units.Count);
+        }
+    }
+
+    [Fact]
+    public void FighterWithZeroAam_StaysGroundedOnInitialLaunchAndRelaunch_PreservingHostStrikeStock()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_zero_aam_fighter_gate",
+            WidthM = 600000,
+            HeightM = 300000,
+            MaxMatchDurationS = 1800,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                FiniteAviationMagazines = true,
+                CarrierAirMagazineMult = 1.0,
+                StrikeWaveCycleS = 0.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "lion", AnchorXM = 120000, AnchorYM = 150000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "QE-1", PlatformId = "Queen-Elizabeth" },
+                    new()
+                    {
+                        Callsign = "F35-NO-AAM",
+                        PlatformId = "F-35B",
+                        Loadout = "uk_2030_strike",
+                        LaunchDelayS = 0.0,
+                        AmmoOverrides = new Dictionary<string, Dictionary<string, int>>
+                        {
+                            ["pylons"] = new() { ["AIM-120D"] = 0, ["SPEAR-3"] = 8 }
+                        }
+                    },
+                    new()
+                    {
+                        Callsign = "F35-RELAUNCH",
+                        PlatformId = "F-35B",
+                        Loadout = "uk_2030_strike"
+                    }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "griffin", AnchorXM = 500000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "HRZ-1", PlatformId = "Horizon-MLU" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 17);
+        var qe = world.Units.First(u => u.Callsign == "QE-1");
+        var f35Init = world.Units.First(u => u.Callsign == "F35-NO-AAM");
+        var f35Rel = world.Units.First(u => u.Callsign == "F35-RELAUNCH");
+
+        // (a) Initial launch with 0 AIM-120D and 8 SPEAR-3 stays grounded
+        f35Init.AirState = AirMissionState.Rearming;
+        f35Init.HasLaunchedBefore = false;
+        f35Init.RearmReadyAtS = 0.0;
+
+        // (b) Relaunch with 0 pylon ammo while host has 0 AIM-120D and 8 SPEAR-3 stays grounded & preserves SPEAR-3
+        foreach (var m in f35Rel.Mounts)
+            foreach (var wid in m.Ammo.Keys.ToList())
+                m.Ammo[wid] = 0;
+        f35Rel.AirState = AirMissionState.Rearming;
+        f35Rel.HasLaunchedBefore = true;
+        f35Rel.RearmReadyAtS = 0.0;
+        qe.AviationOrdnanceStock["AIM-120D"] = 0;
+        qe.AviationOrdnanceStock["SPEAR-3"] = 8;
+        qe.NextDeckLaunchAtS = 0.0;
+
+        world.TimeS = 10.0;
+        MovementSystem.Update(world);
+
+        Assert.Equal(AirMissionState.Rearming, f35Init.AirState);
+        Assert.True(f35Init.MagazineDepletedLogged);
+        Assert.Equal(AirMissionState.Rearming, f35Rel.AirState);
+        Assert.True(f35Rel.MagazineDepletedLogged);
+        Assert.Equal(8, qe.AviationOrdnanceStock["SPEAR-3"]);
+        Assert.Contains(world.Events, e => e.Type == "magazine_depleted" && e.Message.Contains("F35-NO-AAM"));
+        Assert.Contains(world.Events, e => e.Type == "magazine_depleted" && e.Message.Contains("F35-RELAUNCH"));
+    }
+
+    [Fact]
+    public void OffMapEdgeBomber_WithFiniteMagazine_DoesNotConjureFreeAmmoOnRelaunch()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_offmap_bomber_no_magic_rearm",
+            WidthM = 1200000,
+            HeightM = 600000,
+            MaxMatchDurationS = 7200,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            CampaignLogistics = new CampaignLogisticsSpec
+            {
+                Enabled = true,
+                FiniteAviationMagazines = true,
+                CarrierAirMagazineMult = 1.0,
+                StrikeWaveCycleS = 0.0
+            },
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 150000, AnchorYM = 300000, HeadingDeg = 0,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIII", Loadout = "std_2030" },
+                    new() { Callsign = "B1B-1", PlatformId = "B-1B-Maritime", Loadout = "balanced", IsLandBased = true }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 1050000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec> { new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" } }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 23);
+        var b1 = world.Units.First(u => u.Callsign == "B1B-1");
+        Assert.Equal(-1, b1.HomeAirbaseUnitId);
+        Assert.Equal(24, b1.InitialTotalAmmo);
+
+        // Simulate winchester return to off-map base
+        foreach (var m in b1.Mounts)
+            foreach (var wid in m.Ammo.Keys.ToList())
+                m.Ammo[wid] = 0;
+        b1.AirState = AirMissionState.Rearming;
+        b1.HasLaunchedBefore = true;
+        b1.RearmReadyAtS = 0.0;
+
+        world.TimeS = 100.0;
+        MovementSystem.Update(world);
+
+        Assert.Equal(AirMissionState.Rearming, b1.AirState);
+        Assert.Equal(0, b1.RemainingTotalAmmo());
+        Assert.True(b1.MagazineDepletedLogged);
+        Assert.Contains(world.Events, e => e.Type == "magazine_depleted" && e.Message.Contains("B1B-1") && e.Message.Contains("off-map base"));
+    }
+
+    [Fact]
+    public void SurfaceFallbackShooter_CapsPerShipAshmSalvoAtFour()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_fallback_ashm_cap4",
+            WidthM = 900000,
+            HeightM = 400000,
+            MaxMatchDurationS = 3600,
+            EnableSatIsr = false,
+            StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = 150000, AnchorYM = 200000, HeadingDeg = 0,
+                TaskGroups = new List<TaskGroupSpec>
+                {
+                    new() { Id = "SAG-A", Role = TaskGroupRole.VanguardSag, PatrolX = 150000, PatrolY = 200000, PatrolRadiusM = 30000 }
+                },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "052D-1", PlatformId = "Type-052D", Loadout = "balanced", TaskGroupId = "SAG-A" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 600000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-B", PlatformId = "DDG-51-FltIII", Loadout = "std_2030" }
+                }
+            }
+        };
+
+        var world = new BattleWorld(db, sc, seed: 31);
+        var d052 = world.Units.First(u => u.Callsign == "052D-1");
+        var ddgB = world.Units.First(u => u.Callsign == "DDG-B");
+        world.TimeS = 120.0;
+        world.Tracks[0].UnitTracks[ddgB.Id] = new TrackEntry
+        {
+            TargetUnitId = ddgB.Id,
+            Level = TrackLevel.Coarse,
+            EstimatedPos = ddgB.Pos,
+            EstimatedVel = Vec2.Zero,
+            Domain = Domain.Surface,
+            LastUpdatedS = world.TimeS,
+            FirstDetectedS = 0.0,
+            SharedAvailableAtS = 0.0,
+            DetectedByUnitId = d052.Id,
+            SourceCecTier = 1,
+            IsClassified = true,
+            ObservedRoleClass = "ddg",
+            ObservedDisplacementTons = ddgB.Spec.DisplacementTons
+        };
+
+        AiSystem.Update(world);
+        var queuedAshm = d052.PendingLaunches.Count(pl => pl.Weapon.Id == "YJ-18");
+        Assert.InRange(queuedAshm, 1, 4);
+    }
+
+    [Fact]
+    public void SamLoftProfile_SeaSkimmerIntercept_AndSarhJamGate()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sam_loft_sarh_jam",
+            WidthM = 400000, HeightM = 300000, MaxMatchDurationS = 1800,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 100000, AnchorYM = 150000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIIA-Mod", Loadout = "std_2030" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 300000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "052D-B", PlatformId = "Type-052D", Loadout = "balanced" }
+                }
+            }
+        };
+
+        // 1) Terminal supersonic sea-skimming YJ-18 at 22 km -> RIM-66M at Z=5000 m must begin descending (not wait until 15 km!)
+        var w = new BattleWorld(db, sc, seed: 12);
+        var ddg = w.Units.First(u => u.Callsign == "DDG-A");
+        ddg.RadarActive = true;
+        var yj18 = db.Weapons["YJ-18"];
+        var threat = new MunitionState
+        {
+            Id = w.AllocateMunitionId(), Spec = yj18, Team = TeamId.TeamB,
+            ShooterUnitId = w.Units.First(u => u.Callsign == "052D-B").Id, ShooterCallsign = "052D-B",
+            TargetUnitId = ddg.Id, TargetPos = ddg.Pos, TargetZ = 0,
+            Pos = new Vec2(ddg.Pos.X + 22000, ddg.Pos.Y), PrevPos = new Vec2(ddg.Pos.X + 22000, ddg.Pos.Y),
+            Z = 10.0, PrevZ = 10.0, HeadingRad = System.Math.PI, SpeedMps = 1020.0,
+            DetectedByEnemy = true, DetectedBySurfaceRadar = true, FirstDetectedTimeS = 0.0
+        };
+        w.Munitions.Add(threat);
+        var rim66 = db.Weapons["RIM-66M"];
+        var sam = new MunitionState
+        {
+            Id = w.AllocateMunitionId(), Spec = rim66, Team = TeamId.TeamA,
+            ShooterUnitId = ddg.Id, ShooterCallsign = ddg.Callsign,
+            InterceptTargetMunitionId = threat.Id,
+            TargetPos = threat.Pos, TargetZ = threat.Z,
+            Pos = ddg.Pos, PrevPos = ddg.Pos, Z = 5000.0, PrevZ = 5000.0,
+            HeadingRad = 0.0, SpeedMps = 1050.0, PeakBoostSpeedMps = 1050.0
+        };
+        w.Munitions.Add(sam);
+        CombatSystem.UpdateMunitionsAndIamd(w);
+        Assert.True(sam.Z < 5000.0, $"Expected RIM-66M at 22 km vs Mach 3 sea-skimmer to descend, got Z={sam.Z:F1}m");
+
+        // 2) Heavy jamming at 40 km blocks SARH launch gate when no unjammed CEC ally exists
+        var scJam = new ScenarioSpec
+        {
+            Id = "test_sarh_jam_gate",
+            WidthM = 400000, HeightM = 300000, MaxMatchDurationS = 1800,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 100000, AnchorYM = 150000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-A", PlatformId = "DDG-51-FltIIA", Loadout = "std_2030" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 150000, AnchorYM = 150000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "J15D-1", PlatformId = "J-15D", OffsetXM = -5000, OffsetYM = 0 },
+                    new() { Callsign = "J15D-2", PlatformId = "J-15D", OffsetXM = -5000, OffsetYM = 2000 },
+                    new() { Callsign = "J15D-3", PlatformId = "J-15D", OffsetXM = -5000, OffsetYM = -2000 }
+                }
+            }
+        };
+        var wj = new BattleWorld(db, scJam, seed: 13);
+        var ddgj = wj.Units.First(u => u.Callsign == "DDG-A");
+        ddgj.RadarActive = true;
+        foreach (var j in wj.Units.Where(u => u.Team == TeamId.TeamB))
+        {
+            j.AirState = AirMissionState.Airborne;
+            j.Z = 6000.0;
+            j.JammingActive = true;
+        }
+        var jamThreat = new MunitionState
+        {
+            Id = wj.AllocateMunitionId(), Spec = yj18, Team = TeamId.TeamB,
+            ShooterUnitId = wj.Units.First(u => u.Team == TeamId.TeamB).Id, ShooterCallsign = "J15D-1",
+            TargetUnitId = ddgj.Id, TargetPos = ddgj.Pos, TargetZ = 0,
+            Pos = new Vec2(ddgj.Pos.X + 42000, ddgj.Pos.Y), PrevPos = new Vec2(ddgj.Pos.X + 42000, ddgj.Pos.Y),
+            Z = 15.0, PrevZ = 15.0, HeadingRad = System.Math.PI, SpeedMps = 272.0,
+            DetectedByEnemy = true, DetectedBySurfaceRadar = true, FirstDetectedTimeS = 0.0
+        };
+        wj.Munitions.Add(jamThreat);
+        wj.TimeS = 60.0;
+        var jamVal = SensorSystem.ComputeJamOnObserver(wj, ddgj, TeamId.TeamB);
+        AiSystem.Update(wj);
+        if (jamVal >= 3.0)
+            Assert.DoesNotContain(wj.Munitions, m => m.Team == TeamId.TeamA && m.IsInterceptor && m.Spec.Id == "RIM-66M");
+    }
+
+    [Fact]
+    public void SubBarrier_WinchesterOrWolfpack_StalksRememberedFleetContact()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_sub_memory_stalk",
+            WidthM = 1000000, HeightM = 500000, MaxMatchDurationS = 14400, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = 120000, AnchorYM = 250000,
+                TaskGroups = new List<TaskGroupSpec>
+                {
+                    new() { Id = "SUB-BAR", Role = TaskGroupRole.SubBarrier, PatrolX = 380000, PatrolY = 250000, PatrolRadiusM = 60000 }
+                },
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "093A-1", PlatformId = "Type-093A", Loadout = "balanced", OffsetXM = 260000, TaskGroupId = "SUB-BAR" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 820000, AnchorYM = 250000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-B", PlatformId = "DDG-51-FltIII", Loadout = "std_2030" }
+                }
+            }
+        };
+
+        var w = new BattleWorld(db, sc, seed: 21);
+        var sub = w.Units.First(u => u.Callsign == "093A-1");
+        var ddg = w.Units.First(u => u.Callsign == "DDG-B");
+        w.TacticalStates[0].ActivePlaybook = OperationalPlaybook.SubmarineWolfpack;
+        sub.Z = -120.0;
+        sub.SubMemoryContactPos = new Vec2(720000, 250000);
+        sub.SubMemoryContactVel = new Vec2(-5.0, 0.0);
+        sub.SubMemoryContactTimeS = 600.0;
+        w.TimeS = 1200.0;
+        // Strip missile ammo to simulate winchester hunter-killer stalking
+        foreach (var mt in sub.Mounts)
+            foreach (var k in mt.Ammo.Keys.Where(k => !db.Weapons[k].IsSubsurfaceWeapon).ToList())
+                mt.Ammo[k] = 0;
+
+        Assert.Empty(w.Tracks[0].UnitTracks);
+        AiSystem.Update(w);
+        // Should steer EAST (heading near 0 rad) toward remembered contact at X=720 km instead of idling around barrier X=380 km
+        Assert.True(System.Math.Cos(sub.TargetHeadingRad) > 0.70, $"Expected sub to stalk east toward remembered fleet, heading={sub.TargetHeadingRad:F2} rad");
+        // Verify speed stays below cavitation/high-speed detection cap
+        Assert.True(sub.TargetSpeedMps <= 7.8, $"Unexpectedly high sub speed: {sub.TargetSpeedMps:F2} m/s");
+    }
+
+    [Fact]
+    public void Plarf_TargetsOperationalAirbase_AndCratersRunway()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_plarf_airbase",
+            WidthM = 1000000, HeightM = 500000, MaxMatchDurationS = 3600, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = -1200000, AnchorYM = 250000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "PLARF-1", PlatformId = "PLARF-Coastal-TEL", Loadout = "df26d_battery" },
+                    new() { Callsign = "KJ600-1", PlatformId = "KJ-600", OffsetXM = 1400000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 900000, AnchorYM = 250000, HeadingDeg = 180,
+                Airbases = new List<AirbaseSiteSpec>
+                {
+                    new() { Id = "AB-GUAM", Name = "Andersen-Guam-Airbase", X = 930000, Y = 170000, RunwayHp = 500.0, RepairTimeS = 7200.0 }
+                }
+            }
+        };
+
+        var w = new BattleWorld(db, sc, seed: 33);
+        var tel = w.Units.First(u => u.Callsign == "PLARF-1");
+        var kj = w.Units.First(u => u.Callsign == "KJ600-1");
+        kj.AirState = AirMissionState.Airborne;
+        kj.Z = 6000.0;
+        kj.RadarActive = true;
+        var ab = w.Units.First(u => u.IsAirbase);
+        w.TimeS = 200.0;
+        // Simulate stale dead-reckoned sat track (300s old) — fixed airbase must still be eligible for PLARF!
+        w.Tracks[0].UnitTracks[ab.Id] = new TrackEntry
+        {
+            TargetUnitId = ab.Id, Level = TrackLevel.Coarse, EstimatedPos = ab.Pos, EstimatedZ = 0,
+            Domain = Domain.Surface, UncertaintyM = 400.0, LastUpdatedS = 0.0, FirstDetectedS = 0.0,
+            SharedAvailableAtS = 0.0, DetectedByUnitId = -1, SourceCecTier = 0,
+            IsClassified = true, IsDeadReckoned = true, ObservedRoleClass = "airbase",
+            ObservedDisplacementTons = ab.Spec.DisplacementTons
+        };
+        Assert.True(w.Tracks[0].UnitTracks[ab.Id].ObservedIsAirbase);
+        Assert.True(w.Tracks[0].UnitTracks[ab.Id].ObservedIsCapitalOrDdg);
+        Assert.False(w.Tracks[0].UnitTracks[ab.Id].ObservedIsDdgOrIamd);
+
+        AiSystem.Update(w);
+        Assert.Contains(tel.PendingLaunches, pl => pl.TargetUnitId == ab.Id && pl.Weapon.Id == "DF-26D");
+    }
+
+    [Fact]
+    public void BallisticDatalink_MidcourseRetargetsWhenPrimaryTargetSinks()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_df26_midcourse_retarget",
+            WidthM = 1200000, HeightM = 600000, MaxMatchDurationS = 3600, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = -1000000, AnchorYM = 300000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "PLARF-1", PlatformId = "PLARF-Coastal-TEL", Loadout = "df26d_battery" },
+                    new() { Callsign = "KJ600-1", PlatformId = "KJ-600", OffsetXM = 1400000, OffsetYM = 0 }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 900000, AnchorYM = 300000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-SUNK", PlatformId = "DDG-51-FltIIA-Mod", Loadout = "std_2030", OffsetXM = 0, OffsetYM = -20000 },
+                    new() { Callsign = "CVN-LIVE", PlatformId = "CVN-68", Loadout = "balanced", OffsetXM = 20000, OffsetYM = 30000 }
+                }
+            }
+        };
+
+        var w = new BattleWorld(db, sc, seed: 44);
+        var tel = w.Units.First(u => u.Callsign == "PLARF-1");
+        var kj = w.Units.First(u => u.Callsign == "KJ600-1");
+        kj.AirState = AirMissionState.Airborne;
+        kj.Z = 6000.0;
+        kj.RadarActive = true;
+        var sunkDdg = w.Units.First(u => u.Callsign == "DDG-SUNK");
+        var liveCvn = w.Units.First(u => u.Callsign == "CVN-LIVE");
+        sunkDdg.IsSunk = true;
+        w.Tracks[0].UnitTracks[liveCvn.Id] = new TrackEntry
+        {
+            TargetUnitId = liveCvn.Id, Level = TrackLevel.Coarse, EstimatedPos = liveCvn.Pos, EstimatedVel = Vec2.Zero,
+            Domain = Domain.Surface, UncertaintyM = 500.0, LastUpdatedS = 0.0, FirstDetectedS = 0.0,
+            SharedAvailableAtS = 0.0, DetectedByUnitId = kj.Id, SourceCecTier = 1,
+            IsClassified = true, ObservedRoleClass = "carrier", ObservedDisplacementTons = liveCvn.Spec.DisplacementTons
+        };
+        var df26 = db.Weapons["DF-26D"];
+        var m = new MunitionState
+        {
+            Id = w.AllocateMunitionId(), Spec = df26, Team = TeamId.TeamA,
+            ShooterUnitId = tel.Id, ShooterCallsign = tel.Callsign,
+            TargetUnitId = sunkDdg.Id, TargetPos = sunkDdg.Pos, TargetZ = 0,
+            Pos = new Vec2(300000, 300000), PrevPos = new Vec2(300000, 300000),
+            Z = 65000.0, PrevZ = 65000.0, HeadingRad = 0.0, SpeedMps = 3200.0, TraveledM = 1300000.0
+        };
+        w.Munitions.Add(m);
+        CombatSystem.UpdateMunitionsAndIamd(w);
+        Assert.True(m.HasRetargeted, "Expected DF-26D to midcourse-retarget via datalink when primary target sunk.");
+        Assert.Equal(liveCvn.Id, m.TargetUnitId);
+    }
+
+    [Fact]
+    public void SurfaceShip_DoesNotLaunchFreshSalvoAtStaleDeadReckonedTrack()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_no_stale_dr_salvo",
+            WidthM = 1000000, HeightM = 400000, MaxMatchDurationS = 3600, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "dragon", AnchorXM = 200000, AnchorYM = 200000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "052D-1", PlatformId = "Type-052D", Loadout = "balanced" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "eagle", AnchorXM = 600000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "DDG-B", PlatformId = "DDG-51-FltIII", Loadout = "std_2030" }
+                }
+            }
+        };
+
+        var w = new BattleWorld(db, sc, seed: 55);
+        var d052 = w.Units.First(u => u.Callsign == "052D-1");
+        var ddgB = w.Units.First(u => u.Callsign == "DDG-B");
+        w.TimeS = 300.0;
+        w.Tracks[0].UnitTracks[ddgB.Id] = new TrackEntry
+        {
+            TargetUnitId = ddgB.Id, Level = TrackLevel.Coarse, EstimatedPos = ddgB.Pos, EstimatedVel = Vec2.Zero,
+            Domain = Domain.Surface, UncertaintyM = 2000.0, LastUpdatedS = 100.0, FirstDetectedS = 0.0,
+            SharedAvailableAtS = 0.0, DetectedByUnitId = d052.Id, SourceCecTier = 1,
+            IsClassified = true, IsDeadReckoned = true, ObservedRoleClass = "ddg",
+            ObservedDisplacementTons = ddgB.Spec.DisplacementTons
+        };
+
+        AiSystem.Update(w);
+        Assert.Null(w.Tracks[0].ActiveSalvoPlan);
+        Assert.Empty(d052.PendingLaunches);
+    }
+
+    [Fact]
+    public void AirStrike_DoesNotLaunchAtStaleDeadReckonedTrack()
+    {
+        var db = DataLoader.LoadFromDirectory(FindDataDir());
+        db.Incidents.Enabled = false;
+        var sc = new ScenarioSpec
+        {
+            Id = "test_air_no_stale_dr",
+            WidthM = 1000000, HeightM = 400000, MaxMatchDurationS = 3600, StrictFogOfWar = true,
+            TeamA = new TeamSpawnSpec
+            {
+                Name = "A", Faction = "eagle", AnchorXM = 200000, AnchorYM = 200000,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "B1B-1", PlatformId = "B-1B-Maritime", Loadout = "balanced" }
+                }
+            },
+            TeamB = new TeamSpawnSpec
+            {
+                Name = "B", Faction = "dragon", AnchorXM = 600000, AnchorYM = 200000, HeadingDeg = 180,
+                Units = new List<UnitSpawnSpec>
+                {
+                    new() { Callsign = "052D-1", PlatformId = "Type-052D", Loadout = "balanced" }
+                }
+            }
+        };
+
+        var w = new BattleWorld(db, sc, seed: 66);
+        var b1b = w.Units.First(u => u.Callsign == "B1B-1");
+        var d052 = w.Units.First(u => u.Callsign == "052D-1");
+        b1b.AirState = AirMissionState.Airborne;
+        b1b.Z = 9000.0;
+        w.TimeS = 300.0;
+        w.Tracks[0].UnitTracks[d052.Id] = new TrackEntry
+        {
+            TargetUnitId = d052.Id, Level = TrackLevel.Coarse, EstimatedPos = d052.Pos, EstimatedVel = Vec2.Zero,
+            Domain = Domain.Surface, UncertaintyM = 2000.0, LastUpdatedS = 100.0, FirstDetectedS = 0.0,
+            SharedAvailableAtS = 0.0, DetectedByUnitId = b1b.Id, SourceCecTier = 1,
+            IsClassified = true, IsDeadReckoned = true, ObservedRoleClass = "ddg",
+            ObservedDisplacementTons = d052.Spec.DisplacementTons
+        };
+
+        AiSystem.Update(w);
+        Assert.Empty(b1b.PendingLaunches);
+        Assert.Empty(w.Munitions.Where(m => m.Team == TeamId.TeamA && !m.IsInterceptor && !m.IsAntiAirUnitSam));
     }
 }

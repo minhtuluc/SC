@@ -1,0 +1,3134 @@
+{
+  "id": "chain_b_coalition_2030_longwar",
+  "name": "Chain B Coalition Long-War — Shattered Chains 2030-2032 (Calendar-Day Driven)",
+  "description": "5-node 2v2 superpower coalition campaign driven by real calendar days (30/45/60/75d dynamic operational pauses), 3-phase defense industrial mobilization (Days 1-90 / 91-270 / 271+), OSINT-refined Q1/2030 Day-1 ORBAT (198 Dragon+Bear vs 120 Eagle+Crane), and complete 24-month shipbuilding/airframe/ordnance pipelines (CVN-004, CVN-80, LHA-9, FFG-62/63, 055/052D/054B/095/093B/039C, 885M/22350/20385, New-FFM/Taigei). Zero artificial balance multipliers.",
+  "turn_days": 30,
+  "max_turns": 18,
+  "external_supply_factor": 0.0,
+  "start_node_index": 0,
+  "anti_stalemate": {
+    "min_ready_combat_ships_for_battle": 4,
+    "min_ammo_fraction_for_battle": 0.2,
+    "blockade_penalty_inner": 0.12,
+    "blockade_penalty_home": 0.25,
+    "home_blockade_extra_repair_turns": 1,
+    "airbase_regen_quiet_pct": 35.0,
+    "airbase_regen_attacked_pct": 20.0,
+    "fleet_collapse_value_ratio": 0.22,
+    "fleet_collapse_min_ships": 5,
+    "fleet_collapse_consecutive_turns": 2,
+    "logistics_collapse_ammo_ratio": 0.1,
+    "logistics_collapse_consecutive_turns": 2,
+    "strategic_victory_margin_points": 12.0,
+    "draw_margin_points": 3.5,
+    "home_blockade_extra_repair_days": 30,
+    "airbase_regen_quiet_per30_days": 40.0,
+    "airbase_regen_attacked_per30_days": 20.0
+  },
+  "repair_rules": {
+    "tier0_min_hull_pct": 85.0,
+    "tier0_min_subsystem_pct": 75.0,
+    "tier1_min_hull_pct": 65.0,
+    "tier1_min_subsystem_pct": 50.0,
+    "tier2_min_hull_pct": 40.0,
+    "tier2_min_subsystem_pct": 50.0,
+    "field_heal_away_pct": 15.0,
+    "tier1_turns_small": 1,
+    "tier1_turns_medium": 1,
+    "tier1_turns_capital": 2,
+    "tier2_turns_small": 2,
+    "tier2_turns_medium": 3,
+    "tier2_turns_capital": 4,
+    "tier3_turns_small": 3,
+    "tier3_turns_medium": 5,
+    "tier3_turns_capital": 8,
+    "away_transit_extra_turns": 1,
+    "tier1_days_small": 20,
+    "tier1_days_medium": 28,
+    "tier1_days_capital": 45,
+    "tier2_days_small": 60,
+    "tier2_days_medium": 90,
+    "tier2_days_capital": 140,
+    "tier3_days_small": 120,
+    "tier3_days_medium": 180,
+    "tier3_days_capital": 270,
+    "away_transit_days": 15,
+    "local_dock_transit_days": 5
+  },
+  "team_a": {
+    "name": "Dragon + Bear Coalition (PLAN/PLAAF/PLARF + TOF/VKS)",
+    "faction": "dragon",
+    "gdp_nominal_trillion": 25.0,
+    "gdp_ppp_trillion": 52.0,
+    "autonomy_index": 0.95,
+    "prewar_defense_budget_ppp_b": 540.0,
+    "base_drydock_slots": 15,
+    "wartime_drydock_slots": 24,
+    "nuclear_drydock_slots": 4,
+    "wartime_surge_turn": 4,
+    "wartime_surge_mult": 2.0,
+    "wartime_repair_speed_reduction": 0.25,
+    "away_transit_extra_turns_override": 1,
+    "away_transit_threshold_node_index": 1,
+    "export_requisition_turn": 99,
+    "export_requisition_ordnance_bonus": {},
+    "export_requisition_ships": [],
+    "initial_ships": [
+      {
+        "platform_id": "CV-18-Fujian",
+        "count": 1,
+        "callsign_prefix": "CV18-FJ",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "CV-17-Shandong",
+        "count": 1,
+        "callsign_prefix": "CV17-SD",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "CV-17-Shandong",
+        "count": 1,
+        "callsign_prefix": "CV16-LN",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-076",
+        "count": 1,
+        "callsign_prefix": "T076-SC",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 7,
+        "callsign_prefix": "055B2",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 8,
+        "callsign_prefix": "055",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 32,
+        "callsign_prefix": "052D",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-052C",
+        "count": 5,
+        "callsign_prefix": "052C",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 7,
+        "callsign_prefix": "054B",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-054A",
+        "count": 32,
+        "callsign_prefix": "054A",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-056A",
+        "count": 16,
+        "callsign_prefix": "056A",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-022",
+        "count": 10,
+        "callsign_prefix": "T022",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "USV-CN-Armed",
+        "count": 10,
+        "callsign_prefix": "USVCN",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-095",
+        "count": 1,
+        "callsign_prefix": "T095",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-093B",
+        "count": 8,
+        "callsign_prefix": "093B",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-093A",
+        "count": 4,
+        "callsign_prefix": "093A",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-039C",
+        "count": 10,
+        "callsign_prefix": "039C",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Type-039B",
+        "count": 10,
+        "callsign_prefix": "039B",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 6,
+        "callsign_prefix": "T901",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Project-885M",
+        "count": 2,
+        "callsign_prefix": "YASEN",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-949A",
+        "count": 2,
+        "callsign_prefix": "OSCAR",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-971M",
+        "count": 1,
+        "callsign_prefix": "AKULA",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-636-3",
+        "count": 2,
+        "callsign_prefix": "KILO",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-22350",
+        "count": 1,
+        "callsign_prefix": "GORSH",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-1155M",
+        "count": 1,
+        "callsign_prefix": "SHAP",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-20385",
+        "count": 2,
+        "callsign_prefix": "GREM",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "RU-AOE",
+        "ready_on_turn": 1,
+        "ally_faction": "bear"
+      }
+    ],
+    "surge_queue": [
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-S",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 2,
+        "callsign_prefix": "052D-S1",
+        "ready_on_day": 45
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 2,
+        "callsign_prefix": "052D-S2",
+        "ready_on_day": 75
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-S3",
+        "ready_on_day": 105
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-S",
+        "ready_on_day": 75
+      },
+      {
+        "platform_id": "Type-054A",
+        "count": 4,
+        "callsign_prefix": "054A-S",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "Type-095",
+        "count": 1,
+        "callsign_prefix": "T095-S",
+        "ready_on_day": 90
+      },
+      {
+        "platform_id": "Type-093B",
+        "count": 1,
+        "callsign_prefix": "093B-S",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 2,
+        "callsign_prefix": "T901-S",
+        "ready_on_day": 45
+      },
+      {
+        "platform_id": "Project-1155M",
+        "count": 1,
+        "callsign_prefix": "UDAL-S",
+        "ready_on_day": 75,
+        "ally_faction": "bear"
+      }
+    ],
+    "pipeline_queue": [
+      {
+        "platform_id": "CVN-004",
+        "count": 1,
+        "callsign_prefix": "CVN004",
+        "ready_on_day": 480
+      },
+      {
+        "platform_id": "Type-076",
+        "count": 1,
+        "callsign_prefix": "T076-P1",
+        "ready_on_day": 210
+      },
+      {
+        "platform_id": "Type-076",
+        "count": 1,
+        "callsign_prefix": "T076-P2",
+        "ready_on_day": 630
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-P1",
+        "ready_on_day": 180
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-P2",
+        "ready_on_day": 330
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-P3",
+        "ready_on_day": 480
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-P4",
+        "ready_on_day": 600
+      },
+      {
+        "platform_id": "Type-055",
+        "count": 1,
+        "callsign_prefix": "055B2-P5",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P1",
+        "ready_on_day": 120
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P2",
+        "ready_on_day": 210
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P3",
+        "ready_on_day": 300
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P4",
+        "ready_on_day": 390
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P5",
+        "ready_on_day": 480
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P6",
+        "ready_on_day": 570
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P7",
+        "ready_on_day": 660
+      },
+      {
+        "platform_id": "Type-052D",
+        "count": 1,
+        "callsign_prefix": "052D-P8",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P1",
+        "ready_on_day": 150
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P2",
+        "ready_on_day": 270
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P3",
+        "ready_on_day": 390
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P4",
+        "ready_on_day": 510
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P5",
+        "ready_on_day": 600
+      },
+      {
+        "platform_id": "Type-054B",
+        "count": 1,
+        "callsign_prefix": "054B-P6",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Type-054A",
+        "count": 1,
+        "callsign_prefix": "054A-P1",
+        "ready_on_day": 240
+      },
+      {
+        "platform_id": "Type-054A",
+        "count": 1,
+        "callsign_prefix": "054A-P2",
+        "ready_on_day": 450
+      },
+      {
+        "platform_id": "Type-054A",
+        "count": 1,
+        "callsign_prefix": "054A-P3",
+        "ready_on_day": 660
+      },
+      {
+        "platform_id": "Type-095",
+        "count": 1,
+        "callsign_prefix": "T095-P1",
+        "ready_on_day": 270
+      },
+      {
+        "platform_id": "Type-095",
+        "count": 1,
+        "callsign_prefix": "T095-P2",
+        "ready_on_day": 600
+      },
+      {
+        "platform_id": "Type-093B",
+        "count": 1,
+        "callsign_prefix": "093B-P1",
+        "ready_on_day": 180
+      },
+      {
+        "platform_id": "Type-093B",
+        "count": 1,
+        "callsign_prefix": "093B-P2",
+        "ready_on_day": 420
+      },
+      {
+        "platform_id": "Type-093B",
+        "count": 1,
+        "callsign_prefix": "093B-P3",
+        "ready_on_day": 660
+      },
+      {
+        "platform_id": "Type-039C",
+        "count": 1,
+        "callsign_prefix": "039C-P1",
+        "ready_on_day": 180
+      },
+      {
+        "platform_id": "Type-039C",
+        "count": 1,
+        "callsign_prefix": "039C-P2",
+        "ready_on_day": 360
+      },
+      {
+        "platform_id": "Type-039C",
+        "count": 1,
+        "callsign_prefix": "039C-P3",
+        "ready_on_day": 540
+      },
+      {
+        "platform_id": "Type-039C",
+        "count": 1,
+        "callsign_prefix": "039C-P4",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "T901-P1",
+        "ready_on_day": 240
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "T901-P2",
+        "ready_on_day": 480
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "T901-P3",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "USV-CN-Armed",
+        "count": 3,
+        "callsign_prefix": "USVCN-P1",
+        "ready_on_day": 180
+      },
+      {
+        "platform_id": "USV-CN-Armed",
+        "count": 3,
+        "callsign_prefix": "USVCN-P2",
+        "ready_on_day": 360
+      },
+      {
+        "platform_id": "USV-CN-Armed",
+        "count": 3,
+        "callsign_prefix": "USVCN-P3",
+        "ready_on_day": 540
+      },
+      {
+        "platform_id": "USV-CN-Armed",
+        "count": 3,
+        "callsign_prefix": "USVCN-P4",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Project-885M",
+        "count": 1,
+        "callsign_prefix": "YASEN-P",
+        "ready_on_day": 480,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-949A",
+        "count": 1,
+        "callsign_prefix": "OSCAR-P",
+        "ready_on_day": 360,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-971M",
+        "count": 1,
+        "callsign_prefix": "AKULA-P",
+        "ready_on_day": 540,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-636-3",
+        "count": 1,
+        "callsign_prefix": "KILO-P",
+        "ready_on_day": 420,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-22350",
+        "count": 1,
+        "callsign_prefix": "GORSH-P1",
+        "ready_on_day": 300,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-22350",
+        "count": 1,
+        "callsign_prefix": "GORSH-P2",
+        "ready_on_day": 660,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-20385",
+        "count": 1,
+        "callsign_prefix": "GREM-P1",
+        "ready_on_day": 270,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Project-20385",
+        "count": 1,
+        "callsign_prefix": "GREM-P2",
+        "ready_on_day": 600,
+        "ally_faction": "bear"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "RU-AOE-P",
+        "ready_on_day": 540,
+        "ally_faction": "bear"
+      }
+    ],
+    "initial_airframes": {
+      "J-35": 52,
+      "J-15T": 90,
+      "J-15D": 20,
+      "KJ-600": 10,
+      "GJ-21": 28,
+      "Z-20F": 64,
+      "J-20": 180,
+      "J-16": 150,
+      "J-10C": 80,
+      "H-6J-Maritime": 48,
+      "KJ-500": 20,
+      "KJ-3000": 4,
+      "Y-8Q": 28,
+      "WZ-7-ISR": 24,
+      "WZ-9": 8,
+      "Tu-22M3M": 10,
+      "MiG-31BM": 6,
+      "Su-35S": 10,
+      "Su-57": 4,
+      "Tu-142M": 4,
+      "Il-22PP": 1,
+      "Ka-27M": 4,
+      "Orion-ISR": 2
+    },
+    "airframe_production": [
+      {
+        "platform_id": "J-20",
+        "phase1_per30_days": 4.5,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 9.0,
+        "max_reinforcement_total": 140,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "J-35",
+        "phase1_per30_days": 3.0,
+        "phase2_per30_days": 4.5,
+        "phase3_per30_days": 6.5,
+        "max_reinforcement_total": 100,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "J-16",
+        "phase1_per30_days": 3.5,
+        "phase2_per30_days": 5.0,
+        "phase3_per30_days": 7.0,
+        "max_reinforcement_total": 110,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "J-15T",
+        "phase1_per30_days": 2.0,
+        "phase2_per30_days": 3.0,
+        "phase3_per30_days": 4.5,
+        "max_reinforcement_total": 65,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "J-15D",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.6,
+        "phase3_per30_days": 0.9,
+        "max_reinforcement_total": 12,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "J-10C",
+        "phase1_per30_days": 1.5,
+        "phase2_per30_days": 2.5,
+        "phase3_per30_days": 3.5,
+        "max_reinforcement_total": 50,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "GJ-21",
+        "phase1_per30_days": 2.0,
+        "phase2_per30_days": 3.5,
+        "phase3_per30_days": 5.5,
+        "max_reinforcement_total": 80,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Z-20F",
+        "phase1_per30_days": 3.5,
+        "phase2_per30_days": 5.0,
+        "phase3_per30_days": 7.0,
+        "max_reinforcement_total": 110,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "KJ-600",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.6,
+        "phase3_per30_days": 0.8,
+        "max_reinforcement_total": 10,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "KJ-500",
+        "phase1_per30_days": 0.6,
+        "phase2_per30_days": 0.8,
+        "phase3_per30_days": 1.2,
+        "max_reinforcement_total": 16,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Y-8Q",
+        "phase1_per30_days": 0.6,
+        "phase2_per30_days": 0.9,
+        "phase3_per30_days": 1.2,
+        "max_reinforcement_total": 18,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "H-6J-Maritime",
+        "phase1_per30_days": 0.6,
+        "phase2_per30_days": 1.0,
+        "phase3_per30_days": 1.5,
+        "max_reinforcement_total": 22,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "WZ-7-ISR",
+        "phase1_per30_days": 1.5,
+        "phase2_per30_days": 2.2,
+        "phase3_per30_days": 3.0,
+        "max_reinforcement_total": 45,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "WZ-9",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.6,
+        "phase3_per30_days": 0.8,
+        "max_reinforcement_total": 12,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Su-35S",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.5,
+        "phase3_per30_days": 0.6,
+        "max_reinforcement_total": 10,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Su-57",
+        "phase1_per30_days": 0.3,
+        "phase2_per30_days": 0.4,
+        "phase3_per30_days": 0.5,
+        "max_reinforcement_total": 8,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Ka-27M",
+        "phase1_per30_days": 0.3,
+        "phase2_per30_days": 0.4,
+        "phase3_per30_days": 0.5,
+        "max_reinforcement_total": 8,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Orion-ISR",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.6,
+        "phase3_per30_days": 0.8,
+        "max_reinforcement_total": 12,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "Tu-22M3M",
+        "phase1_per30_days": 0.25,
+        "phase2_per30_days": 0.3,
+        "phase3_per30_days": 0.3,
+        "max_reinforcement_total": 5,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "MiG-31BM",
+        "phase1_per30_days": 0.25,
+        "phase2_per30_days": 0.25,
+        "phase3_per30_days": 0.25,
+        "max_reinforcement_total": 4,
+        "is_external_import": false
+      }
+    ],
+    "initial_ordnance_stock": {
+      "HHQ-9": 260,
+      "HHQ-9B": 1800,
+      "HHQ-9C": 680,
+      "HQ-29": 160,
+      "FM-3000N": 1800,
+      "HHQ-16C": 1200,
+      "HHQ-16F": 360,
+      "HHQ-10": 1100,
+      "YJ-18": 720,
+      "YJ-12-Air": 420,
+      "YJ-83J": 520,
+      "YJ-83K": 420,
+      "YJ-62": 120,
+      "YJ-9-Light": 120,
+      "YJ-21": 120,
+      "YJ-21-Air": 60,
+      "YJ-15": 160,
+      "YJ-17": 64,
+      "YJ-19": 48,
+      "YJ-20": 64,
+      "YJ-91-ARM": 320,
+      "PL-15": 1600,
+      "PL-17": 120,
+      "DF-21D": 240,
+      "DF-17": 180,
+      "DF-26D": 260,
+      "DF-27": 40,
+      "Yu-6": 440,
+      "Yu-7": 500,
+      "Yu-8": 400,
+      "3M22": 64,
+      "P-800-Oniks": 96,
+      "3M54": 140,
+      "P-700-Granit": 24,
+      "Kh-32": 54,
+      "Kh-47M2": 10,
+      "Kh-69": 24,
+      "Kh-35U-Air": 70,
+      "Kh-31P": 48,
+      "R-37M": 80,
+      "R-77M": 140,
+      "9M96E2": 100,
+      "9M100": 160,
+      "UGST": 120,
+      "VA-111": 24,
+      "MTT-324": 80,
+      "91RT2": 40
+    },
+    "ordnance_production": [
+      {
+        "weapon_id": "HHQ-9B",
+        "phase1_per30_days": 50,
+        "phase2_per30_days": 85,
+        "phase3_per30_days": 120,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "HHQ-9C",
+        "phase1_per30_days": 30,
+        "phase2_per30_days": 52,
+        "phase3_per30_days": 80,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "HQ-29",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 8.5,
+        "phase3_per30_days": 12.5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "FM-3000N",
+        "phase1_per30_days": 80,
+        "phase2_per30_days": 140,
+        "phase3_per30_days": 200,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "HHQ-16C",
+        "phase1_per30_days": 60,
+        "phase2_per30_days": 100,
+        "phase3_per30_days": 140,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "HHQ-16F",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 34,
+        "phase3_per30_days": 48,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "HHQ-10",
+        "phase1_per30_days": 60,
+        "phase2_per30_days": 100,
+        "phase3_per30_days": 140,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-18",
+        "phase1_per30_days": 30,
+        "phase2_per30_days": 50,
+        "phase3_per30_days": 75,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "YJ-12-Air",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 35,
+        "phase3_per30_days": 50,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "YJ-15",
+        "phase1_per30_days": 15,
+        "phase2_per30_days": 25,
+        "phase3_per30_days": 36,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-21",
+        "phase1_per30_days": 8,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 20,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-21-Air",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-20",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 8,
+        "phase3_per30_days": 12.5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-19",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-17",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-91-ARM",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 32,
+        "phase3_per30_days": 45,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-83J",
+        "phase1_per30_days": 24,
+        "phase2_per30_days": 38,
+        "phase3_per30_days": 52,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "YJ-83K",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 32,
+        "phase3_per30_days": 45,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "PL-15",
+        "phase1_per30_days": 100,
+        "phase2_per30_days": 160,
+        "phase3_per30_days": 220,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "PL-17",
+        "phase1_per30_days": 8,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 20,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "DF-26D",
+        "phase1_per30_days": 10,
+        "phase2_per30_days": 16,
+        "phase3_per30_days": 25,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "DF-21D",
+        "phase1_per30_days": 10,
+        "phase2_per30_days": 16,
+        "phase3_per30_days": 25,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "DF-17",
+        "phase1_per30_days": 10,
+        "phase2_per30_days": 15,
+        "phase3_per30_days": 23,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "DF-27",
+        "phase1_per30_days": 2,
+        "phase2_per30_days": 3.5,
+        "phase3_per30_days": 5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Yu-6",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 32,
+        "phase3_per30_days": 45,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "Yu-7",
+        "phase1_per30_days": 25,
+        "phase2_per30_days": 40,
+        "phase3_per30_days": 55,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Yu-8",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 32,
+        "phase3_per30_days": 45,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "3M22",
+        "phase1_per30_days": 3,
+        "phase2_per30_days": 4,
+        "phase3_per30_days": 5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "P-800-Oniks",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 8,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "3M54",
+        "phase1_per30_days": 10,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 16,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Kh-32",
+        "phase1_per30_days": 3,
+        "phase2_per30_days": 4,
+        "phase3_per30_days": 5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Kh-47M2",
+        "phase1_per30_days": 1,
+        "phase2_per30_days": 1.3,
+        "phase3_per30_days": 1.7,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Kh-69",
+        "phase1_per30_days": 1.5,
+        "phase2_per30_days": 2,
+        "phase3_per30_days": 2.5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Kh-35U-Air",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 5.5,
+        "phase3_per30_days": 7,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Kh-31P",
+        "phase1_per30_days": 3,
+        "phase2_per30_days": 4,
+        "phase3_per30_days": 5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "R-37M",
+        "phase1_per30_days": 6,
+        "phase2_per30_days": 8,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "R-77M",
+        "phase1_per30_days": 10,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 16,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "9M96E2",
+        "phase1_per30_days": 7,
+        "phase2_per30_days": 9,
+        "phase3_per30_days": 12,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "9M100",
+        "phase1_per30_days": 12,
+        "phase2_per30_days": 16,
+        "phase3_per30_days": 20,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "UGST",
+        "phase1_per30_days": 6,
+        "phase2_per30_days": 8,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "VA-111",
+        "phase1_per30_days": 1,
+        "phase2_per30_days": 1.5,
+        "phase3_per30_days": 2,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "MTT-324",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 8,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "91RT2",
+        "phase1_per30_days": 2,
+        "phase2_per30_days": 3,
+        "phase3_per30_days": 4,
+        "is_external_import": false,
+        "is_strategic": false
+      }
+    ],
+    "untracked_utility_weapons": [
+      "H-PJ-11",
+      "LW-30N-HEL",
+      "LY-1",
+      "3M89M-CIWS",
+      "AK-630M",
+      "57E6M-Pantsir"
+    ],
+    "scarcity_downgrade_ratio": 0.25,
+    "ally_faction": "bear",
+    "ally_attrition_cap_ratio": 0.55,
+    "phase2_drydock_slots": 19,
+    "phase3_drydock_slots": 24,
+    "phase3_nuclear_drydock_slots": 5,
+    "phase2_start_day": 91,
+    "phase3_start_day": 271,
+    "phase2_repair_speed_reduction": 0.15,
+    "phase3_repair_speed_reduction": 0.25,
+    "away_transit_days_override": 15
+  },
+  "team_b": {
+    "name": "Eagle + Crane Coalition (US INDOPACOM + JMSDF/JASDF)",
+    "faction": "eagle",
+    "gdp_nominal_trillion": 36.5,
+    "gdp_ppp_trillion": 36.5,
+    "autonomy_index": 0.9,
+    "prewar_defense_budget_ppp_b": 920.0,
+    "base_drydock_slots": 7,
+    "wartime_drydock_slots": 11,
+    "nuclear_drydock_slots": 4,
+    "wartime_surge_turn": 5,
+    "wartime_surge_mult": 1.85,
+    "wartime_repair_speed_reduction": 0.2,
+    "away_transit_extra_turns_override": 2,
+    "away_transit_threshold_node_index": 0,
+    "export_requisition_turn": 99,
+    "export_requisition_ordnance_bonus": {},
+    "export_requisition_ships": [],
+    "initial_ships": [
+      {
+        "platform_id": "CVN-78",
+        "count": 1,
+        "callsign_prefix": "CVN78",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "CVN-68",
+        "count": 3,
+        "callsign_prefix": "CVN",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "LHA-8",
+        "count": 2,
+        "callsign_prefix": "LHA",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "CG-47-Mod",
+        "count": 1,
+        "callsign_prefix": "CG",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDG-1000-CPS",
+        "count": 2,
+        "callsign_prefix": "DDG1K",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 7,
+        "callsign_prefix": "DDG3",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "count": 16,
+        "callsign_prefix": "DDG2M",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDG-51-FltIIA",
+        "count": 8,
+        "callsign_prefix": "DDG2A",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDG-51-FltI-II",
+        "count": 4,
+        "callsign_prefix": "DDG1",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "SSN-774-BlkV",
+        "count": 4,
+        "callsign_prefix": "SSNV",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "SSN-774-BlkI-IV",
+        "count": 16,
+        "callsign_prefix": "SSN",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "SSN-21",
+        "count": 2,
+        "callsign_prefix": "SSN21",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 7,
+        "callsign_prefix": "TAO",
+        "ready_on_turn": 1
+      },
+      {
+        "platform_id": "DDH-183-Mod",
+        "count": 1,
+        "callsign_prefix": "KAGA",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "ASEV-2027",
+        "count": 1,
+        "callsign_prefix": "ASEV",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "DDG-179",
+        "count": 3,
+        "callsign_prefix": "MAYA",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "DD-119",
+        "count": 6,
+        "callsign_prefix": "ASAHI",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "FFM-1",
+        "count": 4,
+        "callsign_prefix": "MOGAMI",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "New-FFM",
+        "count": 2,
+        "callsign_prefix": "NFFM",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "SS-513",
+        "count": 6,
+        "callsign_prefix": "TAIGEI",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 2,
+        "callsign_prefix": "JP-AOE",
+        "ready_on_turn": 1,
+        "ally_faction": "crane"
+      }
+    ],
+    "surge_queue": [
+      {
+        "platform_id": "CVN-68",
+        "count": 1,
+        "callsign_prefix": "CVN-S",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "CVN-78",
+        "count": 1,
+        "callsign_prefix": "CVN79",
+        "ready_on_day": 120
+      },
+      {
+        "platform_id": "LHA-8",
+        "count": 1,
+        "callsign_prefix": "LHA-S",
+        "ready_on_day": 150
+      },
+      {
+        "platform_id": "DDG-1000-CPS",
+        "count": 1,
+        "callsign_prefix": "DDG1K-S",
+        "ready_on_day": 150
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 1,
+        "callsign_prefix": "DDG3-S",
+        "ready_on_day": 90
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "count": 3,
+        "callsign_prefix": "DDG2M-S1",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "count": 2,
+        "callsign_prefix": "DDG2M-S2",
+        "ready_on_day": 120
+      },
+      {
+        "platform_id": "DDG-51-FltIIA",
+        "count": 2,
+        "callsign_prefix": "DDG2A-S",
+        "ready_on_day": 90
+      },
+      {
+        "platform_id": "SSN-774-BlkI-IV",
+        "count": 2,
+        "callsign_prefix": "SSN-S1",
+        "ready_on_day": 60
+      },
+      {
+        "platform_id": "SSN-774-BlkI-IV",
+        "count": 2,
+        "callsign_prefix": "SSN-S2",
+        "ready_on_day": 105
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 2,
+        "callsign_prefix": "TAO-S",
+        "ready_on_day": 75
+      },
+      {
+        "platform_id": "DDG-179",
+        "count": 1,
+        "callsign_prefix": "MAYA-S",
+        "ready_on_day": 75,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "DD-119",
+        "count": 1,
+        "callsign_prefix": "ASAHI-S",
+        "ready_on_day": 90,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "SS-513",
+        "count": 2,
+        "callsign_prefix": "TAIGEI-S",
+        "ready_on_day": 75,
+        "ally_faction": "crane"
+      }
+    ],
+    "pipeline_queue": [
+      {
+        "platform_id": "CVN-78",
+        "count": 1,
+        "callsign_prefix": "CVN80",
+        "ready_on_day": 420
+      },
+      {
+        "platform_id": "LHA-8",
+        "count": 1,
+        "callsign_prefix": "LHA9",
+        "ready_on_day": 540
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 1,
+        "callsign_prefix": "DDG3-P1",
+        "ready_on_day": 210
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 1,
+        "callsign_prefix": "DDG3-P2",
+        "ready_on_day": 390
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 1,
+        "callsign_prefix": "DDG3-P3",
+        "ready_on_day": 540
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "count": 1,
+        "callsign_prefix": "DDG3-P4",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "FFG-62",
+        "count": 1,
+        "callsign_prefix": "FFG1",
+        "ready_on_day": 120
+      },
+      {
+        "platform_id": "FFG-62",
+        "count": 1,
+        "callsign_prefix": "FFG2",
+        "ready_on_day": 300
+      },
+      {
+        "platform_id": "SSN-774-BlkV",
+        "count": 1,
+        "callsign_prefix": "SSNV-P1",
+        "ready_on_day": 240
+      },
+      {
+        "platform_id": "SSN-774-BlkV",
+        "count": 1,
+        "callsign_prefix": "SSNV-P2",
+        "ready_on_day": 480
+      },
+      {
+        "platform_id": "SSN-774-BlkV",
+        "count": 1,
+        "callsign_prefix": "SSNV-P3",
+        "ready_on_day": 720
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "TAO-P1",
+        "ready_on_day": 210
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "TAO-P2",
+        "ready_on_day": 450
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "TAO-P3",
+        "ready_on_day": 690
+      },
+      {
+        "platform_id": "New-FFM",
+        "count": 1,
+        "callsign_prefix": "NFFM-P1",
+        "ready_on_day": 240,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "New-FFM",
+        "count": 1,
+        "callsign_prefix": "NFFM-P2",
+        "ready_on_day": 480,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "New-FFM",
+        "count": 1,
+        "callsign_prefix": "NFFM-P3",
+        "ready_on_day": 690,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "SS-513",
+        "count": 1,
+        "callsign_prefix": "TAIGEI-P1",
+        "ready_on_day": 330,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "SS-513",
+        "count": 1,
+        "callsign_prefix": "TAIGEI-P2",
+        "ready_on_day": 690,
+        "ally_faction": "crane"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "count": 1,
+        "callsign_prefix": "JP-AOE-P",
+        "ready_on_day": 450,
+        "ally_faction": "crane"
+      }
+    ],
+    "initial_airframes": {
+      "F-35C": 72,
+      "FA-18EF": 144,
+      "EA-18G": 36,
+      "E-2D": 28,
+      "F-35B": 56,
+      "MH-60R": 72,
+      "F-22": 48,
+      "F-15E": 48,
+      "F-16C-D": 48,
+      "B-1B-Maritime": 18,
+      "B-21": 8,
+      "P-8A": 32,
+      "MQ-4C": 12,
+      "MQ-9B-Sea": 20,
+      "F-2A-Maritime": 28,
+      "P-1-MPA": 10,
+      "SH-60L": 20
+    },
+    "airframe_production": [
+      {
+        "platform_id": "F-35C",
+        "phase1_per30_days": 2.0,
+        "phase2_per30_days": 3.0,
+        "phase3_per30_days": 4.2,
+        "max_reinforcement_total": 65,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "F-35B",
+        "phase1_per30_days": 1.9,
+        "phase2_per30_days": 2.8,
+        "phase3_per30_days": 3.8,
+        "max_reinforcement_total": 60,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "F-15E",
+        "phase1_per30_days": 1.2,
+        "phase2_per30_days": 1.8,
+        "phase3_per30_days": 2.5,
+        "max_reinforcement_total": 36,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "F-16C-D",
+        "phase1_per30_days": 1.5,
+        "phase2_per30_days": 2.2,
+        "phase3_per30_days": 3.2,
+        "max_reinforcement_total": 48,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "B-21",
+        "phase1_per30_days": 0.35,
+        "phase2_per30_days": 0.5,
+        "phase3_per30_days": 0.7,
+        "max_reinforcement_total": 10,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "E-2D",
+        "phase1_per30_days": 0.35,
+        "phase2_per30_days": 0.5,
+        "phase3_per30_days": 0.65,
+        "max_reinforcement_total": 9,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "P-8A",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.6,
+        "phase3_per30_days": 0.8,
+        "max_reinforcement_total": 12,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "MQ-4C",
+        "phase1_per30_days": 0.25,
+        "phase2_per30_days": 0.4,
+        "phase3_per30_days": 0.5,
+        "max_reinforcement_total": 7,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "MH-60R",
+        "phase1_per30_days": 1.8,
+        "phase2_per30_days": 2.6,
+        "phase3_per30_days": 3.6,
+        "max_reinforcement_total": 55,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "MQ-9B-Sea",
+        "phase1_per30_days": 2.1,
+        "phase2_per30_days": 3.3,
+        "phase3_per30_days": 4.7,
+        "max_reinforcement_total": 72,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "FA-18EF",
+        "phase1_per30_days": 1.5,
+        "phase2_per30_days": 1.5,
+        "phase3_per30_days": 0.8,
+        "max_reinforcement_total": 24,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "EA-18G",
+        "phase1_per30_days": 0.4,
+        "phase2_per30_days": 0.4,
+        "phase3_per30_days": 0.2,
+        "max_reinforcement_total": 6,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "F-22",
+        "phase1_per30_days": 0.3,
+        "phase2_per30_days": 0.3,
+        "phase3_per30_days": 0.0,
+        "max_reinforcement_total": 4,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "B-1B-Maritime",
+        "phase1_per30_days": 0.2,
+        "phase2_per30_days": 0.2,
+        "phase3_per30_days": 0.0,
+        "max_reinforcement_total": 2,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "SH-60L",
+        "phase1_per30_days": 0.8,
+        "phase2_per30_days": 1.1,
+        "phase3_per30_days": 1.5,
+        "max_reinforcement_total": 22,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "P-1-MPA",
+        "phase1_per30_days": 0.25,
+        "phase2_per30_days": 0.35,
+        "phase3_per30_days": 0.45,
+        "max_reinforcement_total": 7,
+        "is_external_import": false
+      },
+      {
+        "platform_id": "F-2A-Maritime",
+        "phase1_per30_days": 0.5,
+        "phase2_per30_days": 0.5,
+        "phase3_per30_days": 0.0,
+        "max_reinforcement_total": 6,
+        "is_external_import": false
+      }
+    ],
+    "initial_ordnance_stock": {
+      "RIM-174": 1070,
+      "RIM-174-BlkIB": 64,
+      "RIM-66M": 1600,
+      "SM-3-BlkIIA": 280,
+      "RIM-162-Blk2": 2500,
+      "RIM-116-RAM": 990,
+      "RGM-109E-MST": 840,
+      "RGM-84L-Harpoon": 96,
+      "RUM-139C": 460,
+      "IRCPS-Hypersonic": 24,
+      "AGM-158C-Air": 480,
+      "AGM-158C-3": 96,
+      "AGM-88G-AARGM-ER": 360,
+      "JSM": 156,
+      "AIM-120D": 1630,
+      "AIM-174B": 110,
+      "AIM-260": 120,
+      "Mk-48-Mod7": 540,
+      "Mk-54-Mod1": 620,
+      "Type-12-Mod": 80,
+      "Type-17": 150,
+      "ASM-3A": 60,
+      "Type-23-ASAM": 50,
+      "AAM-4B": 160,
+      "Type-18-HWT": 90,
+      "Type-12-LWT": 140,
+      "Type-07-VL-ASROC": 80,
+      "RGM-184A": 64
+    },
+    "ordnance_production": [
+      {
+        "weapon_id": "RIM-174",
+        "phase1_per30_days": 24,
+        "phase2_per30_days": 42,
+        "phase3_per30_days": 62,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "RIM-174-BlkIB",
+        "phase1_per30_days": 2,
+        "phase2_per30_days": 4,
+        "phase3_per30_days": 6,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "RIM-66M",
+        "phase1_per30_days": 25,
+        "phase2_per30_days": 42,
+        "phase3_per30_days": 60,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "SM-3-BlkIIA",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 9,
+        "phase3_per30_days": 14,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "RIM-162-Blk2",
+        "phase1_per30_days": 58,
+        "phase2_per30_days": 95,
+        "phase3_per30_days": 135,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "RIM-116-RAM",
+        "phase1_per30_days": 35,
+        "phase2_per30_days": 55,
+        "phase3_per30_days": 80,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "RGM-109E-MST",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 38,
+        "phase3_per30_days": 60,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "RUM-139C",
+        "phase1_per30_days": 12,
+        "phase2_per30_days": 20,
+        "phase3_per30_days": 30,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "IRCPS-Hypersonic",
+        "phase1_per30_days": 1,
+        "phase2_per30_days": 1.5,
+        "phase3_per30_days": 2.5,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "AGM-158C-Air",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 35,
+        "phase3_per30_days": 52,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "AGM-158C-3",
+        "phase1_per30_days": 6,
+        "phase2_per30_days": 10,
+        "phase3_per30_days": 15,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "AGM-88G-AARGM-ER",
+        "phase1_per30_days": 20,
+        "phase2_per30_days": 32,
+        "phase3_per30_days": 46,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "JSM",
+        "phase1_per30_days": 7,
+        "phase2_per30_days": 11,
+        "phase3_per30_days": 16,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "RGM-184A",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 7,
+        "phase3_per30_days": 10,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "AIM-120D",
+        "phase1_per30_days": 90,
+        "phase2_per30_days": 130,
+        "phase3_per30_days": 170,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "AIM-174B",
+        "phase1_per30_days": 7,
+        "phase2_per30_days": 12,
+        "phase3_per30_days": 18,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "AIM-260",
+        "phase1_per30_days": 8,
+        "phase2_per30_days": 14,
+        "phase3_per30_days": 22,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Mk-48-Mod7",
+        "phase1_per30_days": 12,
+        "phase2_per30_days": 18,
+        "phase3_per30_days": 25,
+        "is_external_import": false,
+        "is_strategic": true
+      },
+      {
+        "weapon_id": "Mk-54-Mod1",
+        "phase1_per30_days": 25,
+        "phase2_per30_days": 40,
+        "phase3_per30_days": 55,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-12-Mod",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 8,
+        "phase3_per30_days": 12,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-17",
+        "phase1_per30_days": 8,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 18,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "ASM-3A",
+        "phase1_per30_days": 3.5,
+        "phase2_per30_days": 5.5,
+        "phase3_per30_days": 8,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-23-ASAM",
+        "phase1_per30_days": 5,
+        "phase2_per30_days": 8,
+        "phase3_per30_days": 12,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "AAM-4B",
+        "phase1_per30_days": 8,
+        "phase2_per30_days": 13,
+        "phase3_per30_days": 18,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-18-HWT",
+        "phase1_per30_days": 3.5,
+        "phase2_per30_days": 5.5,
+        "phase3_per30_days": 8,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-12-LWT",
+        "phase1_per30_days": 6,
+        "phase2_per30_days": 10,
+        "phase3_per30_days": 14,
+        "is_external_import": false,
+        "is_strategic": false
+      },
+      {
+        "weapon_id": "Type-07-VL-ASROC",
+        "phase1_per30_days": 4,
+        "phase2_per30_days": 6.5,
+        "phase3_per30_days": 9.5,
+        "is_external_import": false,
+        "is_strategic": false
+      }
+    ],
+    "untracked_utility_weapons": [
+      "Mk-15-Mod25",
+      "Mk-5-HEL"
+    ],
+    "scarcity_downgrade_ratio": 0.25,
+    "ally_faction": "crane",
+    "ally_attrition_cap_ratio": 0.55,
+    "local_conventional_drydock_slots": 2,
+    "local_conventional_wartime_drydock_slots": 3,
+    "local_drydock_min_node_index": -1,
+    "local_drydock_max_node_index": 1,
+    "phase2_drydock_slots": 9,
+    "phase3_drydock_slots": 11,
+    "phase3_nuclear_drydock_slots": 4,
+    "phase2_start_day": 91,
+    "phase3_start_day": 271,
+    "phase2_repair_speed_reduction": 0.15,
+    "phase3_repair_speed_reduction": 0.25,
+    "away_transit_days_override": 30,
+    "local_dock_transit_days_override": 5
+  },
+  "nodes": [
+    {
+      "node_index": -2,
+      "id": "taiwan_strait_fujian",
+      "name": "Taiwan Strait Approaches & Fujian-Guangdong Bastion",
+      "map_band": "littoral",
+      "width_m": 950000.0,
+      "height_m": 520000.0,
+      "water_depth_m": 90.0,
+      "thermocline_depth_m": -40.0,
+      "ambient_noise_db": 78.0,
+      "sea_state": 3,
+      "weather": "overcast",
+      "max_match_duration_s": 43200.0,
+      "mission_profile": "standard",
+      "objective_radius_m": 60000.0,
+      "favors_asw": true,
+      "favors_strike": true,
+      "prefer_ssk": true,
+      "allow_edge_mpa": true,
+      "enable_sat_isr": true,
+      "enable_sbirs_warning": true,
+      "sat_revisit_override_s": 1800.0,
+      "sat_swath_width_m": 280000.0,
+      "sat_isr_degradation": {
+        "enabled": true,
+        "degrade_start_s": 7200.0,
+        "full_denial_at_s": 28800.0,
+        "max_revisit_mult": 3.0,
+        "min_swath_fraction": 0.4,
+        "min_pass_prob": 0.25
+      },
+      "sub_barrier_min_frac_a": 0.36,
+      "sub_barrier_max_frac_a": 0.44,
+      "sub_barrier_min_frac_b": 0.58,
+      "sub_barrier_max_frac_b": 0.64,
+      "islands": [
+        {
+          "name": "Penghu-Shoals",
+          "x": 380000.0,
+          "y": 260000.0,
+          "radius_m": 22000.0,
+          "elevation_m": 70.0
+        },
+        {
+          "name": "Kinmen-Ridge",
+          "x": 310000.0,
+          "y": 380000.0,
+          "radius_m": 18000.0,
+          "elevation_m": 250.0
+        },
+        {
+          "name": "Dongsha-Atoll",
+          "x": 460000.0,
+          "y": 115000.0,
+          "radius_m": 16000.0,
+          "elevation_m": 15.0
+        }
+      ],
+      "team_a_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 13,
+        "max_submarines": 6,
+        "max_logistics_hvu": 1,
+        "base_supply_factor": 1.0,
+        "supply_bonus_per_hvu": 0.0,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.5,
+        "allow_littoral_assets": true,
+        "land_air_caps": {
+          "J-20": 4,
+          "J-16": 4,
+          "J-10C": 2,
+          "KJ-500": 1,
+          "KJ-3000": 1,
+          "Y-8Q": 2,
+          "WZ-7-ISR": 1,
+          "WZ-9": 1,
+          "Su-35S": 2
+        },
+        "edge_bomber_caps": {
+          "H-6J-Maritime": 2,
+          "Tu-22M3M": 2
+        },
+        "plarf_batteries": [
+          {
+            "loadout": "df21d_battery",
+            "count": 2,
+            "standoff_distance_m": 0.0
+          },
+          {
+            "loadout": "df17_battery",
+            "count": 2,
+            "standoff_distance_m": 0.0
+          },
+          {
+            "loadout": "df26d_battery",
+            "count": 2,
+            "standoff_distance_m": 0.0
+          }
+        ],
+        "airbases": [
+          {
+            "id": "AB-CN-FUJIAN",
+            "name": "Fujian-Main-Airbase",
+            "x": 38000.0,
+            "y": 350000.0,
+            "runway_hp": 1400.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 40.0,
+            "is_forward_island": false
+          },
+          {
+            "id": "AB-CN-GUANGDONG",
+            "name": "Guangdong-East-Airbase",
+            "x": 42000.0,
+            "y": 170000.0,
+            "runway_hp": 1400.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 40.0,
+            "is_forward_island": false
+          }
+        ],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 1,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 0
+      },
+      "team_b_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 10,
+        "max_submarines": 5,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.72,
+        "supply_bonus_per_hvu": 0.14,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "P-8A": 2,
+          "MQ-4C": 1
+        },
+        "edge_bomber_caps": {
+          "B-21": 2,
+          "B-1B-Maritime": 2
+        },
+        "plarf_batteries": [],
+        "airbases": [],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 0,
+        "max_ally_submarines": 1,
+        "max_ally_logistics_hvu": 0
+      }
+    },
+    {
+      "node_index": -1,
+      "id": "bashi_luzon_strait",
+      "name": "Bashi Channel & Luzon Strait Chokepoint",
+      "map_band": "littoral",
+      "width_m": 900000.0,
+      "height_m": 520000.0,
+      "water_depth_m": 1200.0,
+      "thermocline_depth_m": -85.0,
+      "ambient_noise_db": 74.0,
+      "sea_state": 4,
+      "weather": "overcast",
+      "max_match_duration_s": 43200.0,
+      "mission_profile": "strait_breakout",
+      "objective_radius_m": 55000.0,
+      "favors_asw": true,
+      "favors_strike": true,
+      "prefer_ssk": true,
+      "allow_edge_mpa": true,
+      "enable_sat_isr": true,
+      "enable_sbirs_warning": true,
+      "sat_revisit_override_s": 1800.0,
+      "sat_swath_width_m": 280000.0,
+      "sat_isr_degradation": {
+        "enabled": true,
+        "degrade_start_s": 7200.0,
+        "full_denial_at_s": 28800.0,
+        "max_revisit_mult": 3.0,
+        "min_swath_fraction": 0.4,
+        "min_pass_prob": 0.25
+      },
+      "sub_barrier_min_frac_a": 0.38,
+      "sub_barrier_max_frac_a": 0.46,
+      "sub_barrier_min_frac_b": 0.54,
+      "sub_barrier_max_frac_b": 0.62,
+      "islands": [
+        {
+          "name": "Lan-Yu",
+          "x": 445000.0,
+          "y": 405000.0,
+          "radius_m": 20000.0,
+          "elevation_m": 540.0
+        },
+        {
+          "name": "Batanes",
+          "x": 465000.0,
+          "y": 260000.0,
+          "radius_m": 22000.0,
+          "elevation_m": 900.0
+        },
+        {
+          "name": "Babuyan",
+          "x": 435000.0,
+          "y": 115000.0,
+          "radius_m": 24000.0,
+          "elevation_m": 800.0
+        }
+      ],
+      "bathymetry_zones": [
+        {
+          "name": "Luzon-Trough-Deep",
+          "x": 360000.0,
+          "y": 260000.0,
+          "radius_m": 120000.0,
+          "water_depth_m": 2600.0,
+          "thermocline_depth_m": -120.0,
+          "ambient_noise_db": 66.0,
+          "active_sonar_reverb_mult": 0.85
+        },
+        {
+          "name": "Bashi-Ridge-Shallow",
+          "x": 470000.0,
+          "y": 260000.0,
+          "radius_m": 95000.0,
+          "water_depth_m": 190.0,
+          "thermocline_depth_m": -45.0,
+          "ambient_noise_db": 78.0,
+          "active_sonar_reverb_mult": 1.35
+        }
+      ],
+      "team_a_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 13,
+        "max_submarines": 6,
+        "max_logistics_hvu": 1,
+        "base_supply_factor": 0.9,
+        "supply_bonus_per_hvu": 0.1,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.5,
+        "allow_littoral_assets": true,
+        "land_air_caps": {
+          "J-20": 3,
+          "J-16": 3,
+          "KJ-500": 1,
+          "Y-8Q": 2,
+          "WZ-7-ISR": 1,
+          "Su-35S": 2
+        },
+        "edge_bomber_caps": {
+          "H-6J-Maritime": 2,
+          "Tu-22M3M": 2
+        },
+        "plarf_batteries": [
+          {
+            "loadout": "df21d_battery",
+            "count": 2,
+            "standoff_distance_m": 400000.0
+          },
+          {
+            "loadout": "df17_battery",
+            "count": 1,
+            "standoff_distance_m": 400000.0
+          },
+          {
+            "loadout": "df26d_battery",
+            "count": 2,
+            "standoff_distance_m": 400000.0
+          }
+        ],
+        "airbases": [
+          {
+            "id": "AB-CN-COAST",
+            "name": "South-Coast-Forward-Airbase",
+            "x": 38000.0,
+            "y": 260000.0,
+            "runway_hp": 1200.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 42.0,
+            "is_forward_island": true
+          }
+        ],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 2,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 0
+      },
+      "team_b_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 12,
+        "max_submarines": 5,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.8,
+        "supply_bonus_per_hvu": 0.1,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "P-8A": 2,
+          "MQ-4C": 1,
+          "F-2A-Maritime": 4,
+          "F-35B": 2,
+          "P-1-MPA": 2,
+          "E-2D": 1
+        },
+        "edge_bomber_caps": {
+          "B-1B-Maritime": 2,
+          "B-21": 1
+        },
+        "plarf_batteries": [],
+        "airbases": [
+          {
+            "id": "AB-JP-OKINAWA",
+            "name": "Naha-Kadena-Okinawa-Airbase",
+            "x": 862000.0,
+            "y": 455000.0,
+            "runway_hp": 1500.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 40.0,
+            "is_forward_island": true
+          }
+        ],
+        "max_ally_carriers": 1,
+        "max_ally_surface_combatants": 3,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 1
+      }
+    },
+    {
+      "node_index": 0,
+      "id": "central_philippine_sea",
+      "name": "Central Philippine Sea (Philippine Sea II)",
+      "map_band": "open_ocean",
+      "width_m": 1200000.0,
+      "height_m": 640000.0,
+      "water_depth_m": 4500.0,
+      "thermocline_depth_m": -130.0,
+      "ambient_noise_db": 64.0,
+      "sea_state": 4,
+      "weather": "clear",
+      "max_match_duration_s": 50400.0,
+      "mission_profile": "standard",
+      "objective_radius_m": 70000.0,
+      "favors_asw": false,
+      "favors_strike": true,
+      "prefer_ssk": false,
+      "allow_edge_mpa": true,
+      "enable_sat_isr": true,
+      "enable_sbirs_warning": true,
+      "sat_revisit_override_s": 1800.0,
+      "sat_swath_width_m": 280000.0,
+      "sat_isr_degradation": {
+        "enabled": true,
+        "degrade_start_s": 7200.0,
+        "full_denial_at_s": 32400.0,
+        "max_revisit_mult": 3.0,
+        "min_swath_fraction": 0.4,
+        "min_pass_prob": 0.25
+      },
+      "sub_barrier_min_frac_a": 0.36,
+      "sub_barrier_max_frac_a": 0.42,
+      "sub_barrier_min_frac_b": 0.58,
+      "sub_barrier_max_frac_b": 0.64,
+      "team_a_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 12,
+        "max_submarines": 6,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.85,
+        "supply_bonus_per_hvu": 0.15,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "Y-8Q": 2,
+          "WZ-7-ISR": 1,
+          "Tu-142M": 1
+        },
+        "edge_bomber_caps": {
+          "H-6J-Maritime": 2,
+          "Tu-22M3M": 2,
+          "MiG-31BM": 1
+        },
+        "plarf_batteries": [
+          {
+            "loadout": "df17_battery",
+            "count": 1,
+            "standoff_distance_m": 1100000.0
+          },
+          {
+            "loadout": "df26d_battery",
+            "count": 2,
+            "standoff_distance_m": 1100000.0
+          },
+          {
+            "loadout": "df27_battery",
+            "count": 1,
+            "standoff_distance_m": 1100000.0
+          }
+        ],
+        "airbases": [],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 2,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 1
+      },
+      "team_b_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 12,
+        "max_submarines": 5,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.85,
+        "supply_bonus_per_hvu": 0.15,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "P-8A": 2,
+          "MQ-4C": 1,
+          "P-1-MPA": 2
+        },
+        "edge_bomber_caps": {
+          "B-1B-Maritime": 2,
+          "F-2A-Maritime": 2
+        },
+        "plarf_batteries": [],
+        "airbases": [],
+        "max_ally_carriers": 1,
+        "max_ally_surface_combatants": 3,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 1
+      }
+    },
+    {
+      "node_index": 1,
+      "id": "west_mariana_basin",
+      "name": "West Mariana Basin (Palau-Yap Corridor)",
+      "map_band": "open_ocean",
+      "width_m": 1150000.0,
+      "height_m": 620000.0,
+      "water_depth_m": 5000.0,
+      "thermocline_depth_m": -140.0,
+      "ambient_noise_db": 65.0,
+      "sea_state": 4,
+      "weather": "squall",
+      "max_match_duration_s": 50400.0,
+      "mission_profile": "standard",
+      "objective_radius_m": 65000.0,
+      "favors_asw": false,
+      "favors_strike": true,
+      "prefer_ssk": false,
+      "allow_edge_mpa": true,
+      "enable_sat_isr": true,
+      "enable_sbirs_warning": true,
+      "sat_revisit_override_s": 1800.0,
+      "sat_swath_width_m": 280000.0,
+      "sat_isr_degradation": {
+        "enabled": true,
+        "degrade_start_s": 7200.0,
+        "full_denial_at_s": 32400.0,
+        "max_revisit_mult": 3.0,
+        "min_swath_fraction": 0.4,
+        "min_pass_prob": 0.25
+      },
+      "sub_barrier_min_frac_a": 0.36,
+      "sub_barrier_max_frac_a": 0.42,
+      "sub_barrier_min_frac_b": 0.58,
+      "sub_barrier_max_frac_b": 0.64,
+      "weather_fronts": [
+        {
+          "id": "wf_mariana_typhoon",
+          "name": "Mariana Tropical Depression",
+          "start_time_s": 3600.0,
+          "end_time_s": 39600.0,
+          "start_x": 620000.0,
+          "start_y": 540000.0,
+          "end_x": 520000.0,
+          "end_y": 140000.0,
+          "radius_m": 180000.0,
+          "weather": "storm",
+          "sea_state_add": 2,
+          "ambient_noise_add_db": 8.0
+        }
+      ],
+      "team_a_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 9,
+        "max_submarines": 5,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.72,
+        "supply_bonus_per_hvu": 0.14,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "Y-8Q": 1,
+          "WZ-9": 1
+        },
+        "edge_bomber_caps": {
+          "H-6J-Maritime": 2,
+          "Tu-22M3M": 2
+        },
+        "plarf_batteries": [
+          {
+            "loadout": "df26d_battery",
+            "count": 2,
+            "standoff_distance_m": 1900000.0
+          },
+          {
+            "loadout": "df27_battery",
+            "count": 1,
+            "standoff_distance_m": 1900000.0
+          }
+        ],
+        "airbases": [],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 0,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 0
+      },
+      "team_b_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 11,
+        "max_submarines": 5,
+        "max_logistics_hvu": 1,
+        "base_supply_factor": 0.9,
+        "supply_bonus_per_hvu": 0.1,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.5,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "P-8A": 2,
+          "MQ-4C": 1,
+          "P-1-MPA": 1
+        },
+        "edge_bomber_caps": {
+          "B-1B-Maritime": 2,
+          "B-21": 2
+        },
+        "plarf_batteries": [],
+        "airbases": [],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 2,
+        "max_ally_submarines": 2,
+        "max_ally_logistics_hvu": 0
+      }
+    },
+    {
+      "node_index": 2,
+      "id": "guam_tinian_bastion",
+      "name": "Guam-Tinian-Saipan Second Island Chain Bastion",
+      "map_band": "open_ocean",
+      "width_m": 1000000.0,
+      "height_m": 560000.0,
+      "water_depth_m": 4000.0,
+      "thermocline_depth_m": -125.0,
+      "ambient_noise_db": 66.0,
+      "sea_state": 4,
+      "weather": "overcast",
+      "max_match_duration_s": 43200.0,
+      "mission_profile": "standard",
+      "objective_radius_m": 60000.0,
+      "favors_asw": false,
+      "favors_strike": true,
+      "prefer_ssk": false,
+      "allow_edge_mpa": true,
+      "enable_sat_isr": true,
+      "enable_sbirs_warning": true,
+      "sat_revisit_override_s": 1800.0,
+      "sat_swath_width_m": 280000.0,
+      "sat_isr_degradation": {
+        "enabled": true,
+        "degrade_start_s": 7200.0,
+        "full_denial_at_s": 28800.0,
+        "max_revisit_mult": 3.0,
+        "min_swath_fraction": 0.4,
+        "min_pass_prob": 0.25
+      },
+      "sub_barrier_min_frac_a": 0.36,
+      "sub_barrier_max_frac_a": 0.42,
+      "sub_barrier_min_frac_b": 0.56,
+      "sub_barrier_max_frac_b": 0.64,
+      "islands": [
+        {
+          "name": "Saipan",
+          "x": 910000.0,
+          "y": 440000.0,
+          "radius_m": 22000.0,
+          "elevation_m": 470.0
+        },
+        {
+          "name": "Tinian",
+          "x": 935000.0,
+          "y": 330000.0,
+          "radius_m": 20000.0,
+          "elevation_m": 180.0
+        },
+        {
+          "name": "Guam",
+          "x": 930000.0,
+          "y": 170000.0,
+          "radius_m": 28000.0,
+          "elevation_m": 400.0
+        }
+      ],
+      "team_a_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 9,
+        "max_submarines": 5,
+        "max_logistics_hvu": 2,
+        "base_supply_factor": 0.65,
+        "supply_bonus_per_hvu": 0.15,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.0,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "Y-8Q": 1,
+          "WZ-9": 1
+        },
+        "edge_bomber_caps": {
+          "H-6J-Maritime": 2,
+          "Tu-22M3M": 1
+        },
+        "plarf_batteries": [
+          {
+            "loadout": "df26d_battery",
+            "count": 2,
+            "standoff_distance_m": 2400000.0
+          },
+          {
+            "loadout": "df27_battery",
+            "count": 1,
+            "standoff_distance_m": 2400000.0
+          }
+        ],
+        "airbases": [],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 0,
+        "max_ally_submarines": 1,
+        "max_ally_logistics_hvu": 0
+      },
+      "team_b_caps": {
+        "max_carriers": 2,
+        "max_surface_combatants": 12,
+        "max_submarines": 5,
+        "max_logistics_hvu": 1,
+        "base_supply_factor": 1.0,
+        "supply_bonus_per_hvu": 0.0,
+        "carrier_air_magazine_mult": 2.0,
+        "airbase_magazine_mult": 2.5,
+        "allow_littoral_assets": false,
+        "land_air_caps": {
+          "F-22": 4,
+          "F-15E": 4,
+          "F-16C-D": 2,
+          "P-8A": 2,
+          "MQ-4C": 1
+        },
+        "edge_bomber_caps": {
+          "B-21": 2,
+          "B-1B-Maritime": 2
+        },
+        "plarf_batteries": [],
+        "airbases": [
+          {
+            "id": "AB-US-GUAM",
+            "name": "Andersen-Guam-Airbase",
+            "x": 930000.0,
+            "y": 170000.0,
+            "runway_hp": 1500.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 40.0,
+            "is_forward_island": true
+          },
+          {
+            "id": "AB-US-TINIAN",
+            "name": "North-Field-Tinian-Airbase",
+            "x": 935000.0,
+            "y": 330000.0,
+            "runway_hp": 1200.0,
+            "repair_time_s": 3600.0,
+            "launch_interval_s": 42.0,
+            "is_forward_island": true
+          }
+        ],
+        "max_ally_carriers": 0,
+        "max_ally_surface_combatants": 1,
+        "max_ally_submarines": 1,
+        "max_ally_logistics_hvu": 0
+      }
+    }
+  ],
+  "opening_battle": {
+    "node_index": 0,
+    "team_a": [
+      {
+        "platform_id": "CV-18-Fujian",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "CV-17-Shandong",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "Type-055",
+        "loadout": "parade_2025_strike"
+      },
+      {
+        "platform_id": "Type-055",
+        "loadout": "bmd_hq29"
+      },
+      {
+        "platform_id": "Type-055",
+        "loadout": "hypersonic_strike"
+      },
+      {
+        "platform_id": "Type-052D",
+        "loadout": "iamd_hhq9c"
+      },
+      {
+        "platform_id": "Type-052D",
+        "loadout": "balanced_hhq9c"
+      },
+      {
+        "platform_id": "Type-052D",
+        "loadout": "strike_yj21_hhq9c"
+      },
+      {
+        "platform_id": "Type-054B",
+        "loadout": "asw_escort"
+      },
+      {
+        "platform_id": "Project-22350",
+        "loadout": "zircon_alpha"
+      },
+      {
+        "platform_id": "Project-1155M",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "Type-095",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "Type-093B",
+        "loadout": "hypersonic_yj19"
+      },
+      {
+        "platform_id": "Project-885M",
+        "loadout": "zircon_wolfpack"
+      },
+      {
+        "platform_id": "Project-949A",
+        "loadout": "antey_modernized"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "J-35",
+        "loadout": "cap",
+        "launch_delay_s": 180
+      },
+      {
+        "platform_id": "J-35",
+        "loadout": "cap",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "J-35",
+        "loadout": "balanced",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "J-35",
+        "loadout": "strike_yj15",
+        "launch_delay_s": 360
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "cap",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "cap",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "heavy_yj12",
+        "launch_delay_s": 420
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "strike",
+        "launch_delay_s": 480
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "cap",
+        "launch_delay_s": 360
+      },
+      {
+        "platform_id": "J-15T",
+        "loadout": "heavy_yj12",
+        "launch_delay_s": 540
+      },
+      {
+        "platform_id": "J-15D",
+        "loadout": "balanced",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "J-15D",
+        "loadout": "balanced",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "KJ-600",
+        "loadout": "balanced",
+        "launch_delay_s": 120
+      },
+      {
+        "platform_id": "Z-20F",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "Z-20F",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "H-6J-Maritime",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 2700
+      },
+      {
+        "platform_id": "H-6J-Maritime",
+        "loadout": "supersonic",
+        "is_land_based": true,
+        "arrival_time_s": 3300
+      },
+      {
+        "platform_id": "Y-8Q",
+        "loadout": "asw",
+        "is_land_based": true,
+        "arrival_time_s": 600
+      },
+      {
+        "platform_id": "Y-8Q",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 900
+      },
+      {
+        "platform_id": "WZ-7-ISR",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 600
+      },
+      {
+        "platform_id": "Tu-22M3M",
+        "loadout": "kh32_alpha",
+        "is_land_based": true,
+        "arrival_time_s": 2700
+      },
+      {
+        "platform_id": "Tu-22M3M",
+        "loadout": "kh32_alpha",
+        "is_land_based": true,
+        "arrival_time_s": 3300
+      },
+      {
+        "platform_id": "MiG-31BM",
+        "loadout": "cap",
+        "is_land_based": true,
+        "arrival_time_s": 2400
+      },
+      {
+        "platform_id": "Tu-142M",
+        "loadout": "asw",
+        "is_land_based": true,
+        "arrival_time_s": 900
+      }
+    ],
+    "team_b": [
+      {
+        "platform_id": "CVN-78",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "DDH-183-Mod",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "loadout": "bmd_2030"
+      },
+      {
+        "platform_id": "DDG-51-FltIII",
+        "loadout": "std_2030"
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "loadout": "bmd_2030"
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "loadout": "std_2030"
+      },
+      {
+        "platform_id": "DDG-51-FltIIA-Mod",
+        "loadout": "strike_2030"
+      },
+      {
+        "platform_id": "DDG-1000-CPS",
+        "loadout": "std_2030"
+      },
+      {
+        "platform_id": "ASEV-2027",
+        "loadout": "bmd_2030"
+      },
+      {
+        "platform_id": "DDG-179",
+        "loadout": "std_2030"
+      },
+      {
+        "platform_id": "DD-119",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "SSN-774-BlkV",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "SSN-774-BlkI-IV",
+        "loadout": "sub_hunter"
+      },
+      {
+        "platform_id": "SS-513",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "SS-513",
+        "loadout": "sub_hunter"
+      },
+      {
+        "platform_id": "Logistics-HVU",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "F-35C",
+        "loadout": "cap",
+        "launch_delay_s": 180
+      },
+      {
+        "platform_id": "F-35C",
+        "loadout": "future_2028_cap",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "F-35C",
+        "loadout": "balanced",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "F-35C",
+        "loadout": "strike",
+        "launch_delay_s": 360
+      },
+      {
+        "platform_id": "FA-18EF",
+        "loadout": "cap",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "FA-18EF",
+        "loadout": "cap",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "FA-18EF",
+        "loadout": "heavy_lrasm",
+        "launch_delay_s": 420
+      },
+      {
+        "platform_id": "FA-18EF",
+        "loadout": "sead",
+        "launch_delay_s": 480
+      },
+      {
+        "platform_id": "EA-18G",
+        "loadout": "balanced",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "EA-18G",
+        "loadout": "balanced",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "E-2D",
+        "loadout": "balanced",
+        "launch_delay_s": 120
+      },
+      {
+        "platform_id": "E-2D",
+        "loadout": "balanced",
+        "launch_delay_s": 180
+      },
+      {
+        "platform_id": "MH-60R",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "MH-60R",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "F-35B",
+        "loadout": "us_cap",
+        "launch_delay_s": 180
+      },
+      {
+        "platform_id": "F-35B",
+        "loadout": "us_cap",
+        "launch_delay_s": 240
+      },
+      {
+        "platform_id": "F-35B",
+        "loadout": "jp_jsm",
+        "launch_delay_s": 300
+      },
+      {
+        "platform_id": "F-35B",
+        "loadout": "jp_jsm",
+        "launch_delay_s": 360
+      },
+      {
+        "platform_id": "SH-60L",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "SH-60L",
+        "loadout": "balanced"
+      },
+      {
+        "platform_id": "B-1B-Maritime",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 2700
+      },
+      {
+        "platform_id": "B-1B-Maritime",
+        "loadout": "lrasm_er",
+        "is_land_based": true,
+        "arrival_time_s": 3300
+      },
+      {
+        "platform_id": "F-2A-Maritime",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 2700
+      },
+      {
+        "platform_id": "F-2A-Maritime",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 3300
+      },
+      {
+        "platform_id": "P-8A",
+        "loadout": "asw",
+        "is_land_based": true,
+        "arrival_time_s": 600
+      },
+      {
+        "platform_id": "P-8A",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 900
+      },
+      {
+        "platform_id": "P-1-MPA",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 600
+      },
+      {
+        "platform_id": "P-1-MPA",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 900
+      },
+      {
+        "platform_id": "MQ-4C",
+        "loadout": "balanced",
+        "is_land_based": true,
+        "arrival_time_s": 600
+      }
+    ]
+  },
+  "use_calendar_days": true,
+  "max_campaign_days": 900,
+  "interlude_days_quiet": 30,
+  "interlude_days_standard": 45,
+  "interlude_days_major": 60,
+  "interlude_days_exhausting": 75
+}

@@ -44,6 +44,7 @@ app.MapGet("/api/replays", () =>
         return Results.Ok(Array.Empty<object>());
 
     var files = Directory.GetFiles(outDir, "replay*.json")
+        .Concat(Directory.GetFiles(outDir, "replay*.json.gz"))
         .Select(p => new FileInfo(p))
         .OrderByDescending(f => f.LastWriteTimeUtc)
         .Select(f => new
@@ -56,16 +57,20 @@ app.MapGet("/api/replays", () =>
     return Results.Ok(files);
 });
 
-app.MapGet("/api/replays/{name}", (string name) =>
+app.MapGet("/api/replays/{name}", (string name, HttpContext httpContext) =>
 {
     var safeName = Path.GetFileName(name);
-    if (string.IsNullOrWhiteSpace(safeName) || !safeName.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || safeName != name || safeName.Contains(".."))
+    var isJson = safeName.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+    var isGz = safeName.EndsWith(".json.gz", StringComparison.OrdinalIgnoreCase);
+    if (string.IsNullOrWhiteSpace(safeName) || (!isJson && !isGz) || safeName != name || safeName.Contains(".."))
         return Results.BadRequest(new { error = "Tên file replay không hợp lệ." });
 
     var fullPath = Path.Combine(outDir, safeName);
     if (!File.Exists(fullPath))
         return Results.NotFound(new { error = $"Không tìm thấy file replay '{safeName}'." });
 
+    if (isGz)
+        httpContext.Response.Headers.ContentEncoding = "gzip";
     return Results.File(fullPath, "application/json");
 });
 
@@ -288,8 +293,16 @@ app.MapPost("/api/sim/run", (SimRunRequest req) =>
         };
     }
 
+    if (req.EnableSatIsrOverride.HasValue || req.SatRevisitOverrideS.HasValue || req.SatSwathWidthMOverride.HasValue)
+    {
+        scenario = scenario.ShallowCloneWithOverrides(
+            req.EnableSatIsrOverride,
+            req.SatRevisitOverrideS is >= 60.0 ? req.SatRevisitOverrideS : null,
+            req.SatSwathWidthMOverride is > 0.0 ? req.SatSwathWidthMOverride : null);
+    }
+
     var seed = req.Seed ?? 42;
-    var interval = Math.Clamp(req.ReplayIntervalS ?? 1.0, 0.5, 5.0);
+    var interval = Math.Clamp(req.ReplayIntervalS ?? 1.0, 0.5, 300.0);
     var sw = Stopwatch.StartNew();
     var engine = new BattleEngine(snapshotDb);
     var (report, replay) = engine.RunBattle(scenario, seed, recordReplay: true, replayIntervalS: interval);
@@ -342,6 +355,14 @@ app.MapPost("/api/sim/batch", (SimBatchRequest req) =>
             Doctrines = snapshotDb.Doctrines,
             Scenarios = snapshotDb.Scenarios
         };
+    }
+
+    if (req.EnableSatIsrOverride.HasValue || req.SatRevisitOverrideS.HasValue || req.SatSwathWidthMOverride.HasValue)
+    {
+        scenario = scenario.ShallowCloneWithOverrides(
+            req.EnableSatIsrOverride,
+            req.SatRevisitOverrideS is >= 60.0 ? req.SatRevisitOverrideS : null,
+            req.SatSwathWidthMOverride is > 0.0 ? req.SatSwathWidthMOverride : null);
     }
 
     var runs = Math.Clamp(req.Runs ?? 50, 1, 500);
@@ -505,6 +526,55 @@ static string? ValidateScenarioOnly(SimDatabase db, ScenarioSpec sc)
         if (mg.RequiredSurvivalRatio is <= 0.0 or > 1.0)
             return "mission_goal.required_survival_ratio phải nằm trong (0, 1].";
     }
+    if (sc.TacticalDtS is < 0.25 or > 1.0)
+        return "tactical_dt_s phải nằm trong [0.25, 1.0].";
+    if (sc.OperationalDtS is < 0.5 or > 10.0)
+        return "operational_dt_s phải nằm trong [0.5, 10.0].";
+    if (sc.SatRevisitOverrideS is < 60.0)
+        return "sat_revisit_override_s phải >= 60.";
+    if (sc.SatSwathWidthM is <= 0.0)
+        return "sat_swath_width_m phải > 0.";
+    if (sc.AdaptiveReplayCombatIntervalS is < 0.5)
+        return "adaptive_replay_combat_interval_s phải >= 0.5.";
+    if (sc.CampaignLogistics is { } cl)
+    {
+        if (cl.CarrierAirMagazineMult <= 0.0 || cl.AirbaseMagazineMult <= 0.0)
+            return "carrier_air_magazine_mult và airbase_magazine_mult phải > 0.";
+        if (cl.StrikeWaveCycleS < 0.0 || cl.UnrepDurationS < 60.0)
+            return "strike_wave_cycle_s >= 0 và unrep_duration_s >= 60.";
+        if (cl.UnrepTriggerAmmoRatio is <= 0.0 or >= 1.0 || cl.UnrepReplenishFraction is <= 0.0 or > 1.0)
+            return "unrep_trigger_ammo_ratio trong (0,1), unrep_replenish_fraction trong (0,1].";
+    }
+    foreach (var (sideLabel, team) in new[] { ("Team A", sc.TeamA), ("Team B", sc.TeamB) })
+    {
+        var abIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ab in team.Airbases)
+        {
+            if (string.IsNullOrWhiteSpace(ab.Id) || !abIds.Add(ab.Id))
+                return $"{sideLabel}: airbase id rỗng hoặc trùng '{ab.Id}'.";
+            if (ab.RunwayHp <= 0.0 || ab.RepairTimeS <= 0.0 || ab.LaunchIntervalS < 5.0)
+                return $"{sideLabel} airbase '{ab.Id}': thông số đường băng không hợp lệ.";
+        }
+        var tgIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tg in team.TaskGroups)
+        {
+            if (string.IsNullOrWhiteSpace(tg.Id))
+                return $"{sideLabel}: task_group có id rỗng.";
+            if (!tgIds.Add(tg.Id))
+                return $"{sideLabel}: trùng task_group id '{tg.Id}'.";
+            if (tg.PatrolRadiusM <= 0.0 || tg.EscortRingRadiusM <= 0.0)
+                return $"{sideLabel} task_group '{tg.Id}': bán kính phải > 0.";
+        }
+        foreach (var u in team.Units)
+        {
+            if (!string.IsNullOrWhiteSpace(u.TaskGroupId) && !tgIds.Contains(u.TaskGroupId))
+                return $"{sideLabel} '{u.Callsign}': task_group_id '{u.TaskGroupId}' không tồn tại.";
+            if (!string.IsNullOrWhiteSpace(u.HomeAirbaseId) && !abIds.Contains(u.HomeAirbaseId))
+                return $"{sideLabel} '{u.Callsign}': home_airbase_id '{u.HomeAirbaseId}' không tồn tại.";
+            if (u.ArrivalTimeS is < 0.0)
+                return $"{sideLabel} '{u.Callsign}': arrival_time_s phải >= 0.";
+        }
+    }
     foreach (var u in sc.TeamA.Units.Concat(sc.TeamB.Units))
     {
         if (!db.Platforms.TryGetValue(u.PlatformId, out var p))
@@ -582,5 +652,5 @@ static string ResolveWebRoot()
     return Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 }
 
-record SimRunRequest(string? ScenarioId, ScenarioSpec? ScenarioOverride, int? Seed, double? ReplayIntervalS, bool? IncidentsEnabledOverride);
-record SimBatchRequest(string? ScenarioId, ScenarioSpec? ScenarioOverride, int? Runs, int? BaseSeed, bool? IncidentsEnabledOverride);
+record SimRunRequest(string? ScenarioId, ScenarioSpec? ScenarioOverride, int? Seed, double? ReplayIntervalS, bool? IncidentsEnabledOverride, bool? EnableSatIsrOverride, double? SatRevisitOverrideS, double? SatSwathWidthMOverride);
+record SimBatchRequest(string? ScenarioId, ScenarioSpec? ScenarioOverride, int? Runs, int? BaseSeed, bool? IncidentsEnabledOverride, bool? EnableSatIsrOverride, double? SatRevisitOverrideS, double? SatSwathWidthMOverride);

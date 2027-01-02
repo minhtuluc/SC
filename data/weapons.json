@@ -124,7 +124,7 @@
     "max_flight_time_s": 3600,
     "vls_size": 1.0,
     "mount_class": "mk41_vls",
-    "rcs_m2": 0.08,
+    "rcs_m2": 0.048,
     "ir_signature": 0.7,
     "warhead_kg": 450,
     "impact_mass_kg": 1440,
@@ -142,7 +142,7 @@
       {
         "name": "terminal",
         "speed_mps": 255,
-        "altitude_m": 12,
+        "altitude_m": 8,
         "trigger_range_m": 30000
       }
     ],
@@ -151,7 +151,7 @@
     "max_g_load": 12,
     "boost_time_s": 10,
     "drag_coeff": 0,
-    "terminal_maneuver": "popup_dive",
+    "terminal_maneuver": "sea_skim_weave",
     "plasma_attenuation": false,
     "midcourse_guidance": "datalink",
     "datalink_jam_resistance": 0.78,
@@ -426,7 +426,7 @@
     ],
     "seeker_type": "acoustic",
     "min_range_m": 1000,
-    "max_range_m": 45000,
+    "max_range_m": 50000,
     "min_altitude_m": -600,
     "max_altitude_m": 5,
     "reaction_delay_s": 4.0,
@@ -437,14 +437,14 @@
     "warhead_kg": 295,
     "impact_mass_kg": 1676,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.88,
+    "base_pk": 0.89,
     "ammo_cost": 16,
     "phases": [
       {
         "name": "cruise",
         "speed_mps": 21,
         "altitude_m": -120,
-        "trigger_range_m": 45000
+        "trigger_range_m": 50000
       },
       {
         "name": "terminal",
@@ -602,7 +602,7 @@
     "plasma_attenuation": false,
     "midcourse_guidance": "datalink",
     "datalink_jam_resistance": 0.65,
-    "eccm_resistance": 0.6
+    "eccm_resistance": 0.7
   },
   {
     "id": "YJ-21",
@@ -904,29 +904,29 @@
     ],
     "seeker_type": "acoustic",
     "min_range_m": 1000,
-    "max_range_m": 45000,
+    "max_range_m": 50000,
     "reaction_delay_s": 4.0,
     "launch_cadence_s": 8.0,
     "max_flight_time_s": 2000,
     "vls_size": 1.0,
     "mount_class": "torp_533mm",
-    "warhead_kg": 260,
+    "warhead_kg": 285,
     "impact_mass_kg": 1550,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.84,
+    "base_pk": 0.88,
     "ammo_cost": 14,
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 20,
+        "speed_mps": 21,
         "altitude_m": -120,
-        "trigger_range_m": 45000
+        "trigger_range_m": 50000
       },
       {
         "name": "terminal",
-        "speed_mps": 26,
+        "speed_mps": 28,
         "altitude_m": -40,
-        "trigger_range_m": 8000
+        "trigger_range_m": 10000
       }
     ],
     "reliability": 0.95,
@@ -1102,7 +1102,7 @@
     "plasma_attenuation": false,
     "midcourse_guidance": "datalink",
     "datalink_jam_resistance": 0.65,
-    "eccm_resistance": 0.6
+    "eccm_resistance": 0.7
   },
   {
     "id": "3M22",
@@ -1380,7 +1380,7 @@
     "warhead_kg": 300,
     "impact_mass_kg": 2200,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.87,
+    "base_pk": 0.88,
     "ammo_cost": 15,
     "phases": [
       {
@@ -1396,7 +1396,7 @@
         "trigger_range_m": 10000
       }
     ],
-    "reliability": 0.93,
+    "reliability": 0.95,
     "pk_uncertainty": 0.08,
     "max_g_load": 4,
     "boost_time_s": 10,
@@ -1656,7 +1656,7 @@
     "warhead_kg": 260,
     "impact_mass_kg": 1530,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.9,
+    "base_pk": 0.88,
     "ammo_cost": 16,
     "phases": [
       {
@@ -2672,7 +2672,7 @@
     ],
     "seeker_type": "acoustic",
     "min_range_m": 1000,
-    "max_range_m": 54000,
+    "max_range_m": 52000,
     "min_altitude_m": -650,
     "max_altitude_m": 5,
     "reaction_delay_s": 3.5,
@@ -2683,20 +2683,20 @@
     "warhead_kg": 300,
     "impact_mass_kg": 1850,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.91,
+    "base_pk": 0.89,
     "ammo_cost": 18,
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 28,
+        "speed_mps": 24,
         "altitude_m": -130,
-        "trigger_range_m": 54000
+        "trigger_range_m": 52000
       },
       {
         "name": "terminal",
-        "speed_mps": 38,
+        "speed_mps": 32,
         "altitude_m": -45,
-        "trigger_range_m": 10000
+        "trigger_range_m": 8000
       }
     ],
     "reliability": 0.97,
@@ -2729,7 +2729,7 @@
     "max_flight_time_s": 7200,
     "vls_size": 1.0,
     "mount_class": "mk41_vls",
-    "rcs_m2": 0.08,
+    "rcs_m2": 0.048,
     "ir_signature": 0.65,
     "warhead_kg": 450,
     "impact_mass_kg": 1300,
@@ -2750,7 +2750,7 @@
       {
         "name": "terminal",
         "speed_mps": 255,
-        "altitude_m": 12,
+        "altitude_m": 8,
         "trigger_range_m": 30000
       }
     ],
@@ -3422,7 +3422,7 @@
     "max_flight_time_s": 1150,
     "vls_size": 1.0,
     "mount_class": "ru_granit_tube",
-    "rcs_m2": 0.65,
+    "rcs_m2": 0.45,
     "ir_signature": 3.0,
     "warhead_kg": 750,
     "impact_mass_kg": 7000,
@@ -3442,7 +3442,7 @@
       },
       {
         "name": "terminal",
-        "speed_mps": 550,
+        "speed_mps": 720,
         "altitude_m": 15,
         "trigger_range_m": 50000
       }
@@ -3909,7 +3909,7 @@
     "max_flight_time_s": 900,
     "vls_size": 1.0,
     "mount_class": "deck_ashm",
-    "rcs_m2": 0.08,
+    "rcs_m2": 0.045,
     "ir_signature": 0.9,
     "warhead_kg": 165,
     "impact_mass_kg": 780,
@@ -3921,7 +3921,7 @@
       {
         "name": "cruise",
         "speed_mps": 310,
-        "altitude_m": 12,
+        "altitude_m": 6,
         "trigger_range_m": 200000
       }
     ],
@@ -4004,7 +4004,7 @@
     "max_flight_time_s": 4500,
     "vls_size": 1.0,
     "mount_class": "sylver_vls",
-    "rcs_m2": 0.07,
+    "rcs_m2": 0.045,
     "ir_signature": 0.7,
     "warhead_kg": 300,
     "impact_mass_kg": 1400,
@@ -4022,7 +4022,7 @@
       {
         "name": "terminal",
         "speed_mps": 260,
-        "altitude_m": 12,
+        "altitude_m": 8,
         "trigger_range_m": 30000
       }
     ],
@@ -4165,11 +4165,11 @@
     "min_altitude_m": -500,
     "max_altitude_m": 5,
     "reaction_delay_s": 4.0,
-    "launch_cadence_s": 10.0,
+    "launch_cadence_s": 8.0,
     "max_flight_time_s": 2400,
     "vls_size": 1.0,
     "mount_class": "torp_533mm",
-    "warhead_kg": 250,
+    "warhead_kg": 275,
     "impact_mass_kg": 1550,
     "warhead_type": "heavy_torp",
     "base_pk": 0.88,
@@ -4177,9 +4177,15 @@
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 25,
+        "speed_mps": 22,
         "altitude_m": -120,
         "trigger_range_m": 50000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 28,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
       }
     ],
     "reliability": 0.97,
@@ -4661,28 +4667,34 @@
     ],
     "seeker_type": "acoustic",
     "min_range_m": 500,
-    "max_range_m": 52000,
+    "max_range_m": 50000,
     "min_altitude_m": -500,
     "max_altitude_m": 5,
     "reaction_delay_s": 4.0,
-    "launch_cadence_s": 10.0,
+    "launch_cadence_s": 8.0,
     "max_flight_time_s": 2500,
     "vls_size": 1.0,
     "mount_class": "torp_533mm",
     "warhead_kg": 280,
     "impact_mass_kg": 1600,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.89,
+    "base_pk": 0.88,
     "ammo_cost": 16,
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 24,
+        "speed_mps": 22,
         "altitude_m": -120,
-        "trigger_range_m": 52000
+        "trigger_range_m": 50000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 27,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
       }
     ],
-    "reliability": 0.975,
+    "reliability": 0.965,
     "pk_uncertainty": 0.06,
     "max_g_load": 4,
     "boost_time_s": 10,
@@ -4932,7 +4944,7 @@
     "max_flight_time_s": 4500,
     "vls_size": 1.0,
     "mount_class": "kvls",
-    "rcs_m2": 0.08,
+    "rcs_m2": 0.048,
     "ir_signature": 0.75,
     "warhead_kg": 450,
     "impact_mass_kg": 1500,
@@ -4950,7 +4962,7 @@
       {
         "name": "terminal",
         "speed_mps": 270,
-        "altitude_m": 12,
+        "altitude_m": 8,
         "trigger_range_m": 30000
       }
     ],
@@ -5243,21 +5255,27 @@
     "min_altitude_m": -500,
     "max_altitude_m": 5,
     "reaction_delay_s": 4.0,
-    "launch_cadence_s": 10.0,
+    "launch_cadence_s": 8.0,
     "max_flight_time_s": 2400,
     "vls_size": 1.0,
     "mount_class": "torp_533mm",
     "warhead_kg": 280,
     "impact_mass_kg": 1620,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.86,
+    "base_pk": 0.87,
     "ammo_cost": 15,
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 24,
+        "speed_mps": 22,
         "altitude_m": -120,
         "trigger_range_m": 50000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 27,
+        "altitude_m": -40,
+        "trigger_range_m": 10000
       }
     ],
     "reliability": 0.965,
@@ -5815,25 +5833,31 @@
     ],
     "seeker_type": "acoustic",
     "min_range_m": 500,
-    "max_range_m": 42000,
+    "max_range_m": 45000,
     "min_altitude_m": -500,
     "max_altitude_m": 5,
     "reaction_delay_s": 4.0,
-    "launch_cadence_s": 10.0,
+    "launch_cadence_s": 8.0,
     "max_flight_time_s": 2200,
     "vls_size": 1.0,
     "mount_class": "torp_533mm",
-    "warhead_kg": 250,
+    "warhead_kg": 265,
     "impact_mass_kg": 1500,
     "warhead_type": "heavy_torp",
-    "base_pk": 0.84,
+    "base_pk": 0.85,
     "ammo_cost": 14,
     "phases": [
       {
         "name": "cruise",
-        "speed_mps": 21,
+        "speed_mps": 20,
         "altitude_m": -120,
-        "trigger_range_m": 42000
+        "trigger_range_m": 45000
+      },
+      {
+        "name": "terminal",
+        "speed_mps": 25,
+        "altitude_m": -40,
+        "trigger_range_m": 8000
       }
     ],
     "reliability": 0.955,
@@ -6470,7 +6494,7 @@
     "datalink_jam_resistance": 0.84,
     "eccm_resistance": 0.76,
     "home_on_jam_capable": false,
-    "notes": "Compact Mach 5+ air-launched tactical solid-rocket hypersonic missile (~300 km, 130 lb / 59 kg warhead; F-35C internal bay, F-35B external pylons, FA-18EF, P-8A — not Mk 41 VLS)."
+    "notes": "Compact Mach 5+ air-launched tactical solid-rocket hypersonic missile (~300 km, 130 lb / 59 kg warhead; F-35C internal bay, F-35B external pylons, FA-18EF, P-8A \u2014 not Mk 41 VLS)."
   },
   {
     "id": "Kh-47M2",

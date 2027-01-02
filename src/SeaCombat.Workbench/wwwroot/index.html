@@ -44,6 +44,21 @@
           <option value="0.5">0.5s</option>
           <option value="1" selected>1.0s</option>
           <option value="2">2.0s</option>
+          <option value="5">5.0s</option>
+          <option value="15">15s</option>
+          <option value="30">30s</option>
+          <option value="60">60s</option>
+          <option value="120">120s</option>
+          <option value="240">240s</option>
+        </select>
+      </label>
+      <label>Vệ tinh
+        <select id="simSatMode" title="Cấu hình vệ tinh trinh sát (Sat-ISR)">
+          <option value="scenario" selected>Theo kịch bản</option>
+          <option value="off">Tắt (Organic FoW)</option>
+          <option value="3600">Chu kỳ 60m</option>
+          <option value="5400">Chu kỳ 90m</option>
+          <option value="7200">Chu kỳ 120m</option>
         </select>
       </label>
       <label>Sự cố
@@ -71,7 +86,7 @@
       </label>
       <button id="btnOpenReplay" class="btn-secondary sm">📂 Mở</button>
       <button id="btnImportReplay" class="btn-secondary sm" title="Mở file replay JSON từ máy">⬆ Import</button>
-      <input type="file" id="replayFileInput" accept=".json" class="hidden">
+      <input type="file" id="replayFileInput" accept=".json,.gz" class="hidden">
       <span id="overrideBadge" class="badge warn hidden">Đang dùng đội hình tạm (chưa lưu)</span>
     </div>
 
@@ -110,6 +125,9 @@
               <option value="15" selected>15x</option>
               <option value="40">40x</option>
               <option value="100">100x</option>
+              <option value="250">250x</option>
+              <option value="500">500x</option>
+              <option value="1000">1000x</option>
             </select>
             <span id="timeLabel" class="mono">00:00 / 00:00</span>
             <input type="range" id="scrubber" min="0" max="0" value="0">

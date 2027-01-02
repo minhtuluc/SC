@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SeaCombat.SimCore\SeaCombat.SimCore.csproj" />
+    <ProjectReference Include="..\SeaCombat.CampaignCore\SeaCombat.CampaignCore.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

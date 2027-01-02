@@ -111,9 +111,10 @@ public sealed class TrackEntry
     public string ObservedRoleClass { get; set; } = string.Empty;
     public double ObservedDisplacementTons { get; set; } = 4000.0;
     public bool ObservedIsStealth { get; set; }
+    public bool ObservedIsAirbase => ObservedRoleClass == "airbase";
     public bool ObservedIsDdgOrIamd => ObservedRoleClass is "ddg" or "cruiser" or "iamd";
     public bool ObservedIsCapitalOrDdg =>
-        ObservedRoleClass is "carrier" or "cruiser" or "ddg" or "iamd"
+        ObservedRoleClass is "carrier" or "cruiser" or "ddg" or "iamd" or "airbase"
         || (ObservedRoleClass is not ("frigate" or "corvette" or "convoy" or "usv") && ObservedDisplacementTons >= 8500.0);
     public bool ObservedIsUsv => ObservedRoleClass == "usv";
     public bool ObservedIsIsrOrUav => ObservedRoleClass is "isr" or "uav";

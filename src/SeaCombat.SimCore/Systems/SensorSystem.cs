@@ -159,7 +159,8 @@ public static class SensorSystem
         }
 
         var c = world.Db.Constants;
-        var seaState = world.EffectiveSeaState();
+        var evalPos = new Vec2(targetX, targetY);
+        var seaState = world.EffectiveSeaStateAt(evalPos);
         var clutterMult = 1.0;
         if (targetAltM <= 50.0)
             clutterMult = System.Math.Max(0.60, 1.0 - 0.055 * seaState);
@@ -182,8 +183,17 @@ public static class SensorSystem
         var damageMult = observer.SensorHealthRatio < 0.5 ? 0.60 : 1.0;
 
         // Storm rain-clutter attenuation (X-band heavily attenuated by heavy precipitation)
+        var obsWeather = world.EffectiveWeatherAt(observer.Pos);
+        var tgtWeather = world.EffectiveWeatherAt(evalPos);
+        var worstWeather = obsWeather > tgtWeather ? obsWeather : tgtWeather;
+        if (world.Scenario.DiurnalCycle is { Enabled: true } dc && obsAlt <= 80.0 && targetAltM <= 60.0 && worstWeather != WeatherType.Storm)
+        {
+            var nf = world.EffectiveNightFactor();
+            if (nf > 0.0)
+                horizon *= 1.0 + nf * (dc.NightDuctingBonusMult - 1.0);
+        }
         var rainMult = 1.0;
-        if (world.EffectiveWeather() == WeatherType.Storm)
+        if (worstWeather == WeatherType.Storm)
         {
             rainMult = sensor.IsXBand ? 0.84 : (sensor.IsSOrCBand ? 0.94 : 1.0);
         }
@@ -196,15 +206,9 @@ public static class SensorSystem
         return System.Math.Min(horizon, rawRange);
     }
 
-    public static double ComputeIrRangeM(BattleWorld world, UnitState observer, SensorSpec sensor, double targetAltM, double targetIrSig, double targetMach)
+    public static double ComputeIrRangeM(BattleWorld world, UnitState observer, SensorSpec sensor, double targetAltM, double targetIrSig, double targetMach, Vec2? targetPos = null)
     {
-        var c = world.Db.Constants;
-        var weatherMult = world.EffectiveWeather() switch
-        {
-            WeatherType.Overcast => c.IrWeatherOvercast,
-            WeatherType.Storm => c.IrWeatherStorm,
-            _ => c.IrWeatherClear
-        };
+        var weatherMult = world.EffectiveIrWeatherMultAt(observer.Pos, targetPos ?? observer.Pos);
 
         var obsAlt = observer.Spec.Domain == Domain.Air ? System.Math.Max(observer.Z, 20.0) : System.Math.Max(observer.Spec.DefaultAltitudeM, 15.0);
         var horizon = Kinematics.RadarHorizonMeters(obsAlt, targetAltM);
@@ -240,7 +244,7 @@ public static class SensorSystem
         var c = world.Db.Constants;
 
         var sl = ComputeSubSourceLevelDb(world, target);
-        var ambientNl = world.Scenario.AmbientNoiseDb + 1.5 * world.EffectiveSeaState();
+        var ambientNl = world.EffectiveAmbientNoiseDbAt(target.Pos) + 1.5 * world.EffectiveSeaStateAt(target.Pos);
         var obsKt = observer.SpeedMps * Kinematics.MpsToKnot;
         var selfNoise = observer.Spec.Domain == Domain.Air
             ? 0.0
@@ -274,13 +278,14 @@ public static class SensorSystem
         var c = world.Db.Constants;
 
         var thermoMult = ComputeThermoclineMultiplier(world, observer, sensor, target);
-        var seaStateMult = System.Math.Max(0.75, 1.0 - 0.04 * System.Math.Max(0, world.EffectiveSeaState() - 2));
+        var seaStateMult = System.Math.Max(0.75, 1.0 - 0.04 * System.Math.Max(0, world.EffectiveSeaStateAt(target.Pos) - 2));
         var obsKt = observer.SpeedMps * Kinematics.MpsToKnot;
         var speedMult = observer.Spec.Domain == Domain.Air
             ? 1.0
             : System.Math.Max(0.55, 1.0 - 0.025 * System.Math.Max(0.0, obsKt - c.SelfNoiseThresholdKt));
         var tsDiff = target.Spec.TargetStrengthDb - sensor.RefTsDb;
-        var range = c.ActiveSonarRefRangeM * System.Math.Pow(10.0, tsDiff / 20.0) * sensor.Sensitivity * thermoMult * seaStateMult * speedMult;
+        var reverbMult = world.EffectiveActiveSonarReverbMultAt(target.Pos);
+        var range = c.ActiveSonarRefRangeM * System.Math.Pow(10.0, tsDiff / 20.0) * sensor.Sensitivity * thermoMult * seaStateMult * speedMult * reverbMult;
         if (observer.SensorHealthRatio < 0.5) range *= 0.60;
         return System.Math.Clamp(range, 0.0, sensor.MaxRangeM);
     }
@@ -311,7 +316,7 @@ public static class SensorSystem
             torpSl = 119.0 + 0.45 * System.Math.Max(0.0, vKt - 35.0);
         }
 
-        var ambientNl = world.Scenario.AmbientNoiseDb + 1.5 * world.EffectiveSeaState();
+        var ambientNl = world.EffectiveAmbientNoiseDbAt(torp.Pos) + 1.5 * world.EffectiveSeaStateAt(torp.Pos);
         var obsKt = observer.SpeedMps * Kinematics.MpsToKnot;
         var selfNoise = observer.Spec.Domain == Domain.Air
             ? 0.0
@@ -326,8 +331,8 @@ public static class SensorSystem
         }
 
         var thermoMult = 1.0;
-        var depth = world.Scenario.WaterDepthM;
-        var thermo = world.Scenario.ThermoclineDepthM;
+        var depth = world.EffectiveWaterDepthAt(torp.Pos);
+        var thermo = world.EffectiveThermoclineAt(torp.Pos);
         if (depth > System.Math.Abs(thermo) + 30.0 && !sensor.IgnoresThermocline)
         {
             var obsDeep = observer.IsBelowThermocline(thermo);
@@ -344,8 +349,8 @@ public static class SensorSystem
 
     private static double ComputeThermoclineMultiplier(BattleWorld world, UnitState observer, SensorSpec sensor, UnitState target)
     {
-        var depth = world.Scenario.WaterDepthM;
-        var thermo = world.Scenario.ThermoclineDepthM;
+        var depth = world.EffectiveWaterDepthAt(target.Pos);
+        var thermo = world.EffectiveThermoclineAt(target.Pos);
         if (depth <= System.Math.Abs(thermo) + 30.0)
             return 1.0;
 
@@ -481,12 +486,12 @@ public static class SensorSystem
         return false;
     }
 
-    public static void Update(BattleWorld world)
+    public static void Update(BattleWorld world, bool runUnitScan = true, double unitScanDt = -1.0)
     {
         world.BuildJammerCaches();
         try
         {
-            UpdateCore(world);
+            UpdateCore(world, runUnitScan, unitScanDt);
         }
         finally
         {
@@ -494,10 +499,11 @@ public static class SensorSystem
         }
     }
 
-    private static void UpdateCore(BattleWorld world)
+    private static void UpdateCore(BattleWorld world, bool runUnitScan, double unitScanDt)
     {
         var c = world.Db.Constants;
         var dt = world.Dt;
+        var scanDt = unitScanDt > 0.0 ? unitScanDt : dt;
 
         // 1. Dead-Reckoning Area of Uncertainty (DR AoU) decay + Authentic Strict-FOW BDA confirmation
         foreach (var table in world.Tracks)
@@ -523,7 +529,7 @@ public static class SensorSystem
             var expired = new List<int>();
             foreach (var (id, tr) in table.UnitTracks)
             {
-                var maxDrS = tr.Domain == Domain.Air ? 20.0 : System.Math.Max(180.0, world.GetDoctrine(table.Team).SatRevisitS + 30.0);
+                var maxDrS = tr.Domain == Domain.Air ? 20.0 : System.Math.Min(420.0, System.Math.Max(180.0, world.GetEffectiveSatRevisitS(table.Team) + 30.0));
                 if (tr.IsFalseGhost)
                 {
                     // Ghost tracks are managed by UpdateDrfmSpoofing
@@ -592,7 +598,7 @@ public static class SensorSystem
 
         // 1b. Active deployable sonobuoy passive scanning (below thermocline, zero self-noise!)
         world.Sonobuoys.RemoveAll(b => world.TimeS >= b.ExpiresAtS);
-        if (world.Sonobuoys.Count > 0)
+        if (runUnitScan && world.Sonobuoys.Count > 0)
         {
             var ambientNl = world.Scenario.AmbientNoiseDb + 1.5 * world.EffectiveSeaState();
             foreach (var tgt in world.Units)
@@ -612,7 +618,8 @@ public static class SensorSystem
                     {
                         if (b.Team != team) continue;
                         if (TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, b.Pos, 0.0, tgt.Pos, 0.0, acousticOnly: true)) continue;
-                        var snrDb = sl - ambientNl + (b.Sensitivity - 1.0) * c.PassiveSonarSensGainDb - c.SonobuoySnrOffsetDb;
+                        var localNl = world.EffectiveAmbientNoiseDbAt(b.Pos) + 1.5 * world.EffectiveSeaStateAt(b.Pos);
+                        var snrDb = sl - localNl + (b.Sensitivity - 1.0) * c.PassiveSonarSensGainDb - c.SonobuoySnrOffsetDb;
                         var pRange = System.Math.Clamp(c.PassiveSonarRefRangeM * System.Math.Pow(10.0, snrDb / 20.0), 0.0, b.MaxRangeM);
                         var dist = Vec2.Distance(b.Pos, tgt.Pos);
                         if (dist <= pRange && pRange > 0)
@@ -705,14 +712,7 @@ public static class SensorSystem
             CheckSatelliteSweep(world, TeamId.TeamB);
         }
 
-        // 3. Unit-to-unit sensing (pre-partitioned & jammer-hoisted for zero-behavior-change O(N²) speedup)
-        var aliveTargetsByTeam = new[] { new List<UnitState>(), new List<UnitState>() };
-        foreach (var u in world.Units)
-        {
-            if (!u.IsAlive) continue;
-            if (u.Spec.Domain == Domain.Air && u.AirState == AirMissionState.Rearming) continue;
-            aliveTargetsByTeam[(int)u.Team].Add(u);
-        }
+        // 3. Unit-to-unit sensing (pre-partitioned & jammer-hoisted; skip target allocation & targetGrid when !runUnitScan)
         var hostileMunitionsByTeam = new[] { new List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>(), new List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>() };
         foreach (var m in world.Munitions)
         {
@@ -729,23 +729,91 @@ public static class SensorSystem
                 hostileMunitionsByTeam[(int)m.Team].Add((m, 0.0, 0.0, false));
             }
         }
-        var maxTgtEffIr = 0.05;
-        for (var ti = 0; ti <= 1; ti++)
-        {
-            foreach (var t in aliveTargetsByTeam[ti])
-            {
-                var mach = t.SpeedMps / Kinematics.SeaLevelMachMps;
-                var eff = System.Math.Max(t.Spec.IrSignature, 0.05) * (1.0 + 0.6 * System.Math.Pow(System.Math.Max(0.0, mach - 1.0), 2.0));
-                if (eff > maxTgtEffIr) maxTgtEffIr = eff;
-            }
-        }
-        var sqrtMaxTgtEffIr = System.Math.Sqrt(maxTgtEffIr);
-        var irWeatherMult = world.EffectiveWeather() switch
+        var irWeatherMult = (world.EffectiveWeather() switch
         {
             WeatherType.Overcast => c.IrWeatherOvercast,
             WeatherType.Storm => c.IrWeatherStorm,
             _ => c.IrWeatherClear
-        };
+        }) * world.EffectiveNightIrContrastMult();
+
+        // Lightweight 2D spatial cell grid broadphase for large theaters (>= 150 units)
+        var useSpatialGrid = world.Units.Count >= 150;
+        const double GridCellSizeM = 250000.0;
+        var gridCols = 1;
+        var gridRows = 1;
+        List<UnitState>[]? aliveTargetsByTeam = null;
+        var sqrtMaxTgtEffIr = 1.0;
+        List<UnitState>?[][]? targetGrid = null;
+        List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>?[][]? munGrid = null;
+        var maxMunSqrtIr = new double[2];
+        var queryCandidates = (useSpatialGrid && runUnitScan) ? new List<UnitState>(64) : null;
+        var queryMunCandidates = useSpatialGrid ? new List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>(32) : null;
+
+        if (runUnitScan)
+        {
+            aliveTargetsByTeam = new[] { new List<UnitState>(), new List<UnitState>() };
+            foreach (var u in world.Units)
+            {
+                if (!u.IsAlive) continue;
+                if (u.Spec.Domain == Domain.Air && u.AirState == AirMissionState.Rearming) continue;
+                aliveTargetsByTeam[(int)u.Team].Add(u);
+            }
+            var maxTgtEffIr = 0.05;
+            for (var ti = 0; ti <= 1; ti++)
+            {
+                foreach (var t in aliveTargetsByTeam[ti])
+                {
+                    var mach = t.SpeedMps / Kinematics.SeaLevelMachMps;
+                    var eff = System.Math.Max(t.Spec.IrSignature, 0.05) * (1.0 + 0.6 * System.Math.Pow(System.Math.Max(0.0, mach - 1.0), 2.0));
+                    if (eff > maxTgtEffIr) maxTgtEffIr = eff;
+                }
+            }
+            sqrtMaxTgtEffIr = System.Math.Sqrt(maxTgtEffIr);
+        }
+
+        if (useSpatialGrid)
+        {
+            gridCols = System.Math.Max(1, (int)System.Math.Ceiling(world.Scenario.WidthM / GridCellSizeM) + 1);
+            gridRows = System.Math.Max(1, (int)System.Math.Ceiling(world.Scenario.HeightM / GridCellSizeM) + 1);
+            if (runUnitScan && aliveTargetsByTeam is not null)
+                targetGrid = new List<UnitState>?[2][];
+            munGrid = new List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>?[2][];
+            for (var ti = 0; ti <= 1; ti++)
+            {
+                if (runUnitScan && targetGrid is not null && aliveTargetsByTeam is not null)
+                {
+                    var buckets = new List<UnitState>?[gridCols * gridRows];
+                    targetGrid[ti] = buckets;
+                    foreach (var t in aliveTargetsByTeam[ti])
+                    {
+                        var cx = System.Math.Clamp((int)(t.Pos.X / GridCellSizeM), 0, gridCols - 1);
+                        var cy = System.Math.Clamp((int)(t.Pos.Y / GridCellSizeM), 0, gridRows - 1);
+                        var cellIdx = cy * gridCols + cx;
+                        buckets[cellIdx] ??= new List<UnitState>(8);
+                        buckets[cellIdx]!.Add(t);
+                    }
+                }
+
+                var mList = hostileMunitionsByTeam[ti];
+                if (mList.Count >= 20)
+                {
+                    var mBuckets = new List<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)>?[gridCols * gridRows];
+                    munGrid[ti] = mBuckets;
+                    var maxSqrt = 0.0;
+                    for (var mi = 0; mi < mList.Count; mi++)
+                    {
+                        var item = mList[mi];
+                        if (item.SqrtEffIr > maxSqrt) maxSqrt = item.SqrtEffIr;
+                        var cx = System.Math.Clamp((int)(item.Mun.Pos.X / GridCellSizeM), 0, gridCols - 1);
+                        var cy = System.Math.Clamp((int)(item.Mun.Pos.Y / GridCellSizeM), 0, gridRows - 1);
+                        var cellIdx = cy * gridCols + cx;
+                        mBuckets[cellIdx] ??= new List<(MunitionState, double, double, bool)>(8);
+                        mBuckets[cellIdx]!.Add(item);
+                    }
+                    maxMunSqrtIr[ti] = maxSqrt;
+                }
+            }
+        }
 
         foreach (var obs in world.Units)
         {
@@ -757,8 +825,9 @@ public static class SensorSystem
             var teamIdx = (int)obs.Team;
             var table = world.Tracks[teamIdx];
             var enemyTeam = obs.Team == TeamId.TeamA ? TeamId.TeamB : TeamId.TeamA;
-            var enemyTargets = aliveTargetsByTeam[(int)enemyTeam];
+            var enemyTargets = aliveTargetsByTeam?[(int)enemyTeam] ?? (IReadOnlyList<UnitState>)Array.Empty<UnitState>();
             var enemyMunitions = hostileMunitionsByTeam[(int)enemyTeam];
+            if (!runUnitScan && enemyMunitions.Count == 0) continue;
 
             var obsJamPower = obs.RadarActive ? ComputeJamOnObserver(world, obs, enemyTeam) : 0.0;
             var obsDamageMult = obs.SensorHealthRatio < 0.5 ? 0.60 : 1.0;
@@ -810,7 +879,43 @@ public static class SensorSystem
             var activePingDue = obs.ActiveSonarOn && world.TimeS >= obs.NextActivePingS;
             var didActivePing = false;
 
-            foreach (var tgt in enemyTargets)
+            if (runUnitScan)
+            {
+            IReadOnlyList<UnitState> targetsToCheck = enemyTargets;
+            if (useSpatialGrid && targetGrid is not null && queryCandidates is not null)
+            {
+                var obsQueryR = activePingDue
+                    ? System.Math.Max(obsMaxTgtWithEsmRange, obsMaxSonarRange * System.Math.Max(1.0, c.ActiveSonarCounterDetectMult))
+                    : obsMaxTgtWithEsmRange;
+                if (obsQueryR <= 0.0)
+                {
+                    targetsToCheck = Array.Empty<UnitState>();
+                }
+                else
+                {
+                    queryCandidates.Clear();
+                    var minCx = System.Math.Clamp((int)((obs.Pos.X - obsQueryR) / GridCellSizeM), 0, gridCols - 1);
+                    var maxCx = System.Math.Clamp((int)((obs.Pos.X + obsQueryR) / GridCellSizeM), 0, gridCols - 1);
+                    var minCy = System.Math.Clamp((int)((obs.Pos.Y - obsQueryR) / GridCellSizeM), 0, gridRows - 1);
+                    var maxCy = System.Math.Clamp((int)((obs.Pos.Y + obsQueryR) / GridCellSizeM), 0, gridRows - 1);
+                    var buckets = targetGrid[(int)enemyTeam];
+                    for (var cy = minCy; cy <= maxCy; cy++)
+                    {
+                        var rowOff = cy * gridCols;
+                        for (var cx = minCx; cx <= maxCx; cx++)
+                        {
+                            var cell = buckets[rowOff + cx];
+                            if (cell is not null)
+                                queryCandidates.AddRange(cell);
+                        }
+                    }
+                    if (queryCandidates.Count > 1)
+                        queryCandidates.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+                    targetsToCheck = queryCandidates;
+                }
+            }
+
+            foreach (var tgt in targetsToCheck)
             {
                 var dxT = tgt.Pos.X - obs.Pos.X;
                 var dyT = tgt.Pos.Y - obs.Pos.Y;
@@ -831,7 +936,7 @@ public static class SensorSystem
                         if (dist > effR) continue;
                         var obsAltR = obs.Spec.Domain == Domain.Air ? System.Math.Max(obs.Z, 20.0) : System.Math.Max(obs.Spec.DefaultAltitudeM, 15.0);
                         if (TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, obs.Pos, obsAltR, tgt.Pos, tgtAlt)) continue;
-                        if (DetectProbCheck(world, dist, effR, sensor.ScanRateHz, dt))
+                        if (DetectProbCheck(world, dist, effR, sensor.ScanRateHz, scanDt))
                         {
                             var lvl = sensor.MaxTrackLevel;
                             // VHF/UHF caps at Coarse Track
@@ -852,7 +957,7 @@ public static class SensorSystem
                             // Airborne long-range surface-search radars require dwell time to refine Coarse -> FireControl (longer in Storm)
                             if (obs.Spec.Domain == Domain.Air && tgt.Spec.Domain == Domain.Surface && dist > 180000.0 && lvl > TrackLevel.Coarse)
                             {
-                                var dwellReq = world.EffectiveWeather() == WeatherType.Storm ? 25.0 : 15.0;
+                                var dwellReq = world.EffectiveWeatherAt(tgt.Pos) == WeatherType.Storm ? 25.0 : 15.0;
                                 var existing = table.UnitTracks.GetValueOrDefault(tgt.Id);
                                 if (existing is null || world.TimeS - existing.FirstDetectedS < dwellReq)
                                     lvl = TrackLevel.Coarse;
@@ -944,11 +1049,11 @@ public static class SensorSystem
                     {
                         if (tgt.Spec.Domain == Domain.Subsurface && !tgt.IsSnorkeling) continue;
                         var tgtAlt = tgt.Spec.Domain == Domain.Air ? tgt.Z : (tgt.IsSnorkeling ? 2.0 : tgt.Spec.DefaultAltitudeM);
-                        var effR = ComputeIrRangeM(world, obs, sensor, tgtAlt, tgt.Spec.IrSignature, tgt.SpeedMps / Kinematics.SeaLevelMachMps);
+                        var effR = ComputeIrRangeM(world, obs, sensor, tgtAlt, tgt.Spec.IrSignature, tgt.SpeedMps / Kinematics.SeaLevelMachMps, tgt.Pos);
                         if (dist > effR) continue;
                         var obsAltIr = obs.Spec.Domain == Domain.Air ? System.Math.Max(obs.Z, 20.0) : System.Math.Max(obs.Spec.DefaultAltitudeM, 15.0);
                         if (TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, obs.Pos, obsAltIr, tgt.Pos, tgtAlt)) continue;
-                        if (DetectProbCheck(world, dist, effR, sensor.ScanRateHz, dt))
+                        if (DetectProbCheck(world, dist, effR, sensor.ScanRateHz, scanDt))
                         {
                             UpsertTrack(world, table, obs, tgt, sensor.MaxTrackLevel, 100.0, forceClassified: true);
                         }
@@ -962,9 +1067,9 @@ public static class SensorSystem
                         if (TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, obs.Pos, 0.0, tgt.Pos, 0.0, acousticOnly: true)) continue;
 
                         var pRange = ComputePassiveSonarRangeM(world, obs, sensor, tgt);
-                        if (dist <= pRange && pRange > 0 && DetectProbCheck(world, dist, pRange, 0.35, dt))
+                        if (dist <= pRange && pRange > 0 && DetectProbCheck(world, dist, pRange, 0.35, scanDt))
                         {
-                            var lvl = dist <= pRange * 0.45 && (sensor.IgnoresThermocline || tgt.Spec.Domain == Domain.Surface)
+                            var lvl = dist <= pRange * 0.45 && (ComputeThermoclineMultiplier(world, obs, sensor, tgt) >= 0.99 || tgt.Spec.Domain == Domain.Surface)
                                 ? TrackLevel.FireControl
                                 : (dist <= pRange * 0.72 ? TrackLevel.Coarse : TrackLevel.BearingOnly);
                             UpsertTrack(world, table, obs, tgt, lvl, lvl == TrackLevel.FireControl ? 150.0 : 1800.0);
@@ -995,9 +1100,42 @@ public static class SensorSystem
 
             if (didActivePing)
                 obs.NextActivePingS = world.TimeS + 4.0;
+            }
 
             // 4. Detect incoming hostile munitions (Layer 1 of IAMD)
-            foreach (var (m, mMach, mSqrtEffIr, mCanEsm) in enemyMunitions)
+            IReadOnlyList<(MunitionState Mun, double TrueMach, double SqrtEffIr, bool CanPassiveEsm)> munsToCheck = enemyMunitions;
+            if (useSpatialGrid && munGrid?[(int)enemyTeam] is { } mBuckets && queryMunCandidates is not null && enemyMunitions.Count >= 20)
+            {
+                var obsMunQueryR = System.Math.Max(
+                    System.Math.Max(obsMaxMunRadarEsmRange, obsMaxSonarRange),
+                    obsMaxMunEoIrBase * maxMunSqrtIr[(int)enemyTeam]);
+                if (obsMunQueryR <= 0.0)
+                {
+                    munsToCheck = Array.Empty<(MunitionState, double, double, bool)>();
+                }
+                else
+                {
+                    queryMunCandidates.Clear();
+                    var minCx = System.Math.Clamp((int)((obs.Pos.X - obsMunQueryR) / GridCellSizeM), 0, gridCols - 1);
+                    var maxCx = System.Math.Clamp((int)((obs.Pos.X + obsMunQueryR) / GridCellSizeM), 0, gridCols - 1);
+                    var minCy = System.Math.Clamp((int)((obs.Pos.Y - obsMunQueryR) / GridCellSizeM), 0, gridRows - 1);
+                    var maxCy = System.Math.Clamp((int)((obs.Pos.Y + obsMunQueryR) / GridCellSizeM), 0, gridRows - 1);
+                    for (var cy = minCy; cy <= maxCy; cy++)
+                    {
+                        var rowOff = cy * gridCols;
+                        for (var cx = minCx; cx <= maxCx; cx++)
+                        {
+                            var cell = mBuckets[rowOff + cx];
+                            if (cell is not null)
+                                queryMunCandidates.AddRange(cell);
+                        }
+                    }
+                    if (queryMunCandidates.Count > 1)
+                        queryMunCandidates.Sort(static (a, b) => a.Mun.Id.CompareTo(b.Mun.Id));
+                    munsToCheck = queryMunCandidates;
+                }
+            }
+            foreach (var (m, mMach, mSqrtEffIr, mCanEsm) in munsToCheck)
             {
                 var dxM = m.Pos.X - obs.Pos.X;
                 var dyM = m.Pos.Y - obs.Pos.Y;
@@ -1069,7 +1207,7 @@ public static class SensorSystem
                         else if (s.Type == SensorType.EoIr)
                         {
                             var irHor = Kinematics.RadarHorizonMeters(obsAltM, m.Z);
-                            var effR = System.Math.Min(irHor, s.MaxRangeM * mSqrtEffIr * irWeatherMult * obsDamageMult);
+                            var effR = System.Math.Min(irHor, s.MaxRangeM * mSqrtEffIr * world.EffectiveIrWeatherMultAt(obs.Pos, m.Pos) * obsDamageMult);
                             if (dist <= effR && !IsMunIslandBlocked() && DetectProbCheck(world, dist, effR, System.Math.Max(s.ScanRateHz, 1.0), dt))
                             {
                                 detected = true;
@@ -1104,7 +1242,7 @@ public static class SensorSystem
                         var rwrSarh = m.Spec.SeekerType == SeekerType.Sarh && dist <= System.Math.Min(horizon, 75000.0);
                         var rwrBeam = m.Spec.SeekerType == SeekerType.Beam && dist <= System.Math.Min(horizon, 45000.0);
 
-                        var mawsRange = 16000.0 * irWeatherMult;
+                        var mawsRange = 16000.0 * world.EffectiveIrWeatherMultAt(obs.Pos, m.Pos);
                         var mawsWarn = obs.Spec.IsHeli && dist <= System.Math.Min(horizon, mawsRange);
 
                         if ((rwrPitbull || rwrSarh || rwrBeam || mawsWarn) && !IsMunIslandBlocked())
@@ -1321,26 +1459,59 @@ public static class SensorSystem
         var next = isA ? world.NextSatSweepA : world.NextSatSweepB;
         if (world.TimeS < next) return;
 
+        if (world.GetSatIsrHealthFraction() <= 0.0)
+        {
+            world.NextSatSweepA = double.MaxValue;
+            world.NextSatSweepB = double.MaxValue;
+            return;
+        }
+
         var doc = world.GetDoctrine(team);
         var hasEo = doc.SatMode.Contains("eo", StringComparison.OrdinalIgnoreCase);
-        if (isA) world.NextSatSweepA = world.TimeS + doc.SatRevisitS;
-        else world.NextSatSweepB = world.TimeS + doc.SatRevisitS;
+        var revisitS = world.GetEffectiveSatRevisitS(team);
+        var effSwath = world.GetEffectiveSatSwathWidthM();
+        var passProb = world.GetEffectiveSatPassProb();
+        if (isA) world.NextSatSweepA = world.TimeS + revisitS;
+        else world.NextSatSweepB = world.TimeS + revisitS;
+
+        if (world.IsCecBlackout(team))
+        {
+            world.LogEvent("sat_pass", team, $"Sat-ISR pass degraded by CEC/orbital blackout (next in {revisitS / 60.0:F0} min)");
+            return;
+        }
+        if (passProb < 1.0 && !world.Rng.Chance(passProb))
+        {
+            world.LogEvent("sat_pass", team, $"Sat-ISR pass disrupted by counter-space jamming/attrition (p={passProb * 100.0:F0}%, next in {revisitS / 60.0:F0} min)");
+            return;
+        }
+
+        double? swathCenterX = null;
+        var halfSwath = 0.0;
+        if (effSwath is { } swathW && swathW > 0.0 && swathW < world.Scenario.WidthM)
+        {
+            halfSwath = swathW * 0.5;
+            swathCenterX = world.Rng.NextRange(halfSwath, world.Scenario.WidthM - halfSwath);
+            world.LogEvent("sat_pass", team, $"Sat-ISR orbital swath X={(swathCenterX.Value - halfSwath) / 1000.0:F0}..{(swathCenterX.Value + halfSwath) / 1000.0:F0} km (next in {revisitS / 60.0:F0} min)");
+        }
 
         var enemyTeam = isA ? TeamId.TeamB : TeamId.TeamA;
         var table = world.Tracks[(int)team];
-        var weather = world.EffectiveWeather();
-        var eoFactor = weather switch
-        {
-            WeatherType.Clear => 1.0,
-            WeatherType.Overcast => 0.25,
-            _ => 0.0
-        };
+        var diurnalEo = world.EffectiveDiurnalEoMult();
 
         foreach (var tgt in world.Units)
         {
+            if (!tgt.HasArrived) continue;
             if (tgt.Team != enemyTeam || tgt.Spec.Domain != Domain.Surface) continue;
+            if (swathCenterX.HasValue && System.Math.Abs(tgt.Pos.X - swathCenterX.Value) > halfSwath) continue;
+            var weather = world.EffectiveWeatherAt(tgt.Pos);
+            var eoFactor = (weather switch
+            {
+                WeatherType.Clear => 1.0,
+                WeatherType.Overcast => 0.25,
+                _ => 0.0
+            }) * diurnalEo;
             var isLarge = tgt.Spec.DisplacementTons >= 1200.0 || tgt.Spec.RcsM2 >= 50.0;
-            var eoClassifies = hasEo && eoFactor > 0.0;
+            var eoClassifies = hasEo && (eoFactor >= 0.85 || (eoFactor >= 0.15 && world.Rng.Chance(eoFactor * 0.70)));
 
             // Authentic Sat-ISR BDA for previously detected neutralized surface hulls
             if (world.Scenario.StrictFogOfWar && (!tgt.IsAlive || tgt.IsMissionKilled)
@@ -1348,7 +1519,9 @@ public static class SensorSystem
                 && world.TimeS >= tgt.NeutralizedAtS + 25.0)
             {
                 var eoConfirm = eoClassifies && world.Rng.Chance(eoFactor * 0.85);
-                var sarConfirm = tgt.IsSunk && isLarge && world.Rng.Chance(0.75);
+                var sarConfirm = isLarge
+                    && (tgt.IsSunk || (tgt.IsMissionKilled && world.TimeS >= tgt.NeutralizedAtS + 90.0 && (tgt.SpeedMps <= 1.5 || tgt.OngoingDps > 0.0)))
+                    && world.Rng.Chance(0.75);
                 if (eoConfirm || sarConfirm)
                 {
                     tgt.MissionKillConfirmedAtS = world.TimeS;
@@ -1519,6 +1692,7 @@ public static class SensorSystem
             if (tags.Contains("uav", StringComparer.OrdinalIgnoreCase)) return "uav";
             return "air";
         }
+        if (tags.Contains("airbase", StringComparer.OrdinalIgnoreCase)) return "airbase";
         if (tags.Contains("convoy", StringComparer.OrdinalIgnoreCase)) return "convoy";
         if (tags.Contains("carrier", StringComparer.OrdinalIgnoreCase) || tags.Contains("cvn", StringComparer.OrdinalIgnoreCase)) return "carrier";
         if (tags.Contains("usv", StringComparer.OrdinalIgnoreCase)) return "usv";
@@ -1572,12 +1746,12 @@ public static class SensorSystem
             var eo = obs.Sensors.FirstOrDefault(s => s.Type == SensorType.EoIr);
             if (eo is not null)
             {
-                var wxMult = world.EffectiveWeather() switch
+                var wxMult = (world.EffectiveWeatherAt(tgt.Pos) switch
                 {
                     WeatherType.Clear => 1.0,
                     WeatherType.Overcast => 0.65,
                     _ => 0.30
-                };
+                }) * world.EffectiveDiurnalEoMult();
                 if (dist <= eo.MaxRangeM * wxMult
                     && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, obs.Pos, obsAlt, tgt.Pos, tgtAlt))
                     return true;

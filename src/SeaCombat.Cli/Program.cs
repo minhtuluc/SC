@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using SeaCombat.Cli;
 using SeaCombat.SimCore;
 using SeaCombat.SimCore.Data;
 using SeaCombat.SimCore.Output;
@@ -22,8 +24,11 @@ if (args.Length == 0 || args[0] is "-h" or "--help")
     Console.WriteLine("SeaCombat Headless Simulator CLI");
     Console.WriteLine("Commands:");
     Console.WriteLine("  validate --data <dir>");
-    Console.WriteLine("  run      --data <dir> --scenario <id> [--seed 42] [--replay <path>]");
-    Console.WriteLine("  batch    --data <dir> --scenario <id> [--runs 50] [--seed 1] [--csv <path>]");
+    Console.WriteLine("  run      --data <dir> --scenario <id> [--seed 42] [--replay <path>] [--replay-interval <s>] [--sat-isr on|off] [--sat-revisit-s <s>] [--sat-swath-km <km>] [--max-hours <h>]");
+    Console.WriteLine("  batch      --data <dir> --scenario <id> [--runs 50] [--seed 1] [--csv <path>] [--sat-isr on|off] [--sat-revisit-s <s>] [--sat-swath-km <km>] [--max-hours <h>]");
+    Console.WriteLine("  sub-league --data <dir> [--mode close|bluewater] [--bo 3|5] [--out out/sub_league_8v8] [--no-incidents]");
+    Console.WriteLine("  sub-strike --data <dir> [--seeds 20] [--out out/sub_league_strike_gauntlet] [--sample-only] [--classes id1,id2,...] [--no-incidents]");
+    Console.WriteLine("  campaign   --data <dir> [--spec data/campaigns/chain_a_griffin_vs_lion.json] [--seed 1] [--runs 1] [--out out/campaign_run] [--record-replays] [--record-first 0] [--replay-interval 60] [--force-node <n>] [--external-supply <0..1>]");
     return 0;
 }
 
@@ -47,12 +52,53 @@ if (cmd == "validate")
     return 0;
 }
 
+if (cmd == "sub-league")
+{
+    var mode = (GetArg(args, "--mode") ?? "close").ToLowerInvariant();
+    var defaultOut = mode == "bluewater" ? Path.Combine("out", "sub_league_bluewater_8v8") : Path.Combine("out", "sub_league_8v8");
+    var outDir = GetArg(args, "--out") ?? defaultOut;
+    var defaultBo = mode == "bluewater" ? 3 : 5;
+    var bo = int.TryParse(GetArg(args, "--bo"), out var b) && b is 3 or 5 ? b : defaultBo;
+    return SubLeagueRunner.Run(db, outDir, mode, bo);
+}
+
+if (cmd == "sub-strike")
+{
+    var outDir = GetArg(args, "--out") ?? Path.Combine("out", "sub_league_strike_gauntlet");
+    var seeds = int.TryParse(GetArg(args, "--seeds"), out var sd) && sd >= 1 ? sd : 20;
+    var sampleOnly = args.Any(a => string.Equals(a, "--sample-only", StringComparison.OrdinalIgnoreCase));
+    var classesRaw = GetArg(args, "--classes");
+    var classFilter = string.IsNullOrWhiteSpace(classesRaw)
+        ? null
+        : classesRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    return SubStrikeRunner.Run(db, outDir, seeds, sampleOnly, classFilter);
+}
+
+if (cmd == "campaign")
+{
+    return CampaignCliRunner.Run(db, args, GetArg);
+}
+
 var scenarioId = GetArg(args, "--scenario") ?? db.Scenarios.Keys.First();
-if (!db.Scenarios.TryGetValue(scenarioId, out var scenario))
+if (!db.Scenarios.TryGetValue(scenarioId, out var baseScenario))
 {
     Console.Error.WriteLine($"Scenario '{scenarioId}' not found. Available: {string.Join(", ", db.Scenarios.Keys)}");
     return 1;
 }
+
+bool? satIsrOverride = GetArg(args, "--sat-isr")?.ToLowerInvariant() switch
+{
+    "on" or "true" or "1" => true,
+    "off" or "false" or "0" => false,
+    _ => null
+};
+double? satRevisitOverride = double.TryParse(GetArg(args, "--sat-revisit-s"), NumberStyles.Float, CultureInfo.InvariantCulture, out var srs) && srs >= 60.0 ? srs : null;
+double? satSwathOverride = double.TryParse(GetArg(args, "--sat-swath-km"), NumberStyles.Float, CultureInfo.InvariantCulture, out var ssk) && ssk > 0.0 ? ssk * 1000.0 : null;
+double? maxDurOverride = double.TryParse(GetArg(args, "--max-hours"), NumberStyles.Float, CultureInfo.InvariantCulture, out var mh) && mh > 0.0 ? mh * 3600.0 : null;
+
+var scenario = (satIsrOverride.HasValue || satRevisitOverride.HasValue || satSwathOverride.HasValue || maxDurOverride.HasValue)
+    ? baseScenario.ShallowCloneWithOverrides(satIsrOverride, satRevisitOverride, satSwathOverride, maxDurOverride)
+    : baseScenario;
 
 var engine = new BattleEngine(db);
 
@@ -69,9 +115,15 @@ if (cmd == "run")
     Console.WriteLine($"=== BATTLE REPORT: {scenario.Id} (seed={seed}) ===");
     Console.WriteLine($"Winner      : {report.Winner} ({report.EndReason})");
     Console.WriteLine($"Duration    : {report.DurationS:F1} s ({report.DurationS / 60.0:F1} min) | Wall-clock: {sw.Elapsed.TotalMilliseconds:F1} ms ({report.DurationS / Math.Max(sw.Elapsed.TotalSeconds, 1e-6):F0}x RT)");
+    var satDegTxt = scenario.SatIsrDegradation is { Enabled: true } sd
+        ? $", degrade={sd.DegradeStartS / 3600.0:F0}h->{sd.FullDenialAtS / 3600.0:F0}h"
+        : string.Empty;
+    Console.WriteLine($"Ticks       : Tactical={report.TacticalTicks} | Operational={report.OperationalTicks} | SatISR={(scenario.EnableSatIsr ? $"ON (revisit={(scenario.SatRevisitOverrideS ?? db.Doctrines[scenario.TeamA.Faction].SatRevisitS):F0}s, swath={(scenario.SatSwathWidthM.HasValue ? $"{scenario.SatSwathWidthM.Value / 1000.0:F0}km" : "full")}{satDegTxt})" : "OFF (Organic FoW)")}");
     Console.WriteLine($"1st Detect  : TeamA={report.FirstDetectionTeamAS:F1}s | TeamB={report.FirstDetectionTeamBS:F1}s");
     Console.WriteLine($"Playbooks   : TeamA=[{report.PostureTeamA}] {report.InitialPlaybookTeamA}->{report.PlaybookTeamA} ({report.PlaybookSwitchesA} sw) | TeamB=[{report.PostureTeamB}] {report.InitialPlaybookTeamB}->{report.PlaybookTeamB} ({report.PlaybookSwitchesB} sw)");
     Console.WriteLine($"Ammo Burned : TeamA={report.TotalAmmoCostTeamA:F1} | TeamB={report.TotalAmmoCostTeamB:F1}");
+    if (report.CampaignScore is { } csc)
+        Console.WriteLine($"Campaign    : TeamA={csc.TotalA:F1} (Cap={csc.CapitalA:F1} Sea={csc.SeaControlA:F1} Air={csc.AirSuperiorityA:F1} Log={csc.LogisticsA:F1}) | TeamB={csc.TotalB:F1} (Cap={csc.CapitalB:F1} Sea={csc.SeaControlB:F1} Air={csc.AirSuperiorityB:F1} Log={csc.LogisticsB:F1})");
     var wsStr = report.AiSanity.WastedExpensiveSamVsDronePct.HasValue ? $"{report.AiSanity.WastedExpensiveSamVsDronePct.Value:F1}%" : "N/A";
     Console.WriteLine($"AI Sanity   : WastedSAM={wsStr} | Overkill={report.AiSanity.OverkillVsMissionKillPct:F1}% | UndetSSKFast={report.AiSanity.UndetectedSubHighSpeedPct:F1}% (Pass={report.AiSanity.PassedAll})");
     if (report.DrfmGhostShotsWasted > 0 || report.DrfmGhostDistractions > 0)
@@ -94,7 +146,17 @@ if (cmd == "run")
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var replayOpts = new JsonSerializerOptions(DataLoader.JsonOptions) { WriteIndented = false };
         using (var fs = File.Create(replayPath))
-            JsonSerializer.Serialize(fs, replay, replayOpts);
+        {
+            if (replayPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
+            {
+                using var gz = new GZipStream(fs, CompressionLevel.Optimal, leaveOpen: false);
+                JsonSerializer.Serialize(gz, replay, replayOpts);
+            }
+            else
+            {
+                JsonSerializer.Serialize(fs, replay, replayOpts);
+            }
+        }
         Console.WriteLine($"\n[OK] Replay written: {Path.GetFullPath(replayPath)} ({replay.Snapshots.Count} snapshots, {replay.Events.Count} events)");
     }
     return 0;
@@ -131,6 +193,9 @@ if (cmd == "batch")
     Console.WriteLine($"Playbooks Init A        : {pbA} (avg switches={reports.Average(x => x.PlaybookSwitchesA):F2})");
     Console.WriteLine($"Playbooks Init B        : {pbB} (avg switches={reports.Average(x => x.PlaybookSwitchesB):F2})");
     Console.WriteLine($"Avg Ammo Cost Burned    : TeamA={reports.Average(x => x.TotalAmmoCostTeamA):F1} | TeamB={reports.Average(x => x.TotalAmmoCostTeamB):F1}");
+    var csList = reports.Where(x => x.CampaignScore is not null).Select(x => x.CampaignScore!).ToList();
+    if (csList.Count > 0)
+        Console.WriteLine($"Avg Campaign Score      : A={csList.Average(c => c.TotalA):F1} (Cap={csList.Average(c => c.CapitalA):F1} Sea={csList.Average(c => c.SeaControlA):F1} Air={csList.Average(c => c.AirSuperiorityA):F1} Log={csList.Average(c => c.LogisticsA):F1}) | B={csList.Average(c => c.TotalB):F1} (Cap={csList.Average(c => c.CapitalB):F1} Sea={csList.Average(c => c.SeaControlB):F1} Air={csList.Average(c => c.AirSuperiorityB):F1} Log={csList.Average(c => c.LogisticsB):F1})");
     var wsSamples = reports.Where(x => x.AiSanity.WastedExpensiveSamVsDronePct.HasValue).Select(x => x.AiSanity.WastedExpensiveSamVsDronePct!.Value).ToList();
     var wsAvgStr = wsSamples.Count > 0 ? $"{wsSamples.Average():F2}%" : "N/A";
     Console.WriteLine($"Avg AI Sanity           : WastedSAM={wsAvgStr} | Overkill={reports.Average(x => x.AiSanity.OverkillVsMissionKillPct):F2}% | UndetSSKFast={reports.Average(x => x.AiSanity.UndetectedSubHighSpeedPct):F2}%");
@@ -156,13 +221,17 @@ if (cmd == "batch")
         var dir = Path.GetDirectoryName(Path.GetFullPath(csvPath));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         var sb = new StringBuilder();
-        sb.AppendLine("seed,winner,end_reason,duration_s,first_det_a_s,first_det_b_s,ammo_a,ammo_b,overkill_pct,wasted_sam_pct,undet_ssk_pct,init_pb_a,final_pb_a,switches_a,init_pb_b,final_pb_b,switches_b,drfm_shots_wasted,drfm_distractions");
+        sb.AppendLine("seed,winner,end_reason,duration_s,first_det_a_s,first_det_b_s,ammo_a,ammo_b,overkill_pct,wasted_sam_pct,undet_ssk_pct,init_pb_a,final_pb_a,switches_a,init_pb_b,final_pb_b,switches_b,drfm_shots_wasted,drfm_distractions,score_a,score_b,cap_a,cap_b,sea_a,sea_b,air_a,air_b,log_a,log_b");
         foreach (var rep in reports)
         {
             var wsCsv = rep.AiSanity.WastedExpensiveSamVsDronePct.HasValue
                 ? rep.AiSanity.WastedExpensiveSamVsDronePct.Value.ToString(CultureInfo.InvariantCulture)
                 : "N/A";
-            sb.AppendLine(FormattableString.Invariant($"{rep.Seed},{rep.Winner},{rep.EndReason},{rep.DurationS},{rep.FirstDetectionTeamAS},{rep.FirstDetectionTeamBS},{rep.TotalAmmoCostTeamA},{rep.TotalAmmoCostTeamB},{rep.AiSanity.OverkillVsMissionKillPct},{wsCsv},{rep.AiSanity.UndetectedSubHighSpeedPct},{rep.InitialPlaybookTeamA},{rep.PlaybookTeamA},{rep.PlaybookSwitchesA},{rep.InitialPlaybookTeamB},{rep.PlaybookTeamB},{rep.PlaybookSwitchesB},{rep.DrfmGhostShotsWasted},{rep.DrfmGhostDistractions}"));
+            var cs = rep.CampaignScore;
+            var csCsv = cs is not null
+                ? FormattableString.Invariant($"{cs.TotalA},{cs.TotalB},{cs.CapitalA},{cs.CapitalB},{cs.SeaControlA},{cs.SeaControlB},{cs.AirSuperiorityA},{cs.AirSuperiorityB},{cs.LogisticsA},{cs.LogisticsB}")
+                : ",,,,,,,,,";
+            sb.AppendLine(FormattableString.Invariant($"{rep.Seed},{rep.Winner},{rep.EndReason},{rep.DurationS},{rep.FirstDetectionTeamAS},{rep.FirstDetectionTeamBS},{rep.TotalAmmoCostTeamA},{rep.TotalAmmoCostTeamB},{rep.AiSanity.OverkillVsMissionKillPct},{wsCsv},{rep.AiSanity.UndetectedSubHighSpeedPct},{rep.InitialPlaybookTeamA},{rep.PlaybookTeamA},{rep.PlaybookSwitchesA},{rep.InitialPlaybookTeamB},{rep.PlaybookTeamB},{rep.PlaybookSwitchesB},{rep.DrfmGhostShotsWasted},{rep.DrfmGhostDistractions},{csCsv}"));
         }
         File.WriteAllText(csvPath, sb.ToString());
         Console.WriteLine($"\n[OK] CSV written: {Path.GetFullPath(csvPath)}");

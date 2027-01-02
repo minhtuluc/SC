@@ -57,6 +57,9 @@ public sealed class UnitState
     public TeamId Team { get; init; }
     public string Faction { get; init; } = string.Empty;
     public PlatformSpec Spec { get; init; } = null!;
+    public string? TaskGroupId { get; init; }
+    public double ArrivalTimeS { get; init; }
+    public bool HasArrived { get; set; } = true;
 
     // Kinematics (SI: m, m/s, rad)
     public Vec2 Pos { get; set; }
@@ -70,6 +73,7 @@ public sealed class UnitState
     public Vec2 Velocity => Vec2.FromAngle(HeadingRad, SpeedMps);
 
     // Survivability
+    public double InitialHullHp { get; set; }
     public double HullHp { get; set; }
     public double SensorsHp { get; set; }
     public double WeaponsHp { get; set; }
@@ -78,8 +82,8 @@ public sealed class UnitState
     public double OngoingDps { get; set; }
     public bool IsMissionKilled { get; set; }
     public bool IsSunk { get; set; }
-    public bool IsOperational => !IsSunk && !IsMissionKilled;
-    public bool IsAlive => !IsSunk;
+    public bool IsOperational => HasArrived && !IsSunk && !IsMissionKilled;
+    public bool IsAlive => HasArrived && !IsSunk;
 
     public double SensorHealthRatio => Spec.Subsystems.Sensors > 0 ? System.Math.Clamp(SensorsHp / Spec.Subsystems.Sensors, 0.0, 1.0) : 1.0;
     public double WeaponsHealthRatio => Spec.Subsystems.Weapons > 0 ? System.Math.Clamp(WeaponsHp / Spec.Subsystems.Weapons, 0.0, 1.0) : 1.0;
@@ -111,6 +115,7 @@ public sealed class UnitState
     public double AcousticDecoyBuffUntilS { get; set; }
     public double NextActivePingS { get; set; }
     public double EmconOffUntilS { get; set; }
+    public double RadarWakeReadyAtS { get; set; } = -1.0;
 
     // Submarine Battery / AIP
     public double BatteryPct { get; set; } = 100.0;
@@ -134,7 +139,21 @@ public sealed class UnitState
     public int EscortCarrierUnitId { get; set; } = -1;
     public bool IsLandBasedAir { get; set; }
     public bool IsCoastalTel => Spec.RoleTags.Contains("coastal_tel", StringComparer.OrdinalIgnoreCase);
+    public bool IsAirbase => Spec.RoleTags.Contains("airbase", StringComparer.OrdinalIgnoreCase);
+    public bool IsStationarySite => IsCoastalTel || IsAirbase;
     public Vec2 HomeAirbasePos { get; set; }
+    public string? HomeAirbaseId { get; set; }
+    public int HomeAirbaseUnitId { get; set; } = -1;
+    public Dictionary<string, int> AviationOrdnanceStock { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> AviationOrdnanceCookedOff { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public bool MagazineDepletedLogged { get; set; }
+    public double RunwayRepairCompleteAtS { get; set; } = -1.0;
+    public double AirbaseRepairTimeS { get; set; } = 21600.0;
+    public double AirbaseLaunchIntervalS { get; set; } = 45.0;
+    public int UnrepSupplyUnits { get; set; }
+    public int UnrepTargetHvuId { get; set; } = -1;
+    public double UnrepCompleteAtS { get; set; } = -1.0;
+    public bool IsUnrepActive => UnrepCompleteAtS > 0.0;
     public AirMissionState AirState { get; set; } = AirMissionState.Airborne;
     public double RearmReadyAtS { get; set; }
     public double NextDeckLaunchAtS { get; set; }
@@ -150,6 +169,9 @@ public sealed class UnitState
     public double CommsPeekUntilS { get; set; }
     public double SubLaunchClearUntilS { get; set; }
     public double SubLaunchClearHeadingRad { get; set; }
+    public Vec2? SubMemoryContactPos { get; set; }
+    public Vec2 SubMemoryContactVel { get; set; }
+    public double SubMemoryContactTimeS { get; set; } = -1.0;
     public Vec2 SearchWaypoint { get; set; }
     public bool HasSearchWaypoint { get; set; }
     public int PatrolLegIndex { get; set; }

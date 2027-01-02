@@ -6,10 +6,214 @@ namespace SeaCombat.SimCore.Systems;
 
 public static class AiSystem
 {
+    private static Vec2 GetTaskGroupAnchor(BattleWorld world, TaskGroupSpec tg)
+    {
+        if (tg.Waypoints.Count == 0)
+            return new Vec2(tg.PatrolX, tg.PatrolY);
+
+        var wps = tg.Waypoints;
+        // Fast path assumes waypoints are sorted ascending by TimeS; fall back to sorting if needed
+        var sorted = true;
+        for (var i = 1; i < wps.Count; i++)
+        {
+            if (wps[i].TimeS < wps[i - 1].TimeS) { sorted = false; break; }
+        }
+        var ordered = sorted ? wps : wps.OrderBy(w => w.TimeS).ToList();
+
+        var t = world.TimeS;
+        if (t <= ordered[0].TimeS)
+        {
+            if (ordered[0].TimeS <= 0.0) return new Vec2(ordered[0].X, ordered[0].Y);
+            var f = System.Math.Clamp(t / ordered[0].TimeS, 0.0, 1.0);
+            return new Vec2(
+                tg.PatrolX + (ordered[0].X - tg.PatrolX) * f,
+                tg.PatrolY + (ordered[0].Y - tg.PatrolY) * f);
+        }
+        for (var i = 0; i < ordered.Count - 1; i++)
+        {
+            var a = ordered[i];
+            var b = ordered[i + 1];
+            if (t <= b.TimeS)
+            {
+                var span = System.Math.Max(1.0, b.TimeS - a.TimeS);
+                var f = System.Math.Clamp((t - a.TimeS) / span, 0.0, 1.0);
+                return new Vec2(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
+            }
+        }
+        var last = ordered[^1];
+        return new Vec2(last.X, last.Y);
+    }
+
+    private static void ApplyEmconRadarTransition(BattleWorld world, DoctrineSpec doc, UnitState u, bool wantRadar, bool threatAlarm)
+    {
+        if (!wantRadar)
+        {
+            u.RadarActive = false;
+            u.RadarWakeReadyAtS = -1.0;
+            return;
+        }
+        if (u.RadarActive || world.TickCount == 0 || !world.Scenario.StrictFogOfWar || !threatAlarm)
+        {
+            u.RadarActive = true;
+            u.RadarWakeReadyAtS = -1.0;
+            return;
+        }
+        if (u.RadarWakeReadyAtS < 0.0)
+        {
+            var cicMult = world.TimeS < u.CicDisruptedUntilS ? 2.0 : 1.0;
+            var spinUpS = cicMult * (4.0 + 4.0 * doc.EmconAggressiveness);
+            u.RadarWakeReadyAtS = world.TimeS + spinUpS;
+        }
+        if (world.TimeS >= u.RadarWakeReadyAtS)
+        {
+            u.RadarActive = true;
+            u.RadarWakeReadyAtS = -1.0;
+        }
+    }
+
     public static void Update(BattleWorld world)
     {
         UpdateTeam(world, TeamId.TeamA);
         UpdateTeam(world, TeamId.TeamB);
+    }
+
+    public static void UpdateTacticalIamdOnly(BattleWorld world)
+    {
+        var hasActiveMun = false;
+        for (var i = 0; i < world.Munitions.Count; i++)
+        {
+            if (world.Munitions[i].IsActive) { hasActiveMun = true; break; }
+        }
+        if (!hasActiveMun) return;
+
+        for (var t = 0; t <= 1; t++)
+        {
+            var team = t == 0 ? TeamId.TeamA : TeamId.TeamB;
+            var enemyTeam = t == 0 ? TeamId.TeamB : TeamId.TeamA;
+            var table = world.Tracks[t];
+            var doc = world.GetDoctrine(team);
+
+            List<MunitionState>? detectedNonSub = null;
+            List<MunitionState>? detectedAirSams = null;
+            for (var i = 0; i < world.Munitions.Count; i++)
+            {
+                var m = world.Munitions[i];
+                if (!m.IsActive || m.Team != enemyTeam || m.IsInterceptor) continue;
+                if (!table.DetectedMunitionIds.Contains(m.Id)) continue;
+                if (m.IsAntiAirUnitSam)
+                {
+                    detectedAirSams ??= new List<MunitionState>(8);
+                    detectedAirSams.Add(m);
+                }
+                else if (!m.Spec.IsSubsurfaceWeapon)
+                {
+                    detectedNonSub ??= new List<MunitionState>(16);
+                    detectedNonSub.Add(m);
+                }
+            }
+
+            if (detectedNonSub is null && detectedAirSams is null) continue;
+
+            world.BuildJammerCaches();
+            world.BuildRelayCachesForTeam(team);
+            world.CachedReaderCommsJam = new Dictionary<int, double>();
+            world.CachedRelayPair = new Dictionary<(int DetectorId, int ReaderId), bool>();
+            try
+            {
+                if (detectedNonSub is not null)
+                {
+                    for (var i = 0; i < detectedNonSub.Count; i++)
+                        detectedNonSub[i].PendingInterceptorIds.RemoveAll(id => world.GetMunition(id) is not { IsActive: true });
+
+                    var mySurface = new List<UnitState>(32);
+                    var queuedInterceptsByMunId = new Dictionary<int, int>();
+                    for (var i = 0; i < world.Units.Count; i++)
+                    {
+                        var u = world.Units[i];
+                        if (u.Team != team || !u.IsOperational) continue;
+                        if (u.Spec.Domain == Domain.Surface && !u.IsStationarySite)
+                            mySurface.Add(u);
+                        for (var p = 0; p < u.PendingLaunches.Count; p++)
+                        {
+                            var pl = u.PendingLaunches[p];
+                            if (pl.IsInterceptor)
+                                queuedInterceptsByMunId[pl.InterceptTargetMunitionId] = queuedInterceptsByMunId.GetValueOrDefault(pl.InterceptTargetMunitionId) + 1;
+                        }
+                    }
+
+                    var enemyHasHypersonicThreat = HasHypersonicThreat(world, enemyTeam);
+                    const double IamdCheckSq = 280000.0 * 280000.0;
+                    for (var i = 0; i < mySurface.Count; i++)
+                    {
+                        var ship = mySurface[i];
+                        var near = false;
+                        var regionalWakeAlarm = false;
+                        for (var j = 0; j < detectedNonSub.Count; j++)
+                        {
+                            var dm = detectedNonSub[j];
+                            var dSq = DistSq(ship.Pos, dm.Pos);
+                            if (dSq <= IamdCheckSq) near = true;
+                            var wakeR = (dm.Spec.IsHypersonic || dm.Spec.IsBallistic) ? 280000.0 : 150000.0;
+                            if (dSq <= wakeR * wakeR) regionalWakeAlarm = true;
+                        }
+                        if (regionalWakeAlarm && ship.MaxRadarRangeM > 0 && ship.EmconOffUntilS <= world.TimeS
+                            && ship.RadarGlitchUntilS <= world.TimeS && !ship.Spec.IsConvoy)
+                        {
+                            ApplyEmconRadarTransition(world, doc, ship, wantRadar: true, threatAlarm: true);
+                        }
+                        if (near)
+                            TryDefensiveTewa(world, doc, table, ship, mySurface, detectedNonSub, enemyHasHypersonicThreat, queuedInterceptsByMunId);
+                    }
+                }
+
+                if (detectedAirSams is not null)
+                {
+                    const double SamWarnSq = 70000.0 * 70000.0;
+                    for (var i = 0; i < world.Units.Count; i++)
+                    {
+                        var u = world.Units[i];
+                        if (u.Team != team || !u.IsOperational || u.Spec.Domain != Domain.Air || u.AirState == AirMissionState.Rearming) continue;
+                        if (u.AirState is AirMissionState.Rtb or AirMissionState.Orphaned && u.FuelRemainingS <= 300.0) continue;
+                        MunitionState? closestSam = null;
+                        var bestSq = SamWarnSq;
+                        for (var j = 0; j < detectedAirSams.Count; j++)
+                        {
+                            var s = detectedAirSams[j];
+                            var dSq = DistSq(u.Pos, s.Pos);
+                            if (dSq <= bestSq && SensorSystem.IsAirThreatClosingOnUnit(world, s, u, 65000.0))
+                            {
+                                bestSq = dSq;
+                                closestSam = s;
+                            }
+                        }
+                        if (closestSam is not null)
+                        {
+                            var dSam = System.Math.Sqrt(bestSq);
+                            if (u.Spec.IsFighter && dSam > 40000.0)
+                            {
+                                u.EvadeSamUntilS = world.TimeS + 18.0;
+                                u.EvadeSamHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos,
+                                    Kinematics.NormalizeAngle((closestSam.Pos - u.Pos).AngleRad + u.CrankPreferenceSign * System.Math.PI * 0.50));
+                            }
+                            else
+                            {
+                                u.EvadeSamUntilS = world.TimeS + 28.0;
+                                u.EvadeSamHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (u.Pos - closestSam.Pos).AngleRad);
+                                u.RadarActive = false;
+                            }
+                            u.ActiveSonarOn = false;
+                            u.JammingActive = u.Spec.DecoysEw.EwJamPower > 0.0 && u.JammingOffUntilS <= world.TimeS && u.SensorHealthRatio > 0.05;
+                            u.TargetHeadingRad = u.EvadeSamHeadingRad;
+                            u.TargetSpeedMps = u.Spec.MaxSpeedMps;
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                world.ClearPhaseCaches();
+            }
+        }
     }
 
     private static void UpdateTeam(BattleWorld world, TeamId team)
@@ -49,7 +253,7 @@ public static class AiSystem
             ? new Vec2(oz.X, oz.Y)
             : new Vec2(world.Scenario.WidthM * 0.5, world.Scenario.HeightM * 0.5);
 
-        var mySurface = myUnits.Where(u => u.Spec.Domain == Domain.Surface && !u.IsCoastalTel).ToList();
+        var mySurface = myUnits.Where(u => u.Spec.Domain == Domain.Surface && !u.IsStationarySite).ToList();
         var enemyHasHypersonicThreat = HasHypersonicThreat(world, enemyTeam);
 
         // Visible enemy surface tracks (available to at least one operational friendly surface/air unit)
@@ -193,6 +397,8 @@ public static class AiSystem
 
         foreach (var u in myUnits)
         {
+            if (u.IsAirbase)
+                continue;
             if (u.IsCoastalTel)
             {
                 UpdateCoastalTelAi(world, u, table, myUnits, surfaceEnemies);
@@ -238,6 +444,10 @@ public static class AiSystem
         public List<UnitState> Mpas = new();
         public Dictionary<int, int> MpaIdx = new();
         public Dictionary<int, int> IsrIdx = new();
+        public Dictionary<int, List<UnitState>> EscortsByCarrierId = new();
+        public Dictionary<string, List<UnitState>> SurfaceByTaskGroupId = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<UnitState>> SubsByTaskGroupId = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<int, int> InboundAndQueuedAshmByTarget = new();
         public int AswHeloCount;
         public double CapScreenDepth = 340000.0;
         public bool AllSurfaceWinchester;
@@ -307,7 +517,27 @@ public static class AiSystem
             }
             if (s.Spec.IsFrigate) ctx.FrigateList.Add(s);
             if (s.Spec.IsConvoy) ctx.AliveConvoys.Add(s);
+            if (s.EscortCarrierUnitId > 0 && !s.Spec.IsCarrier && !s.Spec.IsConvoy && !s.Spec.IsUsv)
+            {
+                if (!ctx.EscortsByCarrierId.TryGetValue(s.EscortCarrierUnitId, out var elist))
+                {
+                    elist = new List<UnitState>();
+                    ctx.EscortsByCarrierId[s.EscortCarrierUnitId] = elist;
+                }
+                elist.Add(s);
+            }
+            if (!string.IsNullOrEmpty(s.TaskGroupId) && !s.Spec.IsCarrier)
+            {
+                if (!ctx.SurfaceByTaskGroupId.TryGetValue(s.TaskGroupId, out var tlist))
+                {
+                    tlist = new List<UnitState>();
+                    ctx.SurfaceByTaskGroupId[s.TaskGroupId] = tlist;
+                }
+                tlist.Add(s);
+            }
         }
+        foreach (var elist in ctx.EscortsByCarrierId.Values) elist.Sort((a, b) => a.Id.CompareTo(b.Id));
+        foreach (var tlist in ctx.SurfaceByTaskGroupId.Values) tlist.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.FormShips.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.DdgList.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.FrigateList.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -319,7 +549,7 @@ public static class AiSystem
 
         foreach (var u in world.Units)
         {
-            if (u.Team == team && u.Spec.Domain == Domain.Surface && u.IsAlive && !u.IsCoastalTel && !u.Spec.IsUsv)
+            if (u.Team == team && u.Spec.Domain == Domain.Surface && u.IsAlive && !u.IsStationarySite && !u.Spec.IsUsv)
                 ctx.MyAliveSurfaceNonUsv.Add(u);
         }
 
@@ -327,7 +557,18 @@ public static class AiSystem
         foreach (var u in myUnits)
         {
             if (u.Spec.Domain == Domain.Subsurface)
+            {
                 ctx.MySubs.Add(u);
+                if (!string.IsNullOrEmpty(u.TaskGroupId))
+                {
+                    if (!ctx.SubsByTaskGroupId.TryGetValue(u.TaskGroupId, out var slist))
+                    {
+                        slist = new List<UnitState>();
+                        ctx.SubsByTaskGroupId[u.TaskGroupId] = slist;
+                    }
+                    slist.Add(u);
+                }
+            }
             else if (u.Spec.Domain == Domain.Air)
             {
                 if (u.Spec.IsBomber) ctx.Bombers.Add(u);
@@ -343,6 +584,7 @@ public static class AiSystem
             }
         }
         ctx.MySubs.Sort((a, b) => a.Id.CompareTo(b.Id));
+        foreach (var slist in ctx.SubsByTaskGroupId.Values) slist.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.AirborneFighters.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.AirborneStrikers.Sort((a, b) => a.Id.CompareTo(b.Id));
         ctx.Bombers.Sort((a, b) => a.Id.CompareTo(b.Id));
@@ -412,7 +654,34 @@ public static class AiSystem
                 if (table.FlamingDatums[i].TimeS > latest.TimeS) latest = table.FlamingDatums[i];
             ctx.LatestFlamingDatum = latest;
         }
+        if (world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0)
+        {
+            for (var i = 0; i < world.Munitions.Count; i++)
+            {
+                var m = world.Munitions[i];
+                if (!m.IsActive || m.Team != team || m.IsInterceptor || m.IsAntiAirUnitSam || m.TargetUnitId <= 0) continue;
+                ctx.InboundAndQueuedAshmByTarget[m.TargetUnitId] = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(m.TargetUnitId) + 1;
+            }
+            for (var i = 0; i < myUnits.Count; i++)
+            {
+                var pending = myUnits[i].PendingLaunches;
+                for (var p = 0; p < pending.Count; p++)
+                {
+                    var pl = pending[p];
+                    if (pl.IsInterceptor || pl.IsAntiAirUnitSam || pl.TargetUnitId <= 0) continue;
+                    ctx.InboundAndQueuedAshmByTarget[pl.TargetUnitId] = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(pl.TargetUnitId) + 1;
+                }
+            }
+        }
         return ctx;
+    }
+
+    private static int GetCampaignTargetSalvoCap(TrackEntry tgt)
+    {
+        if (string.Equals(tgt.ObservedRoleClass, "carrier", StringComparison.OrdinalIgnoreCase)) return 24;
+        if (tgt.ObservedIsCapitalOrDdg) return 16;
+        if (tgt.ObservedIsUsv) return 4;
+        return 10;
     }
 
     private static void EvaluateAdaptivePlaybook(
@@ -448,18 +717,22 @@ public static class AiSystem
             world.LogEvent("playbook_switch", team, msg);
         }
 
-        // Trigger A: AEW wiped or heavy air attrition (>= 45% fighters lost)
+        // Trigger A: AEW wiped or heavy air attrition (>= 45% fighters lost; exclude un-arrived reserve echelons!)
         var aliveAew = myUnits.Count(u => u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("aew", StringComparer.OrdinalIgnoreCase));
+        var pendingAew = world.Units.Count(u => u.Team == team && !u.HasArrived && u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("aew", StringComparer.OrdinalIgnoreCase));
         var aliveFighters = myUnits.Count(u => u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("fighter", StringComparer.OrdinalIgnoreCase));
+        var pendingFighters = world.Units.Count(u => u.Team == team && !u.HasArrived && u.Spec.Domain == Domain.Air && u.Spec.RoleTags.Contains("fighter", StringComparer.OrdinalIgnoreCase));
+        var effAew = aliveAew + pendingAew;
+        var effFighters = aliveFighters + pendingFighters;
         var aliveAir = myUnits.Count(u => u.Spec.Domain == Domain.Air);
         var hasCarrier = mySurface.Any(s => s.Spec.RoleTags.Contains("carrier", StringComparer.OrdinalIgnoreCase));
-        if ((ts.InitialAewCount > 0 && aliveAew == 0)
-            || (ts.InitialAirCombatCount >= 4 && aliveFighters / (double)ts.InitialAirCombatCount <= 0.55))
+        if ((ts.InitialAewCount > 0 && effAew == 0)
+            || (ts.InitialAirCombatCount >= 4 && effFighters / (double)ts.InitialAirCombatCount <= 0.55))
         {
             ts.DefensiveCapMode = true;
             if (ts.ActivePlaybook is not (OperationalPlaybook.IslandShadowAmbush or OperationalPlaybook.BastionDefense or OperationalPlaybook.EmconAmbush or OperationalPlaybook.SubmarineWolfpack))
             {
-                var why = ts.InitialAewCount > 0 && aliveAew == 0 ? "all AEW lost" : $"fighter attrition {(1.0 - aliveFighters / (double)System.Math.Max(ts.InitialAirCombatCount, 1)) * 100.0:F0}%";
+                var why = ts.InitialAewCount > 0 && effAew == 0 ? "all AEW lost" : $"fighter attrition {(1.0 - effFighters / (double)System.Math.Max(ts.InitialAirCombatCount, 1)) * 100.0:F0}%";
                 var nextA = world.Scenario.Islands.Count > 0 && mySurface.Count > 0
                     ? OperationalPlaybook.IslandShadowAmbush
                     : (hasCarrier && world.Rng.Chance(0.5) ? OperationalPlaybook.BastionDefense : OperationalPlaybook.EmconAmbush);
@@ -586,10 +859,14 @@ public static class AiSystem
             var myLoss = world.ComputeCombatLossRatio(team, requireBdaConfirmed: false);
             var enemyLossEst = world.ComputeCombatLossRatio(enemyTeam, requireBdaConfirmed: true);
             var aliveCarriers = mySurface.Count(s => s.Spec.IsCarrier);
+            var pendingCarriers = world.Units.Count(u => u.Team == team && !u.HasArrived && u.Spec.Domain == Domain.Surface && !u.IsStationarySite && u.Spec.IsCarrier);
             var aliveDdgs = mySurface.Count(s => s.Spec.IsDdgOrIamd);
-            var lostCv = ts.InitialCarrierCount > 0 && aliveCarriers < ts.InitialCarrierCount && myLoss >= 0.24;
+            var pendingDdgs = world.Units.Count(u => u.Team == team && !u.HasArrived && u.Spec.Domain == Domain.Surface && !u.IsStationarySite && u.Spec.IsDdgOrIamd);
+            var effCarriers = aliveCarriers + pendingCarriers;
+            var effDdgs = aliveDdgs + pendingDdgs;
+            var lostCv = ts.InitialCarrierCount > 0 && effCarriers < ts.InitialCarrierCount && myLoss >= 0.24;
             var parityBroken = myLoss >= 0.35 && (myLoss - enemyLossEst) >= 0.14;
-            var ddgDepleted = ts.InitialDdgCount >= 4 && aliveDdgs <= (int)System.Math.Floor(ts.InitialDdgCount * 0.35);
+            var ddgDepleted = ts.InitialDdgCount >= 4 && effDdgs <= (int)System.Math.Floor(ts.InitialDdgCount * 0.35);
 
             if (lostCv || parityBroken || ddgDepleted)
             {
@@ -598,10 +875,10 @@ public static class AiSystem
                 ts.DefensiveCapMode = true;
                 ts.SurfaceHoldBackMode = true;
                 var ambushReason = lostCv
-                    ? $"carrier lost ({aliveCarriers}/{ts.InitialCarrierCount} left), combat loss {myLoss * 100.0:F0}% vs est. enemy {enemyLossEst * 100.0:F0}%"
+                    ? $"carrier lost ({effCarriers}/{ts.InitialCarrierCount} left), combat loss {myLoss * 100.0:F0}% vs est. enemy {enemyLossEst * 100.0:F0}%"
                     : (parityBroken
                         ? $"frontal parity broken (loss {myLoss * 100.0:F0}% vs est. enemy {enemyLossEst * 100.0:F0}%)"
-                        : $"IAMD screen depleted ({aliveDdgs}/{ts.InitialDdgCount} DDGs left)");
+                        : $"IAMD screen depleted ({effDdgs}/{ts.InitialDdgCount} DDGs left)");
                 var nextG = world.Scenario.Islands.Count > 0 && mySurface.Count > 0
                     ? OperationalPlaybook.IslandShadowAmbush
                     : OperationalPlaybook.EmconAmbush;
@@ -675,12 +952,20 @@ public static class AiSystem
             if (DistSq(u.Pos, surfaceEnemies[i].EstimatedPos) < wakeSq) { closeToEnemyEmcon = true; break; }
         }
         var closeThreatEmcon = false;
+        var localIncomingSalvo = world.Scenario.WidthM < 1000000.0 ? incomingSalvo : false;
         var obsOnlyTewa = world.Db.Constants.ObservableOnlyTewa;
         for (var i = 0; i < activeEnemyMunitions.Count; i++)
         {
             var m = activeEnemyMunitions[i];
             var dSq = DistSq(u.Pos, m.Pos);
-            if (dSq < 75000.0 * 75000.0)
+            if (!localIncomingSalvo)
+            {
+                var wakeR = (m.Spec.IsHypersonic || m.Spec.IsBallistic) ? 280000.0 : 160000.0;
+                if (dSq <= wakeR * wakeR) localIncomingSalvo = true;
+            }
+            var tti55R = System.Math.Min(165000.0, System.Math.Max(m.SpeedMps, 200.0) * 55.0);
+            var checkR = System.Math.Max(75000.0, tti55R);
+            if (dSq < checkR * checkR)
             {
                 if (dSq < 55000.0 * 55000.0) { closeThreatEmcon = true; break; }
                 if (!obsOnlyTewa)
@@ -694,7 +979,7 @@ public static class AiSystem
                     var vDir = Vec2.FromAngle(m.HeadingRad);
                     var closing = Vec2.Dot(vDir, rel) / System.Math.Max(d, 1.0);
                     var cross = System.Math.Abs(rel.X * vDir.Y - rel.Y * vDir.X);
-                    if (closing >= 0.70 && cross <= 15000.0) { closeThreatEmcon = true; break; }
+                    if (closing >= 0.70 && cross <= (d > 75000.0 ? 25000.0 : 15000.0)) { closeThreatEmcon = true; break; }
                 }
             }
         }
@@ -710,12 +995,12 @@ public static class AiSystem
                 if (isConvoy)
                     wantRadar = closeThreatEmcon || (!hasEscortDdgAlive && mySurface.Count <= 1);
                 else if (isCarrier)
-                    wantRadar = closeThreatEmcon || (!hasEscortDdgAlive && (incomingSalvo || closeToEnemyEmcon || enemyAirCloseThreat));
+                    wantRadar = closeThreatEmcon || (!hasEscortDdgAlive && (localIncomingSalvo || closeToEnemyEmcon || enemyAirCloseThreat));
                 else if (ts.AsymmetricAmbushMode && !isConvoy)
                 {
                     var ambushBlink = isLeadPicket && surfaceEnemies.Count == 0
                                       && ((world.TimeS + u.RadarBlinkPhaseS) % (ts.BlinkCycleS * 1.4)) < (ts.BlinkDurationS * 0.8);
-                    wantRadar = incomingSalvo || closeThreatEmcon || ambushBlink;
+                    wantRadar = localIncomingSalvo || closeThreatEmcon || ambushBlink;
                 }
                 else if (isFeintPicket && world.TimeS >= 45.0)
                     wantRadar = true; // Feint picket radiates openly to draw CAP/SAM attention
@@ -723,51 +1008,51 @@ public static class AiSystem
                 {
                     var cycle = ts.ActivePlaybook == OperationalPlaybook.IslandShadowAmbush ? ts.BlinkCycleS * 1.25 : ts.BlinkCycleS;
                     var blinkOn = isLeadPicket && ((world.TimeS + u.RadarBlinkPhaseS) % cycle) < ts.BlinkDurationS;
-                    wantRadar = incomingSalvo || closeThreatEmcon || (ts.ActivePlaybook == OperationalPlaybook.IslandShadowAmbush && closeToEnemyEmcon) || blinkOn;
+                    wantRadar = localIncomingSalvo || closeThreatEmcon || (ts.ActivePlaybook == OperationalPlaybook.IslandShadowAmbush && closeToEnemyEmcon) || blinkOn;
                 }
                 else if (isDdg && ts.ActivePlaybook == OperationalPlaybook.DistributedVanguard && world.TimeS >= 45.0)
                 {
                     var vanguardBlink = isLeadPicket && ((world.TimeS + u.RadarBlinkPhaseS) % (ts.BlinkCycleS * 0.85)) < (ts.BlinkDurationS * 1.25);
-                    wantRadar = incomingSalvo || closeToEnemyEmcon || closeThreatEmcon || vanguardBlink;
+                    wantRadar = localIncomingSalvo || closeToEnemyEmcon || closeThreatEmcon || vanguardBlink;
                 }
                 else if (isDdg && ts.ActivePlaybook == OperationalPlaybook.SubmarineWolfpack && world.TimeS >= 120.0 && surfaceEnemies.Count == 0)
                 {
                     // Lead DDG radiates as an anvil/lure to pull enemy escorts away from silent submarine wolfpack
-                    wantRadar = isLeadPicket || incomingSalvo || closeThreatEmcon;
+                    wantRadar = isLeadPicket || localIncomingSalvo || closeThreatEmcon;
                 }
                 else if ((isFrigate || isCorvette)
                          && (ts.ActivePlaybook is OperationalPlaybook.IslandShadowAmbush or OperationalPlaybook.EmconAmbush
                              || ts.Posture is TeamPosture.LittoralAmbush or TeamPosture.BastionHold))
                 {
-                    wantRadar = incomingSalvo || closeThreatEmcon || closeToEnemyEmcon;
+                    wantRadar = localIncomingSalvo || closeThreatEmcon || closeToEnemyEmcon;
                 }
                 else if (isDdg)
                 {
                     var picketBlink = world.TimeS >= 45.0 && doc.EmconAggressiveness >= 0.50 && isLeadPicket && surfaceEnemies.Count == 0
                                       && ((world.TimeS + u.RadarBlinkPhaseS) % (ts.BlinkCycleS * 1.15)) < ts.BlinkDurationS;
-                    wantRadar = incomingSalvo || closeToEnemyEmcon || closeThreatEmcon || picketBlink
+                    wantRadar = localIncomingSalvo || closeToEnemyEmcon || closeThreatEmcon || picketBlink
                                 || (designatedPicketDdg is not null && u.Id == designatedPicketDdg.Id && enemyAirCloseThreat)
                                 || doc.EmconAggressiveness < 0.30;
                 }
                 else if (alliedTier1DdgEmitting && !closeThreatEmcon)
                     wantRadar = false;
                 else
-                    wantRadar = incomingSalvo || closeToEnemyEmcon || closeThreatEmcon || (!hasActiveAirScout && doc.EmconAggressiveness < 0.35);
+                    wantRadar = localIncomingSalvo || closeToEnemyEmcon || closeThreatEmcon || (!hasActiveAirScout && doc.EmconAggressiveness < 0.35);
             }
             else if (isDdg)
-                wantRadar = incomingSalvo || !hasActiveAirScout || closeToEnemyEmcon || enemyAirInSamRange || doc.EmconAggressiveness < 0.40;
+                wantRadar = localIncomingSalvo || !hasActiveAirScout || closeToEnemyEmcon || enemyAirInSamRange || doc.EmconAggressiveness < 0.40;
             else if (alliedTier1DdgEmitting && !closeThreatEmcon)
                 wantRadar = false;
             else
-                wantRadar = incomingSalvo || !hasActiveAirScout || closeToEnemyEmcon || closeThreatEmcon || doc.EmconAggressiveness < 0.40;
+                wantRadar = localIncomingSalvo || !hasActiveAirScout || closeToEnemyEmcon || closeThreatEmcon || doc.EmconAggressiveness < 0.40;
 
-            u.RadarActive = wantRadar;
+            ApplyEmconRadarTransition(world, doc, u, wantRadar, threatAlarm: localIncomingSalvo || closeThreatEmcon);
         }
 
         if (u.Spec.DecoysEw.EwJamPower > 0.0 && u.SensorHealthRatio > 0.05 && u.JammingOffUntilS <= world.TimeS)
         {
             u.JammingActive = world.Scenario.StrictFogOfWar
-                ? (incomingSalvo || closeThreatEmcon || closeToEnemyEmcon)
+                ? (localIncomingSalvo || closeThreatEmcon || closeToEnemyEmcon)
                 : true;
         }
         else if (u.JammingOffUntilS > world.TimeS || u.SensorHealthRatio <= 0.05)
@@ -832,7 +1117,57 @@ public static class AiSystem
             if (dSq < nearHeavyDistSq) { nearHeavyDistSq = dSq; nearHeavyThreat = hm; }
         }
 
-        if (isConvoy && mg is not null)
+        // UNREP seeking & station-keeping (opt-in CampaignLogistics)
+        var clUnrep = world.Scenario.CampaignLogistics;
+        var handledUnrep = false;
+        if (clUnrep is { Enabled: true, EnableUnrep: true } && !isCarrier && !isConvoy && !isUsv && !u.IsStationarySite && !world.TeamWithdrawing[(int)u.Team])
+        {
+            if (u.UnrepTargetHvuId <= 0 && u.InitialTotalAmmo > 0 && (double)u.RemainingTotalAmmo() / u.InitialTotalAmmo <= clUnrep.UnrepTriggerAmmoRatio)
+            {
+                var bestHvu = mySurface
+                    .Where(s => s.Spec.IsConvoy && s.IsOperational && s.UnrepSupplyUnits >= 20)
+                    .OrderBy(s => Vec2.Distance(u.Pos, s.Pos))
+                    .FirstOrDefault();
+                if (bestHvu is not null)
+                {
+                    u.UnrepTargetHvuId = bestHvu.Id;
+                    u.UnrepCompleteAtS = -1.0;
+                    world.LogEvent("unrep_start", u.Team, $"{u.Callsign} detaching for UNREP at {bestHvu.Callsign} (ammo={u.RemainingTotalAmmo()}/{u.InitialTotalAmmo})");
+                }
+            }
+            if (u.UnrepTargetHvuId > 0)
+            {
+                var hvu = world.GetUnit(u.UnrepTargetHvuId);
+                if (hvu is null || !hvu.IsOperational || hvu.UnrepSupplyUnits <= 0)
+                {
+                    u.UnrepTargetHvuId = -1;
+                    u.UnrepCompleteAtS = -1.0;
+                }
+                else
+                {
+                    var dHvu = Vec2.Distance(u.Pos, hvu.Pos);
+                    if (dHvu <= 12000.0)
+                    {
+                        u.TargetHeadingRad = hvu.HeadingRad;
+                        u.TargetSpeedMps = hvu.SpeedMps;
+                        if (u.UnrepCompleteAtS < 0.0)
+                            u.UnrepCompleteAtS = world.TimeS + clUnrep.UnrepDurationS;
+                    }
+                    else
+                    {
+                        u.TargetHeadingRad = (hvu.Pos - u.Pos).AngleRad;
+                        u.TargetSpeedMps = u.Spec.MaxSpeedMps;
+                    }
+                    handledUnrep = true;
+                }
+            }
+        }
+
+        if (handledUnrep)
+        {
+            // Keep position alongside HVU while still permitting defensive TEWA below
+        }
+        else if (isConvoy && mg is not null)
         {
             var goalPt = new Vec2(mg.GoalX, mg.GoalY);
             u.TargetHeadingRad = (goalPt - u.Pos).AngleRad;
@@ -906,8 +1241,47 @@ public static class AiSystem
             var toGoal = (fleetGoal - u.Pos).Normalized();
             var friendlySalvoInbound = world.Munitions.Any(m => m.IsActive && m.Team == u.Team && !m.IsInterceptor && !m.IsAntiAirUnitSam);
             var side = (u.Id % 2 == 0) ? 1.0 : -1.0;
+            var usvTg = world.GetTaskGroup(u.Team, u.TaskGroupId);
+            var theaterAmbushUsv = world.Scenario.WidthM >= 1000000.0 || usvTg?.Role == TaskGroupRole.IslandDefense;
 
-            if (surfaceEnemies.Count == 0)
+            if (theaterAmbushUsv)
+            {
+                var ambushAnchor = usvTg is not null ? GetTaskGroupAnchor(world, usvTg) : objPos;
+                var nearHostile = FindNearestTrack(u.Pos, surfaceEnemies, 280000.0).Track
+                                  ?? FindNearestTrack(ambushAnchor, surfaceEnemies, 240000.0).Track;
+                if (nearHostile is not null)
+                {
+                    var toTgt = (nearHostile.EstimatedPos - u.Pos).Normalized();
+                    var perp = new Vec2(-toTgt.Y, toTgt.X) * side;
+                    var flankOffset = Vec2.Distance(u.Pos, nearHostile.EstimatedPos) > 60000.0 ? 22000.0 : 0.0;
+                    u.TargetHeadingRad = (nearHostile.EstimatedPos + perp * flankOffset - u.Pos).AngleRad;
+                    u.TargetSpeedMps = u.Spec.MaxSpeedMps;
+                }
+                else
+                {
+                    u.RadarActive = false;
+                    var slotAng = (u.Id % 10) * (2.0 * System.Math.PI / 10.0);
+                    var stagePt = ambushAnchor + new Vec2(System.Math.Cos(slotAng), System.Math.Sin(slotAng)) * 45000.0;
+                    if (world.Scenario.Islands.Count > 0)
+                    {
+                        var nearIsl = world.Scenario.Islands
+                            .OrderBy(isl => Vec2.Distance(new Vec2(isl.X, isl.Y), ambushAnchor))
+                            .First();
+                        if (Vec2.Distance(new Vec2(nearIsl.X, nearIsl.Y), ambushAnchor) <= 180000.0)
+                        {
+                            stagePt = new Vec2(nearIsl.X, nearIsl.Y)
+                                      + new Vec2(System.Math.Cos(slotAng), System.Math.Sin(slotAng)) * (nearIsl.RadiusM + 20000.0);
+                        }
+                    }
+                    stagePt = new Vec2(
+                        System.Math.Clamp(stagePt.X, 45000.0, world.Scenario.WidthM - 45000.0),
+                        System.Math.Clamp(stagePt.Y, 45000.0, world.Scenario.HeightM - 45000.0));
+                    var dStage = Vec2.Distance(u.Pos, stagePt);
+                    u.TargetHeadingRad = dStage > 6000.0 ? (stagePt - u.Pos).AngleRad : Kinematics.NormalizeAngle(u.HeadingRad + 0.25);
+                    u.TargetSpeedMps = dStage > 12000.0 ? u.Spec.CruiseSpeedMps : u.Spec.CruiseSpeedMps * 0.35;
+                }
+            }
+            else if (surfaceEnemies.Count == 0)
             {
                 u.TargetHeadingRad = (objPos - u.Pos).AngleRad;
                 u.TargetSpeedMps = u.Spec.MaxSpeedMps;
@@ -933,6 +1307,47 @@ public static class AiSystem
                 u.TargetHeadingRad = (stagePt - u.Pos).AngleRad;
                 u.TargetSpeedMps = Vec2.Distance(u.Pos, stagePt) > 15000.0 ? u.Spec.CruiseSpeedMps : u.Spec.CruiseSpeedMps * 0.5;
             }
+        }
+        else if (isCarrier && world.GetTaskGroup(u.Team, u.TaskGroupId) is { } carrierTg)
+        {
+            // Multi-TaskGroup carrier box with dynamic time-indexed waypoints & threat reactivity
+            var tgCenter = GetTaskGroupAnchor(world, carrierTg);
+            var threatNearCv = surfaceEnemies.Any(t => Vec2.Distance(u.Pos, t.EstimatedPos) < 360000.0);
+            var baseX = tgCenter.X;
+            var baseY = tgCenter.Y;
+            if (threatNearCv)
+            {
+                var pullDir = u.Team == TeamId.TeamA ? -1.0 : 1.0;
+                baseX += pullDir * 70000.0;
+            }
+            var nearSubThreat = ctx.ActiveSubTracks
+                .Where(t => Vec2.Distance(u.Pos, t.EstimatedPos) < 95000.0)
+                .OrderBy(t => Vec2.Distance(u.Pos, t.EstimatedPos))
+                .FirstOrDefault();
+            var subThreatPos = nearSubThreat?.EstimatedPos;
+            if (subThreatPos is null && ctx.LatestFlamingDatum is { } lfd
+                && world.TimeS - lfd.TimeS <= 300.0
+                && Vec2.Distance(u.Pos, lfd.Pos) < 95000.0)
+            {
+                subThreatPos = lfd.Pos;
+            }
+            if (subThreatPos is { } spt)
+            {
+                var awayDir = (u.Pos - spt).Normalized();
+                if (awayDir.LengthSquared < 0.01) awayDir = new Vec2(u.Team == TeamId.TeamA ? -1.0 : 1.0, 0.0);
+                baseX += awayDir.X * 35000.0;
+                baseY += awayDir.Y * 50000.0;
+            }
+            var oscR = System.Math.Min(carrierTg.PatrolRadiusM * 0.45, 28000.0);
+            var phase = (u.Id % 7) * 1.15;
+            var oscX = System.Math.Sin(world.TimeS / 2100.0 + phase) * oscR * 0.7;
+            var oscY = System.Math.Cos(world.TimeS / 1700.0 + phase * 1.3) * oscR;
+            var boxPt = new Vec2(
+                System.Math.Clamp(baseX + oscX, 60000.0, world.Scenario.WidthM - 60000.0),
+                System.Math.Clamp(baseY + oscY, 60000.0, world.Scenario.HeightM - 60000.0));
+            var dBox = Vec2.Distance(u.Pos, boxPt);
+            u.TargetHeadingRad = dBox > 4000.0 ? (boxPt - u.Pos).AngleRad : (u.Team == TeamId.TeamA ? 0.0 : System.Math.PI);
+            u.TargetSpeedMps = (threatNearCv || subThreatPos.HasValue || dBox > 40000.0) ? u.Spec.MaxSpeedMps : u.Spec.CruiseSpeedMps * 0.68;
         }
         else if (isCarrier && world.Scenario.WidthM >= 1200000.0)
         {
@@ -1005,19 +1420,32 @@ public static class AiSystem
             var assignedCv = world.GetUnit(u.EscortCarrierUnitId);
             if (assignedCv is null || !assignedCv.IsOperational)
             {
-                assignedCv = mySurface.Where(s => s.Spec.IsCarrier).OrderBy(s => Vec2.Distance(u.Pos, s.Pos)).FirstOrDefault();
+                assignedCv = mySurface
+                    .Where(s => s.Spec.IsCarrier
+                                && s.Spec.HangarSpec?.DeckType is DeckType.Catobar or DeckType.Emals or DeckType.Stobar
+                                && (ctx.EscortsByCarrierId.TryGetValue(s.Id, out var existingRing) ? existingRing.Count : 0) < 8)
+                    .OrderBy(s => Vec2.Distance(u.Pos, s.Pos))
+                    .FirstOrDefault();
                 u.EscortCarrierUnitId = assignedCv?.Id ?? -1;
             }
             if (assignedCv is not null)
             {
-                var ringEscorts = mySurface.Where(s => s.EscortCarrierUnitId == assignedCv.Id).OrderBy(s => s.Id).ToList();
+                var ringEscorts = ctx.EscortsByCarrierId.TryGetValue(assignedCv.Id, out var cachedRing) ? cachedRing : new List<UnitState> { u };
                 var rIdx = System.Math.Max(0, ringEscorts.FindIndex(s => s.Id == u.Id));
                 var rCount = System.Math.Max(1, ringEscorts.Count);
                 var toObjCv = (objPos - assignedCv.Pos).Normalized();
                 if (toObjCv.LengthSquared < 0.01) toObjCv = new Vec2(u.Team == TeamId.TeamA ? 1.0 : -1.0, 0.0);
+                var innerCount = rCount > 8 ? (rCount + 1) / 2 : rCount;
+                var inOuterRing = rCount > 8 && rIdx >= innerCount;
+                var layerIdx = inOuterRing ? rIdx - innerCount : rIdx;
+                var layerCount = inOuterRing ? System.Math.Max(1, rCount - innerCount) : System.Math.Max(1, innerCount);
                 var fanSpan = System.Math.PI * 0.90;
-                var fanAngle = rCount == 1 ? 0.0 : (-fanSpan * 0.5 + fanSpan * rIdx / (rCount - 1));
-                var ringDistM = 36000.0 + (rIdx % 2) * 18000.0;
+                var fanAngle = layerCount == 1 ? 0.0 : (-fanSpan * 0.5 + fanSpan * layerIdx / (layerCount - 1));
+                var escortTg = world.GetTaskGroup(u.Team, assignedCv.TaskGroupId ?? u.TaskGroupId);
+                var ringBaseM = escortTg?.EscortRingRadiusM ?? 36000.0;
+                var ringDistM = inOuterRing
+                    ? ringBaseM + 26000.0 + (layerIdx % 2) * 14000.0
+                    : ringBaseM + (layerIdx % 2) * 16000.0;
                 var ringDir = Vec2.FromAngle(toObjCv.AngleRad + fanAngle);
                 var ringPt = new Vec2(
                     System.Math.Clamp(assignedCv.Pos.X + ringDir.X * ringDistM, 30000.0, world.Scenario.WidthM - 30000.0),
@@ -1028,11 +1456,84 @@ public static class AiSystem
                     ? (u.TowedSonarDeployed ? System.Math.Min(u.Spec.CruiseSpeedMps, 9.0) : u.Spec.MaxSpeedMps)
                     : (u.TowedSonarDeployed ? System.Math.Min(u.Spec.CruiseSpeedMps, 8.5) : u.Spec.CruiseSpeedMps * 0.75);
             }
+            else if (world.GetTaskGroup(u.Team, u.TaskGroupId) is { } fallbackTg)
+            {
+                // Orphaned escorts reform as a dispersed SAG inside their own TaskGroup operating box
+                var tgCenter = GetTaskGroupAnchor(world, fallbackTg);
+                var tgShips = ctx.SurfaceByTaskGroupId.TryGetValue(fallbackTg.Id, out var flist) ? flist : new List<UnitState> { u };
+                var fIdx = System.Math.Max(0, tgShips.FindIndex(s => s.Id == u.Id));
+                var cols = tgShips.Count > 6 ? 2 : 1;
+                var row = fIdx / cols;
+                var col = fIdx % cols;
+                var totalRows = (tgShips.Count + cols - 1) / cols;
+                var latOff = (row - (totalRows - 1) * 0.5) * 22000.0;
+                var lonOff = (col - (cols - 1) * 0.5) * 24000.0;
+                var sagPt = new Vec2(
+                    System.Math.Clamp(tgCenter.X + lonOff, 45000.0, world.Scenario.WidthM - 45000.0),
+                    System.Math.Clamp(tgCenter.Y + latOff, 45000.0, world.Scenario.HeightM - 45000.0));
+                var dSag = Vec2.Distance(u.Pos, sagPt);
+                u.TargetHeadingRad = dSag > 5000.0 ? (sagPt - u.Pos).AngleRad : (u.Team == TeamId.TeamA ? 0.0 : System.Math.PI);
+                u.TargetSpeedMps = dSag > 14000.0
+                    ? (u.TowedSonarDeployed ? System.Math.Min(u.Spec.CruiseSpeedMps, 9.0) : u.Spec.CruiseSpeedMps)
+                    : u.Spec.CruiseSpeedMps * 0.60;
+            }
             else
             {
                 u.TargetHeadingRad = (objPos - u.Pos).AngleRad;
                 u.TargetSpeedMps = u.Spec.CruiseSpeedMps;
             }
+        }
+        else if (!isCarrier && u.EscortCarrierUnitId <= 0 && !world.TeamWithdrawing[(int)u.Team] && world.GetTaskGroup(u.Team, u.TaskGroupId) is { } unitTg && unitTg.Role is TaskGroupRole.VanguardSag or TaskGroupRole.AmphibiousConvoy or TaskGroupRole.UnrepLogistics or TaskGroupRole.IslandDefense)
+        {
+            var tgCenter = GetTaskGroupAnchor(world, unitTg);
+            var tgShips = ctx.SurfaceByTaskGroupId.TryGetValue(unitTg.Id, out var tlist) ? tlist : new List<UnitState> { u };
+            var tIdx = System.Math.Max(0, tgShips.FindIndex(s => s.Id == u.Id));
+            var cols = tgShips.Count > 8 ? 2 : 1;
+            var row = tIdx / cols;
+            var col = tIdx % cols;
+            var totalRows = (tgShips.Count + cols - 1) / cols;
+            var latSpacing = isUsv ? 12000.0 : 18000.0;
+            var latOff = (row - (totalRows - 1) * 0.5) * latSpacing;
+            var lonOff = (col - (cols - 1) * 0.5) * 20000.0;
+            var fwdDir = u.Team == TeamId.TeamA ? 1.0 : -1.0;
+
+            Vec2 desiredPt;
+            if (unitTg.Role == TaskGroupRole.UnrepLogistics && surfaceEnemies.Count > 0)
+            {
+                var nearThreat = FindNearestTrack(u.Pos, surfaceEnemies).Track;
+                if (nearThreat is not null && Vec2.Distance(u.Pos, nearThreat.EstimatedPos) < 260000.0)
+                    desiredPt = tgCenter + new Vec2(-fwdDir * 85000.0 + lonOff, latOff);
+                else
+                    desiredPt = tgCenter + new Vec2(lonOff, latOff);
+            }
+            else if (unitTg.Role == TaskGroupRole.IslandDefense && surfaceEnemies.Count > 0)
+            {
+                var nearThreat = FindNearestTrack(tgCenter, surfaceEnemies, 180000.0).Track;
+                desiredPt = nearThreat is not null
+                    ? nearThreat.EstimatedPos
+                    : tgCenter + new Vec2(lonOff, latOff);
+            }
+            else if (unitTg.Role == TaskGroupRole.VanguardSag && surfaceEnemies.Count > 0)
+            {
+                var nearThreat = FindNearestTrack(u.Pos, surfaceEnemies).Track;
+                var bestR = GetBestRemainingAshmRange(world, u);
+                if (nearThreat is not null && bestR > 0.0 && Vec2.Distance(u.Pos, nearThreat.EstimatedPos) < System.Math.Max(140000.0, bestR * 0.72))
+                    desiredPt = u.Pos + (u.Pos - nearThreat.EstimatedPos).Normalized() * 45000.0;
+                else
+                    desiredPt = tgCenter + new Vec2(lonOff, latOff);
+            }
+            else
+            {
+                desiredPt = tgCenter + new Vec2(lonOff, latOff);
+            }
+            desiredPt = new Vec2(
+                System.Math.Clamp(desiredPt.X, 45000.0, world.Scenario.WidthM - 45000.0),
+                System.Math.Clamp(desiredPt.Y, 45000.0, world.Scenario.HeightM - 45000.0));
+            var dTg = Vec2.Distance(u.Pos, desiredPt);
+            u.TargetHeadingRad = dTg > 4500.0 ? (desiredPt - u.Pos).AngleRad : (u.Team == TeamId.TeamA ? 0.0 : System.Math.PI);
+            u.TargetSpeedMps = dTg > 15000.0
+                ? (unitTg.Role is TaskGroupRole.AmphibiousConvoy or TaskGroupRole.UnrepLogistics ? u.Spec.CruiseSpeedMps : (u.TowedSonarDeployed ? System.Math.Min(u.Spec.CruiseSpeedMps, 9.0) : u.Spec.MaxSpeedMps * 0.85))
+                : u.Spec.CruiseSpeedMps * 0.55;
         }
         else if (surfaceEnemies.Count == 0)
         {
@@ -1332,7 +1833,7 @@ public static class AiSystem
 
         // 5. Offensive fire (ASW + ToT Coordinated Surface Salvos; skipped while withdrawing)
         if (!world.TeamWithdrawing[(int)u.Team])
-            TrySurfaceOffensiveFire(world, doc, table, u, enemyTracks, enemyHasHypersonicThreat, enemyDdgAlive);
+            TrySurfaceOffensiveFire(world, doc, table, u, enemyTracks, enemyHasHypersonicThreat, enemyDdgAlive, ctx);
 
         // 6. Layered Defensive TEWA vs incoming hostile munitions
         TryDefensiveTewa(world, doc, table, u, mySurface, ctx.NonSubEnemyMunitions, enemyHasHypersonicThreat, queuedInterceptsByMunId);
@@ -1384,9 +1885,11 @@ public static class AiSystem
         {
             var anchor = myUnits.Where(u => u.Spec.Domain == Domain.Surface && !u.IsCoastalTel).Select(u => u.Pos).DefaultIfEmpty(myUnits[0].Pos).ToList();
             var center = new Vec2(anchor.Average(p => p.X), anchor.Average(p => p.Y));
-            var validSalvoEnemies = world.Scenario.StrictFogOfWar
-                ? surfaceEnemies.Where(t => t.IsClassified).ToList()
-                : surfaceEnemies;
+            var validSalvoEnemies = (world.Scenario.StrictFogOfWar
+                ? surfaceEnemies.Where(t => t.IsClassified)
+                : surfaceEnemies)
+                .Where(t => !(t.IsDeadReckoned && !t.ObservedIsAirbase && (world.TimeS - t.LastUpdatedS) > 90.0))
+                .ToList();
             if (validSalvoEnemies.Count == 0)
             {
                 table.ActiveSalvoPlan = null;
@@ -1399,7 +1902,35 @@ public static class AiSystem
             var inboundCounts = ranked.ToDictionary(
                 t => t.TargetUnitId,
                 t => world.Munitions.Count(m => m.IsActive && m.Team == table.Team && !m.IsInterceptor && !m.IsAntiAirUnitSam && m.TargetUnitId == t.TargetUnitId));
-            var tgt = ranked.FirstOrDefault(t => inboundCounts[t.TargetUnitId] < inboundCap) ?? ranked[0];
+            bool HasReachableSurfaceShooter(TrackEntry cand)
+            {
+                for (var fi = 0; fi < myUnits.Count; fi++)
+                {
+                    var f = myUnits[fi];
+                    if (f.Spec.Domain == Domain.Air || f.IsCoastalTel || f.WeaponsHealthRatio <= 0.05) continue;
+                    if (SensorSystem.GetEffectiveTrackLevel(world, f, cand) < TrackLevel.Coarse) continue;
+                    var dist = Vec2.Distance(f.Pos, cand.EstimatedPos);
+                    for (var mi = 0; mi < f.Mounts.Count; mi++)
+                    {
+                        var mount = f.Mounts[mi];
+                        if (f.MountJamUntilS.TryGetValue(mount.MountId, out var jamUntil) && world.TimeS < jamUntil) continue;
+                        foreach (var (wid, count) in mount.Ammo)
+                        {
+                            if (count <= 0) continue;
+                            var w = world.Db.Weapons[wid];
+                            if (!w.TargetDomains.Contains(Domain.Surface)) continue;
+                            if (w.Type is not (WeaponType.Ashm or WeaponType.OwaUav or WeaponType.LightMissile or WeaponType.Sam)) continue;
+                            if (dist >= w.MinRangeM && dist <= w.MaxRangeM)
+                                return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            var tgt = ranked.FirstOrDefault(t => inboundCounts[t.TargetUnitId] < inboundCap && HasReachableSurfaceShooter(t))
+                      ?? ranked.FirstOrDefault(t => HasReachableSurfaceShooter(t))
+                      ?? ranked.FirstOrDefault(t => inboundCounts[t.TargetUnitId] < inboundCap)
+                      ?? ranked[0];
             if (tgt.IsFalseGhost)
                 RecordDrfmDistraction(world, myUnits.FirstOrDefault()?.Id ?? -1);
 
@@ -1559,7 +2090,9 @@ public static class AiSystem
                 }
 
                 // Pass 2: top up remaining budget from non-hypersonic / leftover AShM capacity
-                if (remaining > 0)
+                // On TaskGroup-organized campaign theaters, keep per-ship salvo cap strict (never dump 16x from one ship!)
+                var strictPerShipCap = world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0;
+                if (remaining > 0 && !strictPerShipCap)
                 {
                     foreach (var c in pass1.Where(x => x.Priority <= 3))
                     {
@@ -1666,10 +2199,11 @@ public static class AiSystem
                 var isUsv = t.ObservedIsUsv;
                 var isConvoyTgt = t.ObservedRoleClass == "convoy";
                 var isCarrier = t.ObservedRoleClass == "carrier";
+                var isAirbase = t.ObservedIsAirbase;
                 var isDdg = t.ObservedIsDdgOrIamd;
                 if (isUsv && distKm > 35.0)
                     return disp / (distKm * 25.0);
-                var roleMult = isConvoyTgt ? 2.0 : (isCarrier ? 1.65 : (isDdg ? 1.45 : 1.0));
+                var roleMult = isConvoyTgt ? 2.0 : (isCarrier ? 1.65 : (isAirbase ? 1.55 : (isDdg ? 1.45 : 1.0)));
                 var selfDefBonus = distKm < 45.0 ? 1.35 : 1.0;
                 return (disp * roleMult * selfDefBonus) / System.Math.Pow(distKm, 0.72);
             })
@@ -1687,6 +2221,57 @@ public static class AiSystem
                    + termRange / System.Math.Max(term.SpeedMps, 20.0);
         }
         return distM / System.Math.Max(w.AverageSpeedMps, 20.0);
+    }
+
+    private static int CountInboundFriendlyTorpedoes(BattleWorld world, TeamId team, int targetUnitId)
+    {
+        var count = 0;
+        for (var i = 0; i < world.Munitions.Count; i++)
+        {
+            var m = world.Munitions[i];
+            if (m.IsActive && m.Team == team && m.Spec.IsSubsurfaceWeapon && m.TargetUnitId == targetUnitId)
+                count++;
+        }
+        for (var i = 0; i < world.Units.Count; i++)
+        {
+            var f = world.Units[i];
+            if (!f.IsOperational || f.Team != team) continue;
+            var pending = f.PendingLaunches;
+            for (var p = 0; p < pending.Count; p++)
+            {
+                var pl = pending[p];
+                if (pl.Weapon.IsSubsurfaceWeapon && pl.TargetUnitId == targetUnitId)
+                    count++;
+            }
+        }
+        return count;
+    }
+
+    private static string? SelectBestTorpedoWeaponId(BattleWorld world, MountRuntimeState mount, TrackEntry tgt, double dist)
+    {
+        string? supercavWid = null;
+        string? acousticWid = null;
+        foreach (var (wid, count) in mount.Ammo)
+        {
+            if (count <= 0) continue;
+            var w = world.Db.Weapons[wid];
+            if (w.Type != WeaponType.Torpedo || !w.TargetDomains.Contains(tgt.Domain)) continue;
+            if (dist < w.MinRangeM || dist > w.MaxRangeM) continue;
+            if (w.SeekerType == SeekerType.Supercavitating)
+            {
+                if (dist <= 9500.0 && tgt.Level == TrackLevel.FireControl)
+                    supercavWid ??= wid;
+            }
+            else if (w.SeekerType == SeekerType.Acoustic)
+            {
+                acousticWid ??= wid;
+            }
+            else
+            {
+                acousticWid ??= wid;
+            }
+        }
+        return supercavWid ?? acousticWid;
     }
 
     private static void UpdateSubmarineAi(
@@ -1719,25 +2304,155 @@ public static class AiSystem
         {
             var torpDist = Vec2.Distance(u.Pos, nearTorp.Pos);
             var isNuclearEvade = u.Spec.BatteryAipSpec?.Type == SubmarinePowerType.Nuclear;
-            if (torpDist < 6000.0)
+
+            // Emergency snorkel abort when threatened by an incoming torpedo (unless battery is critically empty <= 12%)
+            if (u.IsSnorkeling && u.BatteryPct > 12.0)
             {
-                if (u.AcousticDecoyAmmo > 0 && u.DecoyCooldownS <= 0)
+                u.IsSnorkeling = false;
+                world.LogEvent("snorkel_abort", u.Team, $"{u.Callsign} aborted snorkeling ({u.BatteryPct:F0}%) to dive and evade {nearTorp.Spec.Id}");
+            }
+
+            // 1a. Snap-shot counterfire before breaking off to evade (prevents permanent passive kiting lock!)
+            if (!u.IsSnorkeling)
+            {
+                var firedCounter = false;
+                var knownCounterTargets = enemyTracks
+                    .Where(t => !t.IsMissionKilledObserved && t.Domain is Domain.Subsurface or Domain.Surface
+                                && SensorSystem.GetEffectiveTrackLevel(world, u, t) >= TrackLevel.Coarse
+                                && !((!world.Scenario.StrictFogOfWar || t.IsClassified) && t.ObservedIsUsv))
+                    .OrderBy(t => Vec2.Distance(u.Pos, t.EstimatedPos))
+                    .ToList();
+
+                foreach (var mount in u.Mounts)
                 {
-                    u.AcousticDecoyAmmo--;
-                    u.DecoyCooldownS = u.Spec.DecoysEw.CooldownS;
-                    u.AcousticDecoyBuffUntilS = world.TimeS + 30.0;
-                    world.LogEvent("soft_kill", u.Team, $"{u.Callsign} deployed acoustic decoy vs {nearTorp.Spec.Id}");
+                    if (firedCounter) break;
+                    if (mount.CooldownS > 0) continue;
+                    if (u.MountJamUntilS.TryGetValue(mount.MountId, out var jamUntilC) && world.TimeS < jamUntilC) continue;
+
+                    // Try known Coarse+ target first (max 3 inbound torps)
+                    foreach (var ctgt in knownCounterTargets)
+                    {
+                        var cd = Vec2.Distance(u.Pos, ctgt.EstimatedPos);
+                        var maxIn = ctgt.Domain == Domain.Subsurface ? 3 : 4;
+                        var curIn = CountInboundFriendlyTorpedoes(world, u.Team, ctgt.TargetUnitId);
+                        if (curIn >= maxIn) continue;
+
+                        var pickWid = SelectBestTorpedoWeaponId(world, mount, ctgt, cd);
+                        if (pickWid is null) continue;
+                        var cw = world.Db.Weapons[pickWid];
+                        var available = mount.Ammo.GetValueOrDefault(pickWid);
+                        var salvo = System.Math.Min(System.Math.Min(2, maxIn - curIn), available);
+                        var queued = 0;
+                        for (var si = 0; si < salvo; si++)
+                        {
+                            if (!mount.TryConsume(pickWid, false)) break;
+                            u.PendingLaunches.Add(new PendingLaunch
+                            {
+                                ReadyTimeS = world.TimeS + si * cw.LaunchCadenceS,
+                                MountId = mount.MountId,
+                                Weapon = cw,
+                                TargetUnitId = ctgt.TargetUnitId,
+                                TargetPos = ctgt.EstimatedPos,
+                                TargetVel = ctgt.EstimatedVel,
+                                TargetZ = ctgt.EstimatedZ,
+                                TrackAgeS = System.Math.Max(0.0, world.TimeS - ctgt.LastUpdatedS)
+                            });
+                            queued++;
+                        }
+                        if (queued > 0)
+                        {
+                            mount.CooldownS = 90.0;
+                            firedCounter = true;
+                            break;
+                        }
+                    }
+
+                    // Otherwise fire 1 acoustic wire-guided snap-shot down a fresh flaming datum for the incoming torpedo
+                    if (!firedCounter && nearTorp.DetectedByEnemy && torpDist < 9500.0 && nearTorp.ShooterUnitId > 0)
+                    {
+                        var datum = table.FlamingDatums
+                            .Where(d => d.SuspectUnitId == nearTorp.ShooterUnitId
+                                        && world.TimeS - d.TimeS <= 180.0
+                                        && Vec2.Distance(u.Pos, d.Pos) <= 28000.0)
+                            .OrderByDescending(d => d.TimeS)
+                            .FirstOrDefault();
+                        if (datum is not null && CountInboundFriendlyTorpedoes(world, u.Team, nearTorp.ShooterUnitId) < 2)
+                        {
+                            var dd = Vec2.Distance(u.Pos, datum.Pos);
+                            var snapWid = mount.Ammo
+                                .Where(kv => kv.Value > 0)
+                                .Select(kv => (wid: kv.Key, w: world.Db.Weapons[kv.Key]))
+                                .Where(x => x.w.Type == WeaponType.Torpedo && x.w.SeekerType == SeekerType.Acoustic
+                                            && dd >= x.w.MinRangeM && dd <= x.w.MaxRangeM)
+                                .Select(x => x.wid)
+                                .FirstOrDefault();
+                            if (snapWid is not null && mount.TryConsume(snapWid, false))
+                            {
+                                var sw = world.Db.Weapons[snapWid];
+                                u.PendingLaunches.Add(new PendingLaunch
+                                {
+                                    ReadyTimeS = world.TimeS,
+                                    MountId = mount.MountId,
+                                    Weapon = sw,
+                                    TargetUnitId = nearTorp.ShooterUnitId,
+                                    TargetPos = datum.Pos,
+                                    TargetVel = Vec2.Zero,
+                                    TargetZ = -150.0,
+                                    TrackAgeS = System.Math.Max(0.0, world.TimeS - datum.TimeS)
+                                });
+                                mount.CooldownS = 90.0;
+                                firedCounter = true;
+                            }
+                        }
+                    }
                 }
-                u.TargetSpeedMps = isNuclearEvade ? u.Spec.MaxSpeedMps : System.Math.Min(u.Spec.MaxSpeedMps, 7.2); // SSK emergency sprint capped <14 kt
-                u.TargetZ = System.Math.Max(-(world.Scenario.WaterDepthM - 25.0), -250.0);
+            }
+
+            // Deploy decoy only when no buff is active and an incoming acoustic torpedo has not yet passed soft-kill resolution
+            var needsDecoy = u.AcousticDecoyAmmo > 0
+                             && u.DecoyCooldownS <= 0
+                             && u.AcousticDecoyBuffUntilS <= world.TimeS
+                             && enemyMunitions.Any(m => m.Spec.IsSubsurfaceWeapon
+                                                        && m.Spec.SeekerType != SeekerType.Supercavitating
+                                                        && !m.SoftKillAttempted
+                                                        && Vec2.Distance(u.Pos, m.Pos) <= 8500.0);
+            if (needsDecoy)
+            {
+                u.AcousticDecoyAmmo--;
+                u.DecoyCooldownS = u.Spec.DecoysEw.CooldownS;
+                u.AcousticDecoyBuffUntilS = world.TimeS + 30.0;
+                world.LogEvent("soft_kill", u.Team, $"{u.Callsign} deployed acoustic decoy vs {nearTorp.Spec.Id}");
+            }
+
+            var vCavMps = (u.Spec.CavitationSpeedKt + 0.03 * System.Math.Abs(u.Z)) * Kinematics.KnotToMps;
+            var awayHeading = (u.Pos - nearTorp.Pos).AngleRad;
+            var targetedDirectly = nearTorp.TargetUnitId == u.Id;
+            if (torpDist < 2500.0 && (targetedDirectly || torpDist < 1500.0))
+            {
+                // Terminal dodge without suicidal +66 dB cavitation flare (cap SSK at 7.5 m/s = 14.6 kt to stay below 15 kt AI sanity cap)
+                u.TargetSpeedMps = isNuclearEvade
+                    ? System.Math.Min(u.Spec.MaxSpeedMps, System.Math.Min(vCavMps - 0.5, 10.0))
+                    : System.Math.Min(u.Spec.MaxSpeedMps, 7.5);
+                u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 25.0), -250.0);
+                u.TargetHeadingRad = awayHeading;
+            }
+            else if (torpDist < 6000.0)
+            {
+                // Medium-range evasion: controlled acoustic discipline & angle off stern to clear sonar baffles
+                u.TargetSpeedMps = isNuclearEvade
+                    ? System.Math.Min(u.Spec.MaxSpeedMps, System.Math.Min(vCavMps - 1.0, 8.2))
+                    : System.Math.Min(u.Spec.MaxSpeedMps, 7.2);
+                u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 25.0), -250.0);
+                u.TargetHeadingRad = Kinematics.NormalizeAngle(awayHeading + u.CrankPreferenceSign * 0.55);
             }
             else
             {
                 // Distant closing torpedo (6-11 km): quiet evasive turn below cavitation
-                u.TargetSpeedMps = isNuclearEvade ? 6.2 : System.Math.Min(u.Spec.CruiseSpeedMps * 1.6, 5.5);
-                u.TargetZ = System.Math.Max(-(world.Scenario.WaterDepthM - 25.0), -200.0);
+                u.TargetSpeedMps = isNuclearEvade ? 6.0 : System.Math.Min(u.Spec.CruiseSpeedMps * 1.6, 5.5);
+                u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 25.0), -200.0);
+                u.TargetHeadingRad = Kinematics.NormalizeAngle(awayHeading + u.CrankPreferenceSign * 0.55);
             }
-            u.TargetHeadingRad = (u.Pos - nearTorp.Pos).AngleRad;
+            u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, u.TargetHeadingRad, 25000.0);
             u.EvadeUntilS = world.TimeS + 25.0;
             return;
         }
@@ -1750,7 +2465,7 @@ public static class AiSystem
         {
             u.TargetHeadingRad = u.Team == TeamId.TeamA ? System.Math.PI : 0.0;
             u.TargetSpeedMps = 7.0;
-            u.TargetZ = System.Math.Max(-(world.Scenario.WaterDepthM - 30.0), -160.0);
+            u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 30.0), -160.0);
             var nearSubTargets = enemyTracks
                 .Where(t => !t.IsMissionKilledObserved && t.Domain is Domain.Surface or Domain.Subsurface
                             && SensorSystem.GetEffectiveTrackLevel(world, u, t) >= TrackLevel.Coarse)
@@ -1783,7 +2498,7 @@ public static class AiSystem
         // 2. Post-launch clearing maneuver (dive deep & move perpendicular to avoid ASW counter-attack on flaming datum)
         if (!u.IsSnorkeling && world.TimeS < u.SubLaunchClearUntilS)
         {
-            u.TargetZ = System.Math.Max(-(world.Scenario.WaterDepthM - 30.0), -155.0);
+            u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 30.0), -155.0);
             u.TargetHeadingRad = u.SubLaunchClearHeadingRad;
             u.TargetSpeedMps = isNuclear ? 5.5 : 3.2;
             return;
@@ -1895,12 +2610,60 @@ public static class AiSystem
         {
             u.TargetZ = (wantCommsPeek || wantMissileLaunchDepth)
                 ? -35.0
-                : System.Math.Max(-(world.Scenario.WaterDepthM - 30.0), -150.0);
+                : System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 30.0), -150.0);
 
             var mgSub = world.Scenario.MissionGoal;
             var isSubBarrierRunner = mgSub is not null && string.Equals(mgSub.Profile, "asw_barrier_hunt", StringComparison.OrdinalIgnoreCase)
                                      && (string.Equals(mgSub.AttackerTeam, "team_a", StringComparison.OrdinalIgnoreCase) ? TeamId.TeamA : TeamId.TeamB) == u.Team;
+            var totalSubAmmo = u.RemainingTotalAmmo();
+            if (totalSubAmmo == 0 && !isSubBarrierRunner)
+            {
+                // Winchester submarine shifts to quiet passive shadow-recon standoff (85-110 km) or rear withdrawal
+                u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 30.0), -180.0);
+                var nearestKnownThreat = targets.OrderBy(t => DistSq(u.Pos, t.EstimatedPos)).FirstOrDefault();
+                if (nearestKnownThreat is not null)
+                {
+                    var dThreat = Vec2.Distance(u.Pos, nearestKnownThreat.EstimatedPos);
+                    if (dThreat < 85000.0)
+                    {
+                        var away = (u.Pos - nearestKnownThreat.EstimatedPos).AngleRad;
+                        u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, away, 45000.0);
+                        u.TargetSpeedMps = System.Math.Min(u.Spec.CruiseSpeedMps, 4.0);
+                    }
+                    else
+                    {
+                        var perpShadow = Kinematics.NormalizeAngle((nearestKnownThreat.EstimatedPos - u.Pos).AngleRad + u.CrankPreferenceSign * System.Math.PI * 0.50);
+                        u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, perpShadow, 45000.0);
+                        u.TargetSpeedMps = u.Spec.CruiseSpeedMps * 0.80;
+                    }
+                }
+                else
+                {
+                    var rearX = u.Team == TeamId.TeamA ? 180000.0 : world.Scenario.WidthM - 180000.0;
+                    var rearPt = new Vec2(rearX, System.Math.Clamp(u.Pos.Y, 90000.0, System.Math.Max(90000.0, world.Scenario.HeightM - 90000.0)));
+                    u.TargetHeadingRad = (rearPt - u.Pos).AngleRad;
+                    u.TargetSpeedMps = u.Spec.CruiseSpeedMps * 0.80;
+                }
+                return;
+            }
+            if (!isNuclear && !u.IsSnorkeling && u.BatteryPct <= (u.Spec.BatteryAipSpec?.SnorkelThresholdPct ?? 25.0) + 5.0 && u.BatteryPct > 10.0)
+            {
+                var snorkelThreat = enemyTracks
+                    .Where(t => !t.IsMissionKilledObserved
+                                && !(t.Domain == Domain.Air && t.IsClassified && t.ObservedRoleClass is not ("mpa" or "helo"))
+                                && DistSq(u.Pos, t.EstimatedPos) <= 65000.0 * 65000.0)
+                    .OrderBy(t => DistSq(u.Pos, t.EstimatedPos))
+                    .FirstOrDefault();
+                if (snorkelThreat is not null)
+                {
+                    u.TargetZ = System.Math.Max(-(world.EffectiveWaterDepthAt(u.Pos) - 30.0), -150.0);
+                    u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (u.Pos - snorkelThreat.EstimatedPos).AngleRad, 45000.0);
+                    u.TargetSpeedMps = System.Math.Min(u.Spec.CruiseSpeedMps, 4.0);
+                    return;
+                }
+            }
             Vec2 ambushGoal;
+            var stalkingQuietContact = false;
             if (isSubBarrierRunner)
             {
                 ambushGoal = new Vec2(mgSub!.GoalX + (u.Team == TeamId.TeamA ? 25000.0 : -25000.0), System.Math.Clamp(u.Pos.Y, mgSub.GoalY - 35000.0, mgSub.GoalY + 35000.0));
@@ -1908,6 +2671,15 @@ public static class AiSystem
             else if (targets.Count > 0)
             {
                 var tgt0 = targets[0];
+                var memTgt = targets.FirstOrDefault(t =>
+                    !t.ObservedIsAirbase
+                    && !((!world.Scenario.StrictFogOfWar || t.IsClassified) && t.ObservedIsUsv));
+                if (memTgt is not null)
+                {
+                    u.SubMemoryContactPos = memTgt.EstimatedPos;
+                    u.SubMemoryContactVel = memTgt.EstimatedVel;
+                    u.SubMemoryContactTimeS = world.TimeS;
+                }
                 var bestTorpRange = u.Mounts
                     .SelectMany(m => m.Ammo.Where(kv => kv.Value > 0 && world.Db.Weapons[kv.Key].Type == WeaponType.Torpedo))
                     .Select(kv => world.Db.Weapons[kv.Key].MaxRangeM)
@@ -1929,12 +2701,66 @@ public static class AiSystem
             }
             else
             {
+                // Stalk local BearingOnly contacts or investigate fresh flaming datums quietly before falling back to patrol
+                var nearestBearing = enemyTracks
+                    .Where(t => !t.IsMissionKilledObserved && t.Domain is Domain.Subsurface or Domain.Surface
+                                && SensorSystem.GetEffectiveTrackLevel(world, u, t) == TrackLevel.BearingOnly)
+                    .OrderBy(t => DistSq(u.Pos, t.EstimatedPos))
+                    .FirstOrDefault();
+                var nearestDatum = (nearestBearing is null && !hasMissileAmmo)
+                    ? table.FlamingDatums
+                        .Where(d => world.TimeS - d.TimeS <= 240.0 && Vec2.Distance(u.Pos, d.Pos) <= 45000.0)
+                        .OrderBy(d => DistSq(u.Pos, d.Pos))
+                        .FirstOrDefault()
+                    : null;
+
+                if (nearestBearing is not null)
+                {
+                    stalkingQuietContact = true;
+                    ambushGoal = new Vec2(
+                        System.Math.Clamp(nearestBearing.EstimatedPos.X, 30000.0, world.Scenario.WidthM - 30000.0),
+                        System.Math.Clamp(nearestBearing.EstimatedPos.Y, 35000.0, world.Scenario.HeightM - 35000.0));
+                }
+                else if (nearestDatum is not null)
+                {
+                    stalkingQuietContact = true;
+                    ambushGoal = new Vec2(
+                        System.Math.Clamp(nearestDatum.Pos.X, 30000.0, world.Scenario.WidthM - 30000.0),
+                        System.Math.Clamp(nearestDatum.Pos.Y, 35000.0, world.Scenario.HeightM - 35000.0));
+                }
+                else
+                {
                 // Spread patrolling subs laterally across the barrier / objective axis (playbook-aware flank/feint/wolfpack routing)
                 var tsSub = world.GetTacticalState(u.Team);
+                var subTg = world.GetTaskGroup(u.Team, u.TaskGroupId);
                 var isLargeSubMap = world.Scenario.WidthM >= 1000000.0;
                 var mySubs = ctx.MySubs;
                 var subIdx = ctx.SubIdx.GetValueOrDefault(u.Id, 0);
-                if (tsSub.AsymmetricAmbushMode && world.Scenario.Islands.Count > 0)
+                var subHunterMode = !hasMissileAmmo || tsSub.ActivePlaybook == OperationalPlaybook.SubmarineWolfpack;
+                if (subHunterMode && u.SubMemoryContactPos.HasValue && (world.TimeS - u.SubMemoryContactTimeS) <= 3600.0)
+                {
+                    var elapsedMem = System.Math.Min(world.TimeS - u.SubMemoryContactTimeS + 900.0, 2400.0);
+                    var pred = u.SubMemoryContactPos.Value + u.SubMemoryContactVel * (elapsedMem * 0.50);
+                    var latSpread = ((subIdx % 3) - 1) * 18000.0;
+                    ambushGoal = new Vec2(
+                        System.Math.Clamp(pred.X, 30000.0, world.Scenario.WidthM - 30000.0),
+                        System.Math.Clamp(pred.Y + latSpread, 35000.0, world.Scenario.HeightM - 35000.0));
+                }
+                else if (subTg is not null && subTg.Role == TaskGroupRole.SubBarrier && !subHunterMode)
+                {
+                    var tgSubs = ctx.SubsByTaskGroupId.TryGetValue(subTg.Id, out var slist) ? slist : new List<UnitState> { u };
+                    var tgIdx = System.Math.Max(0, tgSubs.FindIndex(s => s.Id == u.Id));
+                    var tgAnchor = GetTaskGroupAnchor(world, subTg);
+                    var spreadSpan = System.Math.Max(50000.0, subTg.PatrolRadiusM * 2.0);
+                    var lat = tgSubs.Count > 1 ? ((double)tgIdx / (tgSubs.Count - 1) - 0.5) * spreadSpan : 0.0;
+                    var lonBase = ((tgIdx % 3) - 1) * System.Math.Min(20000.0, subTg.PatrolRadiusM * 0.65);
+                    var sweepLon = System.Math.Sin(world.TimeS / 2200.0 + tgIdx * 1.15) * System.Math.Min(22000.0, subTg.PatrolRadiusM * 0.75);
+                    var sweepLat = System.Math.Cos(world.TimeS / 2900.0 + tgIdx * 0.85) * System.Math.Min(12000.0, subTg.PatrolRadiusM * 0.40);
+                    ambushGoal = new Vec2(
+                        System.Math.Clamp(tgAnchor.X + lonBase + sweepLon, 30000.0, world.Scenario.WidthM - 30000.0),
+                        System.Math.Clamp(tgAnchor.Y + lat + sweepLat + u.PatrolPhaseJitterM * 0.35, 35000.0, world.Scenario.HeightM - 35000.0));
+                }
+                else if (tsSub.AsymmetricAmbushMode && world.Scenario.Islands.Count > 0)
                 {
                     var isl = world.Scenario.Islands[subIdx % world.Scenario.Islands.Count];
                     var orbitR = isl.RadiusM + 22000.0 + (subIdx % 3) * 14000.0;
@@ -1959,9 +2785,11 @@ public static class AiSystem
                     var fwdPushM = tsSub.ActivePlaybook == OperationalPlaybook.SubmarineWolfpack
                         ? (isLargeSubMap ? 45000.0 : 25000.0) + System.Math.Abs(subLat) * 0.25
                         : 15000.0;
+                    var lonJitter = isLargeSubMap ? ((subIdx % 4) - 1.5) * 65000.0 : 0.0;
                     ambushGoal = new Vec2(
-                        System.Math.Clamp(objPos.X + forwardDir * fwdPushM, 30000.0, world.Scenario.WidthM - 30000.0),
+                        System.Math.Clamp(objPos.X + forwardDir * fwdPushM + lonJitter, 30000.0, world.Scenario.WidthM - 30000.0),
                         System.Math.Clamp(objPos.Y + subLat, 35000.0, world.Scenario.HeightM - 35000.0));
+                }
                 }
             }
             var distToAmbush = Vec2.Distance(u.Pos, ambushGoal);
@@ -1972,6 +2800,10 @@ public static class AiSystem
             if (wantCommsPeek || wantMissileLaunchDepth)
             {
                 u.TargetSpeedMps = System.Math.Min(u.Spec.CruiseSpeedMps, 2.6);
+            }
+            else if (stalkingQuietContact)
+            {
+                u.TargetSpeedMps = u.Spec.CruiseSpeedMps;
             }
             else if (distToAmbush > 45000.0 && !enemyAswNear && world.TimeS >= u.EvadeUntilS && world.TimeS >= u.SubLaunchClearUntilS)
             {
@@ -2025,17 +2857,24 @@ public static class AiSystem
                     if (w.Type == WeaponType.Torpedo)
                     {
                         if (tgt.Level < TrackLevel.Coarse || isUsv) continue;
-                        if (w.SeekerType == SeekerType.Supercavitating && dist > 12000.0) continue;
+                        var maxInbound = tgt.Domain == Domain.Subsurface ? 3 : 4;
+                        var inbound = CountInboundFriendlyTorpedoes(world, u.Team, tgt.TargetUnitId);
+                        if (inbound >= maxInbound) break;
 
-                        var salvoCount = System.Math.Min(2, count);
+                        var pickWid = SelectBestTorpedoWeaponId(world, mount, tgt, dist);
+                        if (pickWid is null) continue;
+                        var pickW = world.Db.Weapons[pickWid];
+                        var pickCount = mount.Ammo.GetValueOrDefault(pickWid);
+
+                        var salvoCount = System.Math.Min(System.Math.Min(2, maxInbound - inbound), pickCount);
                         for (var i = 0; i < salvoCount; i++)
                         {
-                            if (!mount.TryConsume(wid, false)) break;
+                            if (!mount.TryConsume(pickWid, false)) break;
                             u.PendingLaunches.Add(new PendingLaunch
                             {
-                                ReadyTimeS = world.TimeS + i * w.LaunchCadenceS,
+                                ReadyTimeS = world.TimeS + i * pickW.LaunchCadenceS,
                                 MountId = mount.MountId,
-                                Weapon = w,
+                                Weapon = pickW,
                                 TargetUnitId = tgt.TargetUnitId,
                                 TargetPos = tgt.EstimatedPos,
                                 TargetVel = tgt.EstimatedVel,
@@ -2049,7 +2888,24 @@ public static class AiSystem
                     else if (w.Type == WeaponType.Ashm)
                     {
                         if (isUsv || u.Z < -55.0) continue;
-                        if (tgt.Level < TrackLevel.Coarse || (world.Scenario.StrictFogOfWar && !tgt.IsClassified)) continue;
+                        var isLongRangeStrategic = w.IsHypersonic || w.IsBallistic || w.MaxRangeM >= 500000.0;
+                        if (isLongRangeStrategic)
+                        {
+                            if (tgt.Level < TrackLevel.Coarse) continue;
+                            if ((tgt.IsDeadReckoned && (world.TimeS - tgt.LastUpdatedS) > 90.0) || tgt.UncertaintyM > 3200.0) continue;
+                            if (world.Scenario.StrictFogOfWar && !tgt.IsClassified)
+                            {
+                                // Realistic SAR-only fog-of-war risk: only aggressive doctrines shoot unclassified large radar returns
+                                if (doc.RiskTolerance < 0.65 || tgt.IsDeadReckoned) continue;
+                            }
+                            else if (tgt.IsClassified && enemyDdgAlive
+                                     && (tgt.ObservedRoleClass is "convoy" or "logistics" or "aux" or "frigate" or "corvette" or "usv"
+                                         || (!string.IsNullOrEmpty(tgt.ObservedRoleClass) && tgt.ObservedRoleClass != "surface" && !tgt.ObservedIsCapitalOrDdg)))
+                            {
+                                continue;
+                            }
+                        }
+                        else if (tgt.Level < TrackLevel.Coarse || (world.Scenario.StrictFogOfWar && !tgt.IsClassified)) continue;
                         if (world.TickCount > 0 && world.TimeS - tgt.FirstDetectedS < 28.0) continue;
                         if (plan is not null && plan.Orders.Any(o => !o.Dispatched && o.UnitId == u.Id)) continue;
                         if (plan is not null && tgt.TargetUnitId == plan.TargetUnitId)
@@ -2067,7 +2923,15 @@ public static class AiSystem
                             if (count <= reserve) continue;
                         }
 
+                        var useSubCap = world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0;
                         var salvoCount = System.Math.Min(6, count);
+                        if (useSubCap)
+                        {
+                            var cap = GetCampaignTargetSalvoCap(tgt);
+                            var curIn = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(tgt.TargetUnitId);
+                            if (curIn >= cap) continue;
+                            salvoCount = System.Math.Min(salvoCount, cap - curIn);
+                        }
                         for (var i = 0; i < salvoCount; i++)
                         {
                             if (!mount.TryConsume(wid, false)) break;
@@ -2082,6 +2946,8 @@ public static class AiSystem
                                 TargetZ = tgt.EstimatedZ,
                                 TrackAgeS = System.Math.Max(0.0, world.TimeS - tgt.LastUpdatedS)
                             });
+                            if (useSubCap)
+                                ctx.InboundAndQueuedAshmByTarget[tgt.TargetUnitId] = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(tgt.TargetUnitId) + 1;
                         }
                         mount.CooldownS = 45.0;
                         return;
@@ -2170,6 +3036,20 @@ public static class AiSystem
         var isBomber = u.Spec.IsBomber;
         var isMpa = u.Spec.IsMpa;
 
+        // Per-TaskGroup local anchor for multi-CSG theaters (keeps North/Center/South air umbrellas distinct!)
+        if (world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0)
+        {
+            if (!u.IsLandBasedAir && u.HomeShipUnitId > 0)
+            {
+                var homeShip = world.GetUnit(u.HomeShipUnitId);
+                if (homeShip is not null && homeShip.IsAlive) anchor = homeShip.Pos;
+            }
+            else if (world.GetTaskGroup(u.Team, u.TaskGroupId) is { } airTg)
+            {
+                anchor = GetTaskGroupAnchor(world, airTg);
+            }
+        }
+
         // Land-based aircraft RTB / turnaround lifecycle (never crash on fuel exhaustion or land on a carrier)
         if (u.IsLandBasedAir)
         {
@@ -2178,6 +3058,26 @@ public static class AiSystem
             var distBase = Vec2.Distance(u.Pos, u.HomeAirbasePos);
             var bingoFuel = (distBase / System.Math.Max(u.Spec.CruiseSpeedMps, 10.0)) * 1.40 + 240.0;
             var winchesterAir = (isAsw || isFighter || isBomber) && u.InitialTotalAmmo > 0 && u.RemainingTotalAmmo() == 0;
+            // Shuttle divert in BOTH Airborne and Rtb states if assigned land airbase runway is cratered
+            if (u.AirState is AirMissionState.Airborne or AirMissionState.Rtb
+                && u.HomeAirbaseUnitId > 0
+                && world.GetUnit(u.HomeAirbaseUnitId) is { IsAirbase: true } curAb
+                && (!curAb.IsAlive || curAb.FlightDeckHp <= 0.0))
+            {
+                var altAb = world.Units
+                    .Where(x => x.Team == u.Team && x.IsAirbase && x.IsAlive && x.FlightDeckHp > 0.0)
+                    .OrderBy(x => Vec2.Distance(u.Pos, x.Pos))
+                    .FirstOrDefault();
+                if (altAb is not null)
+                {
+                    u.HomeAirbaseId = altAb.HomeAirbaseId;
+                    u.HomeAirbaseUnitId = altAb.Id;
+                    u.HomeAirbasePos = altAb.Pos;
+                    distBase = Vec2.Distance(u.Pos, u.HomeAirbasePos);
+                    bingoFuel = (distBase / System.Math.Max(u.Spec.CruiseSpeedMps, 10.0)) * 1.40 + 240.0;
+                    world.LogEvent("air_divert", u.Team, $"{u.Callsign} diverting RTB from cratered {curAb.Callsign} to {altAb.Callsign}");
+                }
+            }
             if (u.AirState == AirMissionState.Airborne && (u.FuelRemainingS <= bingoFuel || winchesterAir || world.TeamWithdrawing[(int)u.Team]))
             {
                 u.AirState = AirMissionState.Rtb;
@@ -2190,7 +3090,9 @@ public static class AiSystem
                 u.ActiveSonarOn = false;
                 u.JammingActive = false;
                 u.TargetZ = u.Spec.DefaultAltitudeM;
-                if (distBase <= 18000.0)
+                var homeAbCheck = u.HomeAirbaseUnitId > 0 ? world.GetUnit(u.HomeAirbaseUnitId) : null;
+                var runwayOpen = homeAbCheck is null || (homeAbCheck.IsAlive && homeAbCheck.FlightDeckHp > 0.0);
+                if (distBase <= 18000.0 && runwayOpen)
                 {
                     u.AirState = AirMissionState.Rearming;
                     world.CachedUnjammedAirRelays = null;
@@ -2199,6 +3101,12 @@ public static class AiSystem
                     u.SpeedMps = 0.0;
                     u.Pos = u.HomeAirbasePos;
                     world.LogEvent("air_rtb_complete", u.Team, $"{u.Callsign} recovered safely at land airbase");
+                }
+                else if (distBase <= 18000.0 && !runwayOpen)
+                {
+                    // Runway still cratered with no alternate open airbase — hold pattern awaiting repair (may ditch if fuel runs dry)
+                    u.TargetHeadingRad = Kinematics.NormalizeAngle((u.HomeAirbasePos - u.Pos).AngleRad + System.Math.PI * 0.55);
+                    u.TargetSpeedMps = u.Spec.CruiseSpeedMps * 0.75;
                 }
                 else
                 {
@@ -2262,7 +3170,10 @@ public static class AiSystem
                         u.AirState = AirMissionState.Rearming;
                         world.CachedUnjammedAirRelays = null;
                         world.CachedRelayPair = null;
-                        u.RearmReadyAtS = world.TimeS + (home.Spec.HangarSpec?.RearmRefuelTimeS ?? 300.0);
+                        var nightTurnMult = world.Scenario.DiurnalCycle is { Enabled: true } && home.Spec.IsCarrier
+                            ? 1.0 + 0.20 * world.EffectiveNightFactor()
+                            : 1.0;
+                        u.RearmReadyAtS = world.TimeS + (home.Spec.HangarSpec?.RearmRefuelTimeS ?? 300.0) * nightTurnMult;
                         u.SpeedMps = 0.0;
                         u.Pos = home.Pos;
                     }
@@ -2278,8 +3189,18 @@ public static class AiSystem
             }
             else if (u.AirState == AirMissionState.Orphaned && !isHeli)
             {
-                var divertBase = u.HomeAirbasePos.LengthSquared > 1.0
-                    ? u.HomeAirbasePos
+                var teamSpawnOrphan = u.Team == TeamId.TeamA ? world.Scenario.TeamA : world.Scenario.TeamB;
+                var divertAb = world.Units
+                    .Where(x => x.Team == u.Team && x.IsAirbase && x.IsAlive && x.FlightDeckHp > 0.0)
+                    .OrderBy(x => Vec2.Distance(u.Pos, x.Pos))
+                    .FirstOrDefault();
+                var anyTeamAb = divertAb ?? world.Units
+                    .Where(x => x.Team == u.Team && x.IsAirbase)
+                    .OrderBy(x => Vec2.Distance(u.Pos, x.Pos))
+                    .FirstOrDefault();
+                var hasConfiguredAirbases = teamSpawnOrphan.Airbases.Count > 0;
+                var divertBase = anyTeamAb is not null
+                    ? anyTeamAb.Pos
                     : new Vec2(
                         u.Team == TeamId.TeamA ? 25000.0 : world.Scenario.WidthM - 25000.0,
                         System.Math.Clamp(u.Pos.Y, 60000.0, world.Scenario.HeightM - 60000.0));
@@ -2293,21 +3214,39 @@ public static class AiSystem
                     u.TargetZ = u.Spec.DefaultAltitudeM;
                     if (distDivert <= 18000.0)
                     {
-                        var teamHasLandAirbase = (u.Team == TeamId.TeamA ? world.Scenario.TeamA : world.Scenario.TeamB).Units.Any(x => x.IsLandBased == true);
-                        u.IsLandBasedAir = true;
-                        u.HomeAirbasePos = divertBase;
-                        u.AirState = AirMissionState.Rearming;
-                        world.CachedUnjammedAirRelays = null;
-                        world.CachedRelayPair = null;
-                        u.RearmReadyAtS = teamHasLandAirbase ? world.TimeS + 1800.0 : double.MaxValue;
-                        u.SpeedMps = 0.0;
-                        u.Pos = divertBase;
-                        world.LogEvent(
-                            "air_divert_complete",
-                            u.Team,
-                            teamHasLandAirbase
-                                ? $"{u.Callsign} diverted safely to friendly land airbase"
-                                : $"{u.Callsign} withdrew off-station safely after carrier loss (no land airbase in blue-water theater)");
+                        if (divertAb is not null)
+                        {
+                            u.IsLandBasedAir = true;
+                            u.HomeAirbaseUnitId = divertAb.Id;
+                            u.HomeAirbaseId = divertAb.HomeAirbaseId;
+                            u.HomeAirbasePos = divertAb.Pos;
+                            u.AirState = AirMissionState.Rearming;
+                            world.CachedUnjammedAirRelays = null;
+                            world.CachedRelayPair = null;
+                            u.RearmReadyAtS = world.TimeS + 1800.0;
+                            u.SpeedMps = 0.0;
+                            u.Pos = divertAb.Pos;
+                            world.LogEvent("air_divert_complete", u.Team, $"{u.Callsign} diverted safely to {divertAb.Callsign}");
+                        }
+                        else if (hasConfiguredAirbases)
+                        {
+                            // All friendly airbases are cratered — hold pattern waiting for runway repair (never land on water)
+                            u.TargetHeadingRad = Kinematics.NormalizeAngle((divertBase - u.Pos).AngleRad + System.Math.PI * 0.55);
+                            u.TargetSpeedMps = u.Spec.CruiseSpeedMps * 0.75;
+                        }
+                        else
+                        {
+                            // Blue-water theater with zero land airbases: withdraw off-station permanently (never relaunch from open ocean)
+                            u.IsLandBasedAir = true;
+                            u.HomeAirbasePos = divertBase;
+                            u.AirState = AirMissionState.Rearming;
+                            world.CachedUnjammedAirRelays = null;
+                            world.CachedRelayPair = null;
+                            u.RearmReadyAtS = double.MaxValue;
+                            u.SpeedMps = 0.0;
+                            u.Pos = divertBase;
+                            world.LogEvent("air_divert_complete", u.Team, $"{u.Callsign} withdrew off-station safely after carrier loss (no land airbase in blue-water theater)");
+                        }
                     }
                     else
                     {
@@ -2335,22 +3274,28 @@ public static class AiSystem
                 u.TargetSpeedMps = u.Spec.CruiseSpeedMps;
                 return;
             }
-            var nearEnemyAirForAew = FindThreateningAirTrack(world, u, activeEnemyAirTracks, 230000.0);
+            var aewEvadeDist = world.Scenario.WidthM >= 1200000.0 ? 350000.0 : 230000.0;
+            var nearEnemyAirForAew = FindThreateningAirTrack(world, u, activeEnemyAirTracks, aewEvadeDist);
             if (nearEnemyAirForAew is not null)
             {
                 if (nearEnemyAirForAew.IsFalseGhost) RecordDrfmDistraction(world, u.Id);
-                u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (u.Pos - nearEnemyAirForAew.EstimatedPos).AngleRad, 70000.0);
+                u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (u.Pos - nearEnemyAirForAew.EstimatedPos).AngleRad, 90000.0);
                 u.TargetSpeedMps = u.Spec.MaxSpeedMps;
                 return;
             }
-            var aewList = aewUnits.Where(f => f.AirState == AirMissionState.Airborne).ToList();
+            var aewPool = (world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0) && !string.IsNullOrEmpty(u.TaskGroupId)
+                ? aewUnits.Where(f => f.AirState == AirMissionState.Airborne && string.Equals(f.TaskGroupId, u.TaskGroupId, StringComparison.OrdinalIgnoreCase)).ToList()
+                : aewUnits.Where(f => f.AirState == AirMissionState.Airborne).ToList();
+            var aewList = aewPool.Count > 0 ? aewPool : aewUnits.Where(f => f.AirState == AirMissionState.Airborne).ToList();
             var aewIdx = System.Math.Max(0, aewList.FindIndex(f => f.Id == u.Id));
             var aewLat = aewList.Count > 1 ? (aewIdx - (aewList.Count - 1) * 0.5) * 140000.0 : 0.0;
             var toObj = (objPos - anchor).Normalized();
             if (toObj.LengthSquared < 0.01) toObj = new Vec2(u.Team == TeamId.TeamA ? 1.0 : -1.0, 0.0);
-            var aewDist = world.Scenario.WidthM >= 1000000.0
-                ? (world.Scenario.StrictFogOfWar && surfaceEnemies.Count == 0 ? 220000.0 : 165000.0)
-                : 80000.0;
+            var aewDist = world.Scenario.WidthM >= 1800000.0
+                ? (world.Scenario.StrictFogOfWar && surfaceEnemies.Count == 0 ? 220000.0 : 185000.0)
+                : (world.Scenario.WidthM >= 1000000.0
+                    ? (world.Scenario.StrictFogOfWar && surfaceEnemies.Count == 0 ? 220000.0 : 165000.0)
+                    : 80000.0);
             var esmBiasY = 0.0;
             if (world.Scenario.StrictFogOfWar && surfaceEnemies.Count == 0)
             {
@@ -2361,13 +3306,26 @@ public static class AiSystem
             var tsAew = world.GetTacticalState(u.Team);
             if (tsAew.ActivePlaybook == OperationalPlaybook.BastionDefense)
                 aewDist = System.Math.Max(55000.0, aewDist - 15000.0);
-            var orbitPt = nearestEnemyDdg is not null
-                ? new Vec2(
-                    System.Math.Clamp(nearestEnemyDdg.EstimatedPos.X + (u.Pos.X < nearestEnemyDdg.EstimatedPos.X ? -285000.0 : 285000.0), 50000.0, world.Scenario.WidthM - 50000.0),
-                    System.Math.Clamp((u.Pos.Y < world.Scenario.HeightM * 0.5 ? 85000.0 : world.Scenario.HeightM - 85000.0) + aewLat * 0.5 + tsAew.AewLateralBiasM * 0.5, 55000.0, world.Scenario.HeightM - 55000.0))
-                : new Vec2(
-                    System.Math.Clamp(anchor.X + toObj.X * aewDist + u.PatrolPhaseJitterM * 0.5, 50000.0, world.Scenario.WidthM - 50000.0),
-                    System.Math.Clamp(anchor.Y + toObj.Y * aewDist + esmBiasY + aewLat + tsAew.AewLateralBiasM, 55000.0, world.Scenario.HeightM - 55000.0));
+            // Always anchor AEW orbit behind own fleet/CAP; never chase enemy DDGs across the map
+            var aewXMargin = System.Math.Min(70000.0, world.Scenario.WidthM * 0.15);
+            var aewYMargin = System.Math.Min(110000.0, world.Scenario.HeightM * 0.25);
+            var baseOrbitPt = new Vec2(
+                System.Math.Clamp(anchor.X + toObj.X * aewDist + u.PatrolPhaseJitterM * 0.5, aewXMargin, world.Scenario.WidthM - aewXMargin),
+                System.Math.Clamp(anchor.Y + toObj.Y * aewDist + esmBiasY + aewLat + tsAew.AewLateralBiasM, aewYMargin, world.Scenario.HeightM - aewYMargin));
+            var orbitPt = baseOrbitPt;
+            if (nearestEnemyDdg is not null)
+            {
+                var dToDdg = Vec2.Distance(baseOrbitPt, nearestEnemyDdg.EstimatedPos);
+                if (dToDdg < 340000.0)
+                {
+                    var pullDir = (anchor - nearestEnemyDdg.EstimatedPos).Normalized();
+                    if (pullDir.LengthSquared < 0.01) pullDir = new Vec2(u.Team == TeamId.TeamA ? -1.0 : 1.0, 0.0);
+                    orbitPt = nearestEnemyDdg.EstimatedPos + pullDir * 340000.0;
+                    orbitPt = new Vec2(
+                        System.Math.Clamp(orbitPt.X, aewXMargin, world.Scenario.WidthM - aewXMargin),
+                        System.Math.Clamp(orbitPt.Y, aewYMargin, world.Scenario.HeightM - aewYMargin));
+                }
+            }
             u.TargetHeadingRad = Vec2.Distance(u.Pos, orbitPt) < 18000.0
                 ? Kinematics.NormalizeAngle((orbitPt - u.Pos).AngleRad + System.Math.PI * 0.55)
                 : (orbitPt - u.Pos).AngleRad;
@@ -2380,9 +3338,9 @@ public static class AiSystem
         {
             u.TargetZ = u.Spec.DefaultAltitudeM;
             if (u.MaxRadarRangeM > 0) u.RadarActive = true;
-            var enemyAirNear = enemyTracks.Any(t => t.Domain == Domain.Air && Vec2.Distance(u.Pos, t.EstimatedPos) < 220000.0);
-            var enemySurfNear = surfaceEnemies.Any(t => Vec2.Distance(u.Pos, t.EstimatedPos) < 260000.0);
-            var nearCenter = Vec2.Distance(u.Pos, objPos) < 250000.0;
+            var enemyAirNear = enemyTracks.Any(t => t.Domain == Domain.Air && Vec2.Distance(u.Pos, t.EstimatedPos) < 260000.0);
+            var enemySurfNear = surfaceEnemies.Any(t => Vec2.Distance(u.Pos, t.EstimatedPos) < 320000.0);
+            var nearCenter = Vec2.Distance(u.Pos, objPos) < 320000.0;
             if (u.Spec.DecoysEw.EwJamPower > 0.0 && u.JammingOffUntilS <= world.TimeS && u.SensorHealthRatio > 0.05 && !world.TeamWithdrawing[(int)u.Team])
                 u.JammingActive = !world.Scenario.StrictFogOfWar || enemyAirNear || enemySurfNear || nearCenter;
             else
@@ -2390,7 +3348,7 @@ public static class AiSystem
             if (!world.TeamWithdrawing[(int)u.Team])
             {
                 TryAirToAirEngagement(world, table, u, freshEnemyAirTracks);
-                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: true);
+                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: true, ctx: ctx);
             }
             var nearEnemyAirForEw = FindThreateningAirTrack(world, u, activeEnemyAirTracks, 125000.0);
             if (nearEnemyAirForEw is not null)
@@ -2428,7 +3386,9 @@ public static class AiSystem
             {
                 var toObj = (objPos - anchor).Normalized();
                 if (toObj.LengthSquared < 0.01) toObj = new Vec2(u.Team == TeamId.TeamA ? 1.0 : -1.0, 0.0);
-                var ewPush = world.Scenario.StrictFogOfWar && world.Scenario.WidthM >= 1000000.0 ? 440000.0 : 110000.0;
+                var ewPush = world.Scenario.WidthM >= 1800000.0
+                    ? System.Math.Clamp(ctx.CapScreenDepth + 20000.0, 520000.0, world.Scenario.WidthM * 0.42)
+                    : (world.Scenario.StrictFogOfWar && world.Scenario.WidthM >= 1000000.0 ? 440000.0 : 110000.0);
                 if (tsEw.ActivePlaybook == OperationalPlaybook.CounterIsrSweep) ewPush += 40000.0;
                 else if (tsEw.ActivePlaybook == OperationalPlaybook.SeadBaitAndStrike) ewPush += 35000.0;
                 ewPush += tsEw.CapDepthOffsetM * 0.8 + u.PatrolPhaseJitterM;
@@ -2478,7 +3438,7 @@ public static class AiSystem
                 if (hasAirToSurface && surfaceEnemies.Count > 0)
                 {
                     var preferArm = (u.Spec.IsSead && hasArm) || !hasAshm;
-                    TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: preferArm);
+                    TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: preferArm, ctx: ctx);
                     if (nearestAir is not null && nearestAirDistSq < 120000.0 * 120000.0)
                         TryAirToAirEngagement(world, table, u, freshEnemyAirTracks);
                 }
@@ -2516,6 +3476,28 @@ public static class AiSystem
             var myStrikerIdx = needReconStrikerList ? ctx.StrikerIdx.GetValueOrDefault(u.Id, 99) : 99;
             var isDesignatedReconStriker = needReconStrikerList && myStrikerIdx < 2
                                            && !(nearestAir is not null && nearestAirDistSq < 85000.0 * 85000.0);
+            // Outer Air Battle: allow long-range CAP fighters (1/3 of pool) to intercept detected enemy bomber/AEW tracks
+            TrackEntry? outerBattleTarget = null;
+            if (!hasAirToSurface && !u.Spec.IsSead && u.Id % 3 == 0 && u.FuelRemainingS > u.Spec.EnduranceS * 0.45)
+            {
+                var bestCapAam = u.Mounts
+                    .SelectMany(m => m.Ammo.Where(kv => kv.Value > 0).Select(kv => world.Db.Weapons[kv.Key]))
+                    .Where(w => w.Type == WeaponType.Aam)
+                    .Select(w => w.MaxRangeM)
+                    .DefaultIfEmpty(0.0)
+                    .Max();
+                if (bestCapAam >= 200000.0)
+                {
+                    outerBattleTarget = activeEnemyAirTracks
+                        .Where(t => (!world.Scenario.StrictFogOfWar || t.IsClassified)
+                                    && t.ObservedRoleClass is "bomber" or "aew"
+                                    && DistSq(u.Pos, t.EstimatedPos) <= 360000.0 * 360000.0
+                                    && !ctx.ClassifiedEnemyDdgs.Any(ddg => DistSq(t.EstimatedPos, ddg.EstimatedPos) < 180000.0 * 180000.0))
+                        .OrderBy(t => t.ObservedRoleClass == "bomber" ? 0 : 1)
+                        .ThenBy(t => DistSq(u.Pos, t.EstimatedPos))
+                        .FirstOrDefault();
+                }
+            }
             if (isDesignatedReconStriker)
             {
                 // QC-7 fixed: actively push designated 2-ship armed recon pair forward to acquire enemy CSG
@@ -2601,10 +3583,10 @@ public static class AiSystem
                     u.TargetSpeedMps = u.Spec.MaxSpeedMps * 0.85;
                 }
             }
-            else if (nearestAir is not null && (!hasAirToSurface || nearestAirDistSq < 185000.0 * 185000.0))
+            else if (outerBattleTarget is not null || (nearestAir is not null && (!hasAirToSurface || nearestAirDistSq < 185000.0 * 185000.0)))
             {
-                var at = nearestAir;
-                var d = System.Math.Sqrt(nearestAirDistSq);
+                var at = outerBattleTarget ?? nearestAir!;
+                var d = outerBattleTarget is not null ? Vec2.Distance(u.Pos, at.EstimatedPos) : System.Math.Sqrt(nearestAirDistSq);
                 var hasAamAmmo = u.Mounts.Any(m => m.Ammo.Any(kv => kv.Value > 0 && world.Db.Weapons[kv.Key].Type == WeaponType.Aam));
                 var bestAamRange = u.Mounts
                     .SelectMany(m => m.Ammo.Where(kv => kv.Value > 0).Select(kv => world.Db.Weapons[kv.Key]))
@@ -2615,6 +3597,22 @@ public static class AiSystem
                 var commitDist = bestAamRange > 220000.0
                     ? 185000.0
                     : System.Math.Clamp(bestAamRange * 0.34, 48000.0, 68000.0);
+                var outnumberedVsStealth = false;
+                if (!isStealthFighter && outerBattleTarget is null)
+                {
+                    var enemyStealthCount = activeEnemyAirTracks.Count(t =>
+                        (!world.Scenario.StrictFogOfWar || t.IsClassified) && t.ObservedIsStealth
+                        && DistSq(u.Pos, t.EstimatedPos) <= 140000.0 * 140000.0);
+                    if (enemyStealthCount >= 2)
+                    {
+                        var friendlyStealthNear = friendlyUnits.Any(f =>
+                            f.Id != u.Id && f.Spec.Domain == Domain.Air && f.AirState == AirMissionState.Airborne
+                            && f.Spec.IsStealth && DistSq(u.Pos, f.Pos) <= 100000.0 * 100000.0);
+                        outnumberedVsStealth = !friendlyStealthNear;
+                    }
+                }
+                if (outnumberedVsStealth)
+                    commitDist *= 1.30;
                 if (tsAir.ActivePlaybook == OperationalPlaybook.CounterIsrSweep && (!world.Scenario.StrictFogOfWar || at.IsClassified))
                     commitDist *= 1.08;
                 var toTgt = (at.EstimatedPos - u.Pos).AngleRad;
@@ -2663,7 +3661,13 @@ public static class AiSystem
                 }
                 if (!samTrapHandled)
                 {
-                    if (hasAirToSurface && ((!hasAamAmmo && d <= 125000.0) || (hasAamAmmo && d <= 95000.0)))
+                    if (!hasAamAmmo)
+                    {
+                        // Fighter with 0 AAMs must never close toward hostile aircraft
+                        rawH = Kinematics.NormalizeAngle(toTgt + crankSign * System.Math.PI * 0.72 + u.CrankJitterRad);
+                        u.TargetSpeedMps = u.Spec.MaxSpeedMps * 0.92;
+                    }
+                    else if (hasAirToSurface && d <= 95000.0)
                     {
                         // Strike fighters pump away only when inside real hostile engagement envelope
                         rawH = Kinematics.NormalizeAngle(toTgt + crankSign * System.Math.PI * 0.72 + u.CrankJitterRad);
@@ -2674,7 +3678,7 @@ public static class AiSystem
                         rawH = toTgt;
                         u.TargetSpeedMps = u.Spec.MaxSpeedMps * 0.90;
                     }
-                    else if (d > 48000.0)
+                    else if (d > (outnumberedVsStealth ? 75000.0 : 48000.0))
                     {
                         // 45-degree BVR crank with bounded jitter: maintain radar/datalink while slowing closure
                         rawH = Kinematics.NormalizeAngle(toTgt + crankSign * System.Math.PI * 0.25 + u.CrankJitterRad);
@@ -2736,9 +3740,11 @@ public static class AiSystem
                 var fIdx = ctx.FighterIdx.GetValueOrDefault(u.Id, 0);
                 var fCount = System.Math.Max(1, fighters.Count);
                 var airProf = PostureRules.GetProfile(tsAir.Posture);
-                var capDist = world.Scenario.WidthM >= 1000000.0
-                    ? (world.Scenario.StrictFogOfWar ? System.Math.Min(440000.0, world.Scenario.WidthM * 0.32) : 240000.0)
-                    : 165000.0;
+                var capDist = world.Scenario.WidthM >= 1800000.0
+                    ? (world.Scenario.StrictFogOfWar ? System.Math.Min(Vec2.Distance(anchor, objPos) * 0.62, 560000.0) : 320000.0)
+                    : (world.Scenario.WidthM >= 1000000.0
+                        ? (world.Scenario.StrictFogOfWar ? System.Math.Min(440000.0, world.Scenario.WidthM * 0.32) : 240000.0)
+                        : 165000.0);
                 capDist *= airProf.CapDepthMult;
                 if (tsAir.ActivePlaybook == OperationalPlaybook.CounterIsrSweep)
                 {
@@ -2791,7 +3797,7 @@ public static class AiSystem
             u.TargetZ = u.Spec.DefaultAltitudeM;
             if (u.MaxRadarRangeM > 0) u.RadarActive = true;
             if (!world.TeamWithdrawing[(int)u.Team])
-                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: false);
+                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: false, ctx: ctx);
 
             var hasStrikeAmmo = GetBestRemainingAshmRange(world, u) > 0;
             if (!hasStrikeAmmo || world.TeamWithdrawing[(int)u.Team])
@@ -2862,7 +3868,7 @@ public static class AiSystem
             u.TargetZ = u.Spec.DefaultAltitudeM;
             if (u.MaxRadarRangeM > 0) u.RadarActive = true;
             if (!world.TeamWithdrawing[(int)u.Team])
-                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: false);
+                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: false, ctx: ctx);
 
             var subTgt = FindNearestTrack(u.Pos, ctx.ActiveSubTracks).Track;
             if (subTgt is not null && !world.TeamWithdrawing[(int)u.Team])
@@ -2891,8 +3897,30 @@ public static class AiSystem
                 }
             }
             var tsMpa = world.GetTacticalState(u.Team);
+            var teamSignMpa = u.Team == TeamId.TeamA ? 1.0 : -1.0;
+            var fwdDirMpa = (Vec2.Distance(objPos, anchor) > 90000.0 && (objPos.X - anchor.X) * teamSignMpa > 0.0)
+                ? (objPos - anchor).Normalized()
+                : new Vec2(teamSignMpa, 0.0);
+            var perpMpa = new Vec2(-fwdDirMpa.Y, fwdDirMpa.X);
+            var mpaList = ctx.Mpas;
+            var mIdx = ctx.MpaIdx.GetValueOrDefault(u.Id, 0);
+            var mLat = (mIdx - (mpaList.Count - 1) * 0.5) * 45000.0 + u.PatrolPhaseJitterM * 0.7;
+            var mpaDepthM = tsMpa.ActivePlaybook == OperationalPlaybook.AswHunterKiller ? 150000.0 : 120000.0;
+            var defaultPatrol = anchor + fwdDirMpa * mpaDepthM + perpMpa * mLat;
+            var mpaDatumAngle = (mIdx * 1.57) + world.TimeS / 240.0;
+            var mpaDatumRadius = 10000.0 + (mIdx % 2) * 4000.0;
+            var patrolGoal = subTgt?.EstimatedPos
+                ?? ((ctx.LatestFlamingDatum is { } lfd && world.TimeS - lfd.TimeS <= 300.0 && Vec2.Distance(u.Pos, lfd.Pos) <= 220000.0)
+                    ? lfd.Pos + new Vec2(System.Math.Cos(mpaDatumAngle), System.Math.Sin(mpaDatumAngle)) * mpaDatumRadius
+                    : defaultPatrol);
+            patrolGoal = new Vec2(
+                System.Math.Clamp(patrolGoal.X, 60000.0, world.Scenario.WidthM - 60000.0),
+                System.Math.Clamp(patrolGoal.Y, 60000.0, world.Scenario.HeightM - 60000.0));
+            var inSonobuoyZone = (subTgt is not null && Vec2.Distance(u.Pos, subTgt.EstimatedPos) <= 85000.0)
+                                 || Vec2.Distance(u.Pos, patrolGoal) <= 95000.0
+                                 || Vec2.Distance(u.Pos, anchor) <= 90000.0;
             var buoyMinSpacing = (subTgt is not null && SensorSystem.GetEffectiveTrackLevel(world, u, subTgt) < TrackLevel.Coarse) ? 3500.0 : 12000.0;
-            if (u.SonobuoysRemaining > 0 && world.TimeS >= u.NextSonobuoyDropS && !world.Sonobuoys.Any(b => b.Team == u.Team && Vec2.Distance(b.Pos, u.Pos) < buoyMinSpacing))
+            if (inSonobuoyZone && u.SonobuoysRemaining > 0 && world.TimeS >= u.NextSonobuoyDropS && !world.Sonobuoys.Any(b => b.Team == u.Team && Vec2.Distance(b.Pos, u.Pos) < buoyMinSpacing))
             {
                 var buoyId = world.AllocateSonobuoyId();
                 world.Sonobuoys.Add(new SonobuoyState
@@ -2924,25 +3952,6 @@ public static class AiSystem
                 u.TargetSpeedMps = u.Spec.MaxSpeedMps;
                 return;
             }
-            var teamSignMpa = u.Team == TeamId.TeamA ? 1.0 : -1.0;
-            var fwdDirMpa = (Vec2.Distance(objPos, anchor) > 90000.0 && (objPos.X - anchor.X) * teamSignMpa > 0.0)
-                ? (objPos - anchor).Normalized()
-                : new Vec2(teamSignMpa, 0.0);
-            var perpMpa = new Vec2(-fwdDirMpa.Y, fwdDirMpa.X);
-            var mpaList = ctx.Mpas;
-            var mIdx = ctx.MpaIdx.GetValueOrDefault(u.Id, 0);
-            var mLat = (mIdx - (mpaList.Count - 1) * 0.5) * 45000.0 + u.PatrolPhaseJitterM * 0.7;
-            var mpaDepthM = tsMpa.ActivePlaybook == OperationalPlaybook.AswHunterKiller ? 150000.0 : 120000.0;
-            var defaultPatrol = anchor + fwdDirMpa * mpaDepthM + perpMpa * mLat;
-            var mpaDatumAngle = (mIdx * 1.57) + world.TimeS / 240.0;
-            var mpaDatumRadius = 10000.0 + (mIdx % 2) * 4000.0;
-            var patrolGoal = subTgt?.EstimatedPos
-                ?? ((ctx.LatestFlamingDatum is { } lfd && world.TimeS - lfd.TimeS <= 300.0 && Vec2.Distance(u.Pos, lfd.Pos) <= 220000.0)
-                    ? lfd.Pos + new Vec2(System.Math.Cos(mpaDatumAngle), System.Math.Sin(mpaDatumAngle)) * mpaDatumRadius
-                    : defaultPatrol);
-            patrolGoal = new Vec2(
-                System.Math.Clamp(patrolGoal.X, 60000.0, world.Scenario.WidthM - 60000.0),
-                System.Math.Clamp(patrolGoal.Y, 60000.0, world.Scenario.HeightM - 60000.0));
             u.TargetHeadingRad = Vec2.Distance(u.Pos, patrolGoal) < 25000.0
                 ? Kinematics.NormalizeAngle((patrolGoal - u.Pos).AngleRad + System.Math.PI * 0.55)
                 : (patrolGoal - u.Pos).AngleRad;
@@ -2952,6 +3961,57 @@ public static class AiSystem
 
         if (isIsr)
         {
+            var hasOffensiveAshm = u.Mounts.Any(m => m.Ammo.Any(kv => kv.Value > 0 && world.Db.Weapons[kv.Key].Type == WeaponType.Ashm));
+            var hasOffensiveArm = u.Mounts.Any(m => m.Ammo.Any(kv => kv.Value > 0 && world.Db.Weapons[kv.Key].Type == WeaponType.Arm));
+            var hasOffensiveStrike = hasOffensiveAshm || hasOffensiveArm;
+            if (hasOffensiveStrike && !world.TeamWithdrawing[(int)u.Team] && surfaceEnemies.Count > 0)
+            {
+                TryAirToSurfaceStrike(world, doc, table, u, surfaceEnemies, preferArm: u.Spec.IsSead || !hasOffensiveAshm, ctx: ctx);
+                var strikeAirEvade = FindThreateningAirTrack(world, u, activeEnemyAirTracks, 130000.0);
+                if (strikeAirEvade is not null)
+                {
+                    if (strikeAirEvade.IsFalseGhost) RecordDrfmDistraction(world, u.Id);
+                    var evadeDir = (u.Pos - strikeAirEvade.EstimatedPos).AngleRad + u.CrankPreferenceSign * 0.55;
+                    u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, Kinematics.NormalizeAngle(evadeDir), 110000.0);
+                    u.TargetSpeedMps = u.Spec.MaxSpeedMps;
+                    return;
+                }
+                {
+                    var rankedIsrTgts = RankSurfaceTargets(world, u.Pos, surfaceEnemies);
+                    var topIsrTgt = rankedIsrTgts[0];
+                    var tgtPosIsr = topIsrTgt.EstimatedPos;
+                    var distIsrTgt = Vec2.Distance(u.Pos, tgtPosIsr);
+                    var bestOffR = GetBestRemainingAshmRange(world, u);
+                    if (bestOffR <= 0.0)
+                    {
+                        bestOffR = u.Mounts
+                            .SelectMany(m => m.Ammo.Where(kv => kv.Value > 0).Select(kv => world.Db.Weapons[kv.Key]))
+                            .Where(w => w.Type == WeaponType.Arm)
+                            .Select(w => w.MaxRangeM)
+                            .DefaultIfEmpty(120000.0)
+                            .Max();
+                    }
+                    var ucavFloor = System.Math.Min(175000.0, bestOffR * 0.80);
+                    if (u.MaxRadarRangeM > 0) u.RadarActive = true;
+                    if (topIsrTgt.IsClassified && world.TimeS >= u.NextSalvoReadyS && distIsrTgt > bestOffR * 0.90 && distIsrTgt > ucavFloor)
+                    {
+                        u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (tgtPosIsr - u.Pos).AngleRad, 110000.0);
+                        u.TargetSpeedMps = u.Spec.CruiseSpeedMps;
+                    }
+                    else if (distIsrTgt < ucavFloor || world.TimeS < u.NextSalvoReadyS)
+                    {
+                        u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, (u.Pos - tgtPosIsr).AngleRad, 110000.0);
+                        u.TargetSpeedMps = u.Spec.MaxSpeedMps * 0.90;
+                    }
+                    else
+                    {
+                        u.TargetHeadingRad = ClampHeadingAwayFromMapEdge(world, u.Pos, Kinematics.NormalizeAngle((tgtPosIsr - u.Pos).AngleRad + u.CrankPreferenceSign * System.Math.PI * 0.48), 110000.0);
+                        u.TargetSpeedMps = u.Spec.CruiseSpeedMps;
+                    }
+                    return;
+                }
+            }
+
             var tsIsr = world.GetTacticalState(u.Team);
             var uavIdx = ctx.IsrIdx.GetValueOrDefault(u.Id, 0);
             var uavCount = System.Math.Max(1, ctx.IsrIdx.Count);
@@ -2984,7 +4044,9 @@ public static class AiSystem
 
             var nearestDdgTrack = FindNearestTrack(u.Pos, ctx.ClassifiedEnemyDdgs).Track;
 
-            var isrAirEvadeDist = surfaceEnemies.Count == 0 ? 165000.0 : 185000.0;
+            var isrAirEvadeDist = world.Scenario.WidthM >= 1200000.0
+                ? 280000.0
+                : (surfaceEnemies.Count == 0 ? 165000.0 : 185000.0);
             var nearAirForIsr = FindThreateningAirTrack(world, u, activeEnemyAirTracks, isrAirEvadeDist);
 
             var safeRadius = System.Math.Clamp(235000.0 - 45000.0 * doc.RiskTolerance, 185000.0, 235000.0);
@@ -3035,9 +4097,11 @@ public static class AiSystem
                 if (baseToObj.LengthSquared < 0.01) baseToObj = new Vec2(u.Team == TeamId.TeamA ? 1.0 : -1.0, 0.0);
                 var toObj = Vec2.FromAngle(Kinematics.NormalizeAngle(baseToObj.AngleRad + tsIsr.IsrSweepAngleOffsetRad));
                 var perp = new Vec2(-baseToObj.Y, baseToObj.X);
-                var scoutDist = (world.Scenario.StrictFogOfWar && world.Scenario.WidthM >= 1000000.0
-                    ? System.Math.Min(world.Scenario.WidthM * 0.45, 580000.0)
-                    : (world.Scenario.WidthM >= 600000.0 ? 220000.0 : 120000.0)) * tsIsr.IsrDepthMult;
+                var scoutDist = (world.Scenario.WidthM >= 1800000.0 && world.Scenario.StrictFogOfWar
+                    ? System.Math.Min(Vec2.Distance(anchor, objPos) * 0.95, world.Scenario.WidthM * 0.48)
+                    : (world.Scenario.StrictFogOfWar && world.Scenario.WidthM >= 1000000.0
+                        ? System.Math.Min(world.Scenario.WidthM * 0.45, 580000.0)
+                        : (world.Scenario.WidthM >= 600000.0 ? 220000.0 : 120000.0))) * tsIsr.IsrDepthMult;
                 var lateralSpread = uavCount > 1 ? (uavIdx - (uavCount - 1) * 0.5) * 140000.0 : 0.0;
                 if (tsIsr.ActivePlaybook == OperationalPlaybook.FeintAndFlank)
                     lateralSpread += (uavIdx == 0 ? tsIsr.FeintSideSign : -tsIsr.FeintSideSign) * 45000.0;
@@ -3447,7 +4511,7 @@ public static class AiSystem
         }
     }
 
-    private static void TryAirToSurfaceStrike(BattleWorld world, DoctrineSpec doc, FactionTrackTable table, UnitState u, List<TrackEntry> surfaceEnemies, bool preferArm)
+    private static void TryAirToSurfaceStrike(BattleWorld world, DoctrineSpec doc, FactionTrackTable table, UnitState u, List<TrackEntry> surfaceEnemies, bool preferArm, TeamTickContext? ctx = null)
     {
         if (u.WeaponsHealthRatio <= 0.05 || surfaceEnemies.Count == 0) return;
         if (world.TimeS < u.NextSalvoReadyS) return;
@@ -3472,6 +4536,7 @@ public static class AiSystem
         var validTracks = surfaceEnemies
             .Where(t => !t.IsMissionKilledObserved
                         && (!world.Scenario.StrictFogOfWar || t.IsClassified)
+                        && !(t.IsDeadReckoned && !t.ObservedIsAirbase && (world.TimeS - t.LastUpdatedS) > 90.0)
                         && SensorSystem.GetEffectiveTrackLevel(world, u, t) >= TrackLevel.Coarse)
             .ToList();
         if (validTracks.Count == 0) return;
@@ -3514,11 +4579,20 @@ public static class AiSystem
             ? (tsStrike.ActivePlaybook == OperationalPlaybook.SaturationAlphaStrike ? 8 : 6)
             : (tsStrike.ActivePlaybook == OperationalPlaybook.SaturationAlphaStrike ? 3 : 2);
 
+        var useAirCap = ctx is not null && (world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0);
         foreach (var tgt in ordered)
         {
             // Layer 1: SeadBaitAndStrike holds heavy AShM release until SEAD/ARM bait leads ahead
             if (!preferArm && hasActiveSead && (world.TimeS - tgt.FirstDetectedS) < tsStrike.BaitLeadTimeS)
                 continue;
+            var airCapRem = int.MaxValue;
+            if (useAirCap)
+            {
+                var cap = GetCampaignTargetSalvoCap(tgt) + 4;
+                var curIn = ctx!.InboundAndQueuedAshmByTarget.GetValueOrDefault(tgt.TargetUnitId);
+                if (curIn >= cap) continue;
+                airCapRem = cap - curIn;
+            }
             var d = Vec2.Distance(u.Pos, tgt.EstimatedPos);
 
             foreach (var mount in u.Mounts)
@@ -3536,7 +4610,7 @@ public static class AiSystem
                     .FirstOrDefault();
                 if (cand.Spec is null) continue;
 
-                var toFire = System.Math.Min(maxSalvo, cand.Count);
+                var toFire = System.Math.Min(System.Math.Min(maxSalvo, cand.Count), airCapRem);
 
                 // Combined-arms ToT sync: hold air strike release inside bounded window so air AShMs/ARMs arrive with FleetSalvoPlan
                 if (world.TickCount > 0 && activePlan is not null
@@ -3575,6 +4649,8 @@ public static class AiSystem
                         TargetZ = tgt.EstimatedZ,
                         TrackAgeS = System.Math.Max(0.0, world.TimeS - tgt.LastUpdatedS)
                     });
+                    if (useAirCap)
+                        ctx!.InboundAndQueuedAshmByTarget[tgt.TargetUnitId] = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(tgt.TargetUnitId) + 1;
                 }
                 mount.CooldownS = cand.Spec.LaunchCadenceS * toFire + 15.0;
                 u.NextSalvoReadyS = world.TimeS + 30.0;
@@ -3592,7 +4668,8 @@ public static class AiSystem
         UnitState u,
         List<TrackEntry> enemyTracks,
         bool enemyHasHypersonicThreat,
-        bool enemyDdgAlive)
+        bool enemyDdgAlive,
+        TeamTickContext ctx)
     {
         if (u.WeaponsHealthRatio <= 0.05) return;
 
@@ -3668,7 +4745,51 @@ public static class AiSystem
         if (plan is not null && surfaceTargets.Any(t => t.TargetUnitId == plan.TargetUnitId))
             return;
 
-        var tgt = RankSurfaceTargets(world, u.Pos, surfaceTargets)[0];
+        var useCampaignSalvoCap = world.Scenario.TeamA.TaskGroups.Count > 0 || world.Scenario.TeamB.TaskGroups.Count > 0;
+        var unitMaxSurfRangeM = 0.0;
+        for (var mi = 0; mi < u.Mounts.Count; mi++)
+        {
+            var m = u.Mounts[mi];
+            if (m.CooldownS > 0) continue;
+            if (u.MountJamUntilS.TryGetValue(m.MountId, out var jamUntilM) && world.TimeS < jamUntilM) continue;
+            foreach (var (wid, cnt) in m.Ammo)
+            {
+                if (cnt <= 0) continue;
+                var ww = world.Db.Weapons[wid];
+                if (!ww.TargetDomains.Contains(Domain.Surface)) continue;
+                if (ww.Type is not (WeaponType.Ashm or WeaponType.OwaUav or WeaponType.LightMissile or WeaponType.Sam)) continue;
+                if (ww.MaxRangeM > unitMaxSurfRangeM) unitMaxSurfRangeM = ww.MaxRangeM;
+            }
+        }
+        if (unitMaxSurfRangeM <= 0.0) return;
+
+        var rankedSurfaceTargets = RankSurfaceTargets(world, u.Pos, surfaceTargets)
+            .Where(t => !(t.IsDeadReckoned && !t.ObservedIsAirbase && (world.TimeS - t.LastUpdatedS) > 90.0))
+            .ToList();
+        if (rankedSurfaceTargets.Count == 0) return;
+        TrackEntry? tgt = null;
+        var remainingBudget = System.Math.Max(2, doc.SalvoSizeTarget / 2);
+        if (useCampaignSalvoCap)
+        {
+            foreach (var candTgt in rankedSurfaceTargets)
+            {
+                if (Vec2.Distance(u.Pos, candTgt.EstimatedPos) > unitMaxSurfRangeM) continue;
+                var cap = GetCampaignTargetSalvoCap(candTgt);
+                var curIn = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(candTgt.TargetUnitId);
+                if (curIn < cap)
+                {
+                    tgt = candTgt;
+                    remainingBudget = System.Math.Min(remainingBudget, cap - curIn);
+                    break;
+                }
+            }
+            if (tgt is null) return;
+        }
+        else
+        {
+            tgt = rankedSurfaceTargets.FirstOrDefault(t => Vec2.Distance(u.Pos, t.EstimatedPos) <= unitMaxSurfRangeM);
+            if (tgt is null) return;
+        }
         if (tgt.IsFalseGhost)
             RecordDrfmDistraction(world, u.Id);
         // Live battle OODA / target-classification delay applies to fallback firing too (never bypass FleetSalvoPlan!)
@@ -3682,7 +4803,6 @@ public static class AiSystem
         var isTargetDdg = (!world.Scenario.StrictFogOfWar || tgt.IsClassified) && tgt.ObservedIsCapitalOrDdg;
         var isTargetUsv = (!world.Scenario.StrictFogOfWar || tgt.IsClassified) && tgt.ObservedIsUsv;
 
-        var remainingBudget = System.Math.Max(2, doc.SalvoSizeTarget / 2);
         var firedAny = false;
         foreach (var mount in u.Mounts)
         {
@@ -3730,7 +4850,7 @@ public static class AiSystem
                 }
 
                 var toFire = System.Math.Min(remainingBudget, cand.Count - reserve);
-                if (cand.Spec.Type == WeaponType.Sam || cand.Spec.IsHypersonic) toFire = System.Math.Min(4, toFire);
+                if (cand.Spec.Type is WeaponType.Sam or WeaponType.Ashm || cand.Spec.IsHypersonic) toFire = System.Math.Min(4, toFire);
                 if (toFire <= 0) continue;
 
                 var inc = world.Db.Incidents;
@@ -3757,6 +4877,8 @@ public static class AiSystem
                     });
                     remainingBudget--;
                     firedAny = true;
+                    if (useCampaignSalvoCap)
+                        ctx.InboundAndQueuedAshmByTarget[tgt.TargetUnitId] = ctx.InboundAndQueuedAshmByTarget.GetValueOrDefault(tgt.TargetUnitId) + 1;
                 }
 
                 if (firedAny)
@@ -4129,14 +5251,22 @@ public static class AiSystem
                     {
                         if (sarhCanIllum < 0)
                         {
+                            var enemyTeamS = u.Team == TeamId.TeamA ? TeamId.TeamB : TeamId.TeamA;
                             var canIllum = u.RadarActive && u.SensorHealthRatio > 0.1
-                                           && dist <= Kinematics.RadarHorizonMeters(shAltS, System.Math.Max(m.Z, 5.0));
+                                           && dist <= Kinematics.RadarHorizonMeters(shAltS, System.Math.Max(m.Z, 5.0)) * 0.92
+                                           && (SensorSystem.ComputeJamOnObserver(world, u, enemyTeamS) < 3.0 || dist <= 25000.0);
                             if (!canIllum && effCec == 1)
                             {
                                 canIllum = mySurface.Any(a =>
-                                    a.Id != u.Id && a.RadarActive && a.SensorHealthRatio > 0.1 && a.AvailableChannels() > 0
-                                    && Vec2.Distance(a.Pos, m.Pos) <= Kinematics.RadarHorizonMeters(System.Math.Max(a.Spec.DefaultAltitudeM, 15.0), System.Math.Max(m.Z, 5.0))
-                                    && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, a.Pos, System.Math.Max(a.Spec.DefaultAltitudeM, 15.0), m.Pos, System.Math.Max(m.Z, 5.0)));
+                                {
+                                    if (a.Id == u.Id || !a.RadarActive || a.SensorHealthRatio <= 0.1 || a.MaxFireControlChannels <= 0)
+                                        return false;
+                                    var dAlly = Vec2.Distance(a.Pos, m.Pos);
+                                    var allyAlt = System.Math.Max(a.Spec.DefaultAltitudeM, 15.0);
+                                    return dAlly <= Kinematics.RadarHorizonMeters(allyAlt, System.Math.Max(m.Z, 5.0)) * 0.92
+                                           && !TerrainMath.IsLineBlockedByIsland(world.Scenario.Islands, a.Pos, allyAlt, m.Pos, System.Math.Max(m.Z, 5.0))
+                                           && (SensorSystem.ComputeJamOnObserver(world, a, enemyTeamS) < 3.0 || dAlly <= 25000.0);
+                                });
                             }
                             sarhCanIllum = canIllum ? 1 : 0;
                         }
@@ -4487,16 +5617,27 @@ public static class AiSystem
         var telPlan = table.ActiveSalvoPlan;
         var inboundCapTel = isAlphaTel ? 10 : 6;
         var maxPerLauncherTel = isAlphaTel ? 3 : 2;
+        int CountInboundBalHyp(int targetUnitId) =>
+            world.Munitions.Count(m =>
+                m.IsActive && m.Team == u.Team && !m.IsInterceptor && !m.IsAntiAirUnitSam
+                && (m.Spec.IsBallistic || m.Spec.IsHypersonic) && m.TargetUnitId == targetUnitId)
+            + myUnits.Sum(f => f.PendingLaunches.Count(pl =>
+                !pl.IsInterceptor && !pl.IsAntiAirUnitSam
+                && (pl.Weapon.IsBallistic || pl.Weapon.IsHypersonic) && pl.TargetUnitId == targetUnitId));
+
         var eligible = surfaceEnemies
             .Where(t => !t.IsMissionKilledObserved
                         && t.IsClassified
-                        && !t.IsDeadReckoned
-                        && (world.TimeS - t.LastUpdatedS) <= 15.0
+                        && (t.ObservedIsAirbase
+                            ? (world.TimeS - t.LastUpdatedS) <= 600.0
+                            : (!t.IsDeadReckoned && (world.TimeS - t.LastUpdatedS) <= 15.0))
                         && t.UncertaintyM <= 2500.0
                         && (world.TimeS - t.FirstDetectedS) >= 90.0
                         && t.ObservedIsCapitalOrDdg)
-            .OrderByDescending(t => telPlan is not null && (t.TargetUnitId == telPlan.TargetUnitId || telPlan.Orders.Any(o => o.TargetUnitId == t.TargetUnitId)) ? 1 : 0)
-            .ThenByDescending(t => t.ObservedRoleClass == "carrier" ? 1 : 0)
+            .OrderBy(t => CountInboundBalHyp(t.TargetUnitId) > 0 ? 1 : 0)
+            .ThenBy(t => CountInboundBalHyp(t.TargetUnitId))
+            .ThenByDescending(t => telPlan is not null && (t.TargetUnitId == telPlan.TargetUnitId || telPlan.Orders.Any(o => o.TargetUnitId == t.TargetUnitId)) ? 1 : 0)
+            .ThenByDescending(t => t.ObservedRoleClass == "carrier" ? 1 : (t.ObservedIsAirbase ? 1 : 0))
             .ThenByDescending(t => t.ObservedDisplacementTons)
             .ThenBy(t => t.UncertaintyM)
             .ToList();
@@ -4521,7 +5662,7 @@ public static class AiSystem
                 var inboundToChosen = 0;
                 foreach (var t in eligible)
                 {
-                    if (isStrategicCarrierKiller && world.TimeS < 1800.0 && t.ObservedRoleClass != "carrier")
+                    if (isStrategicCarrierKiller && world.TimeS < 1800.0 && t.ObservedRoleClass is not ("carrier" or "airbase"))
                         continue;
 
                     var d = Vec2.Distance(u.Pos, t.EstimatedPos);

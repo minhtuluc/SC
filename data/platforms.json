@@ -175,6 +175,52 @@
         "laser_1": {
           "Mk-5-HEL": 1
         }
+      },
+      "std_2030": {
+        "vls_main": {
+          "RIM-174": 28,
+          "RIM-66M": 28,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 14,
+          "RUM-139C": 10
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        },
+        "laser_1": {
+          "Mk-5-HEL": 1
+        }
+      },
+      "bmd_2030": {
+        "vls_main": {
+          "SM-3-BlkIIA": 10,
+          "RIM-174": 36,
+          "RIM-66M": 18,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 10,
+          "RUM-139C": 6
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        },
+        "laser_1": {
+          "Mk-5-HEL": 1
+        }
+      },
+      "strike_2030": {
+        "vls_main": {
+          "RIM-174": 20,
+          "RIM-66M": 18,
+          "RIM-162-Blk2": 48,
+          "RGM-109E-MST": 38,
+          "RUM-139C": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        },
+        "laser_1": {
+          "Mk-5-HEL": 1
+        }
       }
     }
   },
@@ -289,22 +335,22 @@
     ],
     "displacement_tons": 10200,
     "default_altitude_m": -150,
-    "max_speed_mps": 13.5,
-    "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.05,
+    "max_speed_mps": 16.5,
+    "cruise_speed_mps": 3.3,
+    "turn_rate_rad_s": 0.052,
     "rcs_m2": 5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 100,
-    "cavitation_speed_kt": 14,
-    "target_strength_db": 8,
-    "hull_hp": 620,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 18,
+    "target_strength_db": 7,
+    "hull_hp": 660,
     "subsystems": {
-      "sensors": 180,
-      "weapons": 180,
-      "propulsion": 180,
+      "sensors": 200,
+      "weapons": 200,
+      "propulsion": 200,
       "flight_deck": 1
     },
-    "damage_control_rate": 2.4,
+    "damage_control_rate": 2.6,
     "cec_tier": 2,
     "sensor_ids": [
       "AN-BQQ-10"
@@ -328,8 +374,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 14,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -340,10 +386,15 @@
     "loadout_presets": {
       "balanced": {
         "vls_vpm": {
-          "RGM-109E-MST": 24
+          "RGM-109E-MST": 40
         },
         "tubes": {
-          "Mk-48-Mod7": 20
+          "Mk-48-Mod7": 24
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Mk-48-Mod7": 24
         }
       }
     }
@@ -881,23 +932,23 @@
     ],
     "displacement_tons": 3600,
     "default_altitude_m": -140,
-    "max_speed_mps": 9.8,
+    "max_speed_mps": 10.0,
     "cruise_speed_mps": 2.6,
-    "turn_rate_rad_s": 0.06,
+    "turn_rate_rad_s": 0.066,
     "rcs_m2": 3,
     "ir_signature": 0.1,
-    "acoustic_base_db": 97,
-    "cavitation_speed_kt": 11,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 12,
     "target_strength_db": 6,
     "hull_hp": 380,
     "subsystems": {
-      "sensors": 120,
-      "weapons": 120,
-      "propulsion": 120,
+      "sensors": 150,
+      "weapons": 150,
+      "propulsion": 150,
       "flight_deck": 1
     },
-    "damage_control_rate": 1.2,
-    "cec_tier": 3,
+    "damage_control_rate": 1.8,
+    "cec_tier": 2,
     "sensor_ids": [
       "SQC-2-Sub-Sonar"
     ],
@@ -905,7 +956,7 @@
       {
         "mount_id": "tubes",
         "mount_class": "torp_533mm",
-        "cells": 18,
+        "cells": 20,
         "allowed_weapon_ids": [
           "Yu-6",
           "YJ-18"
@@ -913,22 +964,27 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 6,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 8,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 9000,
-      "aip_endurance_s": 28800,
-      "aip_max_speed_mps": 2.8,
+      "battery_capacity_kwh": 6000,
+      "aip_endurance_s": 43200,
+      "aip_max_speed_mps": 2.6,
       "snorkel_charge_rate_kw": 3000,
       "snorkel_threshold_pct": 15
     },
     "loadout_presets": {
       "balanced": {
         "tubes": {
-          "Yu-6": 12,
-          "YJ-18": 6
+          "Yu-6": 16,
+          "YJ-18": 4
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Yu-6": 20
         }
       }
     }
@@ -1242,23 +1298,23 @@
     ],
     "displacement_tons": 13800,
     "default_altitude_m": -160,
-    "max_speed_mps": 14.5,
-    "cruise_speed_mps": 3.2,
-    "turn_rate_rad_s": 0.045,
+    "max_speed_mps": 16.0,
+    "cruise_speed_mps": 3.3,
+    "turn_rate_rad_s": 0.048,
     "rcs_m2": 6,
     "ir_signature": 0.1,
-    "acoustic_base_db": 99,
-    "cavitation_speed_kt": 15,
-    "target_strength_db": 9,
+    "acoustic_base_db": 95,
+    "cavitation_speed_kt": 16,
+    "target_strength_db": 8,
     "hull_hp": 720,
     "subsystems": {
-      "sensors": 210,
+      "sensors": 215,
       "weapons": 220,
-      "propulsion": 200,
+      "propulsion": 210,
       "flight_deck": 1
     },
     "damage_control_rate": 2.6,
-    "cec_tier": 3,
+    "cec_tier": 2,
     "sensor_ids": [
       "MGK-600-Sub-Sonar"
     ],
@@ -1284,8 +1340,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 14,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -1312,6 +1368,12 @@
           "UGST": 18,
           "VA-111": 6
         }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "UGST": 18,
+          "VA-111": 6
+        }
       }
     }
   },
@@ -1327,23 +1389,23 @@
     ],
     "displacement_tons": 3950,
     "default_altitude_m": -140,
-    "max_speed_mps": 9.3,
+    "max_speed_mps": 9.8,
     "cruise_speed_mps": 2.6,
-    "turn_rate_rad_s": 0.06,
+    "turn_rate_rad_s": 0.064,
     "rcs_m2": 3,
     "ir_signature": 0.1,
-    "acoustic_base_db": 95,
-    "cavitation_speed_kt": 11,
-    "target_strength_db": 6,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 12,
+    "target_strength_db": 7,
     "hull_hp": 390,
     "subsystems": {
-      "sensors": 120,
-      "weapons": 120,
-      "propulsion": 120,
+      "sensors": 150,
+      "weapons": 145,
+      "propulsion": 145,
       "flight_deck": 1
     },
-    "damage_control_rate": 1.2,
-    "cec_tier": 3,
+    "damage_control_rate": 1.8,
+    "cec_tier": 2,
     "sensor_ids": [
       "MGK-400E-Sub-Sonar"
     ],
@@ -1359,8 +1421,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 6,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 8,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "diesel_electric",
@@ -1373,6 +1435,11 @@
         "tubes": {
           "UGST": 14,
           "3M54": 4
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "UGST": 18
         }
       }
     }
@@ -1564,6 +1631,20 @@
         "laser_1": {
           "HEL-UK-50kW": 1
         }
+      },
+      "no_dew": {
+        "vls_sylver": {
+          "LR-SAM-45": 48
+        },
+        "vls_camm": {
+          "VL-MRSAM-26": 24
+        },
+        "deck_nsm": {
+          "RGM-184A": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
       }
     }
   },
@@ -1725,15 +1806,15 @@
     "ir_signature": 0.05,
     "acoustic_base_db": 92,
     "cavitation_speed_kt": 12,
-    "target_strength_db": 2,
-    "hull_hp": 310,
+    "target_strength_db": 5,
+    "hull_hp": 360,
     "subsystems": {
-      "sensors": 110,
-      "weapons": 100,
-      "propulsion": 100,
+      "sensors": 135,
+      "weapons": 135,
+      "propulsion": 135,
       "flight_deck": 1
     },
-    "damage_control_rate": 1.0,
+    "damage_control_rate": 1.6,
     "cec_tier": 2,
     "sensor_ids": [
       "Sub-Sonar-212CD"
@@ -1749,19 +1830,24 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 6,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 8,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 9500,
-      "aip_endurance_s": 36000,
-      "aip_max_speed_mps": 3.1,
+      "battery_capacity_kwh": 6000,
+      "aip_endurance_s": 57600,
+      "aip_max_speed_mps": 2.6,
       "snorkel_charge_rate_kw": 2900,
       "snorkel_threshold_pct": 15
     },
     "loadout_presets": {
       "balanced": {
+        "tubes": {
+          "DM2A4": 14
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "DM2A4": 14
         }
@@ -2070,6 +2156,31 @@
         "ciws_1": {
           "Mk-15-Mod25": 8
         }
+      },
+      "std_2030": {
+        "vls_main": {
+          "RIM-174": 36,
+          "RIM-66M": 36,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 24,
+          "RUM-139C": 10
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
+        }
+      },
+      "bmd_2030": {
+        "vls_main": {
+          "SM-3-BlkIIA": 12,
+          "RIM-174": 44,
+          "RIM-66M": 26,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 16,
+          "RUM-139C": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
+        }
       }
     }
   },
@@ -2206,6 +2317,20 @@
         "ciws_1": {
           "Mk-15-Mod25": 6
         }
+      },
+      "std_2030": {
+        "vls_main": {
+          "RIM-174": 20,
+          "RIM-66M": 20,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 24
+        },
+        "cps_tubes": {
+          "IRCPS-Hypersonic": 12
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
       }
     }
   },
@@ -2227,13 +2352,13 @@
     "turn_rate_rad_s": 0.038,
     "rcs_m2": 6,
     "ir_signature": 0.1,
-    "acoustic_base_db": 98,
+    "acoustic_base_db": 97,
     "cavitation_speed_kt": 15,
     "target_strength_db": 10,
     "hull_hp": 780,
     "subsystems": {
-      "sensors": 200,
-      "weapons": 260,
+      "sensors": 220,
+      "weapons": 250,
       "propulsion": 220,
       "flight_deck": 1
     },
@@ -2261,8 +2386,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 10,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 14,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -2273,8 +2398,13 @@
     "loadout_presets": {
       "balanced": {
         "vls_vpm": {
-          "RGM-109E-MST": 60
+          "RGM-109E-MST": 64
         },
+        "tubes": {
+          "Mk-48-Mod7": 24
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "Mk-48-Mod7": 24
         }
@@ -2294,19 +2424,19 @@
     ],
     "displacement_tons": 9140,
     "default_altitude_m": -180,
-    "max_speed_mps": 17.5,
-    "cruise_speed_mps": 3.5,
-    "turn_rate_rad_s": 0.055,
+    "max_speed_mps": 18.0,
+    "cruise_speed_mps": 3.4,
+    "turn_rate_rad_s": 0.054,
     "rcs_m2": 4,
     "ir_signature": 0.1,
-    "acoustic_base_db": 95,
-    "cavitation_speed_kt": 18,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 19,
     "target_strength_db": 7,
-    "hull_hp": 650,
+    "hull_hp": 660,
     "subsystems": {
-      "sensors": 200,
-      "weapons": 200,
-      "propulsion": 200,
+      "sensors": 205,
+      "weapons": 205,
+      "propulsion": 205,
       "flight_deck": 1
     },
     "damage_control_rate": 2.6,
@@ -2326,7 +2456,7 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 10,
+      "acoustic_decoy_ammo": 14,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
@@ -2338,8 +2468,13 @@
     "loadout_presets": {
       "balanced": {
         "tubes": {
-          "Mk-48-Mod7": 36,
-          "RGM-109E-MST": 8
+          "Mk-48-Mod7": 38,
+          "RGM-109E-MST": 12
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Mk-48-Mod7": 50
         }
       }
     }
@@ -2668,7 +2803,8 @@
           "Mk-54-Mod1",
           "AGM-158C-Air",
           "AGM-158C-3",
-          "Mako-Hypersonic"
+          "Mako-Hypersonic",
+          "JSM"
         ]
       }
     ],
@@ -2689,6 +2825,12 @@
           "Mk-54-Mod1": 4,
           "AGM-158C-3": 4,
           "Mako-Hypersonic": 2
+        }
+      },
+      "eu_jsm_2030": {
+        "pylons": {
+          "Mk-54-Mod1": 4,
+          "JSM": 2
         }
       }
     }
@@ -3200,31 +3342,31 @@
     ],
     "displacement_tons": 8500,
     "default_altitude_m": -155,
-    "max_speed_mps": 14.5,
+    "max_speed_mps": 15.5,
     "cruise_speed_mps": 3.2,
     "turn_rate_rad_s": 0.052,
     "rcs_m2": 4.5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 99,
+    "acoustic_base_db": 95,
     "cavitation_speed_kt": 16,
     "target_strength_db": 8,
-    "hull_hp": 600,
+    "hull_hp": 620,
     "subsystems": {
-      "sensors": 175,
-      "weapons": 180,
-      "propulsion": 180,
+      "sensors": 195,
+      "weapons": 195,
+      "propulsion": 195,
       "flight_deck": 1
     },
-    "damage_control_rate": 2.3,
+    "damage_control_rate": 2.5,
     "cec_tier": 2,
     "sensor_ids": [
-      "SQC-5-SSN-Sonar"
+      "SQC-6-Type095-Sonar"
     ],
     "launch_mounts": [
       {
         "mount_id": "vls_main",
         "mount_class": "cn_850mm_vls",
-        "cells": 18,
+        "cells": 24,
         "allowed_weapon_ids": [
           "YJ-18",
           "YJ-21"
@@ -3233,15 +3375,15 @@
       {
         "mount_id": "tubes",
         "mount_class": "torp_533mm",
-        "cells": 20,
+        "cells": 24,
         "allowed_weapon_ids": [
           "Yu-6"
         ]
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 12,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -3252,20 +3394,25 @@
     "loadout_presets": {
       "balanced": {
         "vls_main": {
-          "YJ-18": 12,
-          "YJ-21": 6
+          "YJ-18": 16,
+          "YJ-21": 8
         },
         "tubes": {
-          "Yu-6": 20
+          "Yu-6": 24
         }
       },
       "hypersonic_ambush": {
         "vls_main": {
-          "YJ-21": 12,
-          "YJ-18": 6
+          "YJ-21": 16,
+          "YJ-18": 8
         },
         "tubes": {
-          "Yu-6": 20
+          "Yu-6": 24
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Yu-6": 24
         }
       }
     }
@@ -3284,22 +3431,22 @@
     ],
     "displacement_tons": 7200,
     "default_altitude_m": -150,
-    "max_speed_mps": 14.0,
+    "max_speed_mps": 15.0,
     "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.05,
+    "turn_rate_rad_s": 0.052,
     "rcs_m2": 5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 104,
-    "cavitation_speed_kt": 14,
-    "target_strength_db": 9,
-    "hull_hp": 540,
+    "acoustic_base_db": 97,
+    "cavitation_speed_kt": 15,
+    "target_strength_db": 8,
+    "hull_hp": 580,
     "subsystems": {
-      "sensors": 160,
-      "weapons": 165,
-      "propulsion": 165,
+      "sensors": 180,
+      "weapons": 180,
+      "propulsion": 180,
       "flight_deck": 1
     },
-    "damage_control_rate": 2.0,
+    "damage_control_rate": 2.3,
     "cec_tier": 2,
     "sensor_ids": [
       "SQC-5-SSN-Sonar"
@@ -3317,15 +3464,15 @@
       {
         "mount_id": "tubes",
         "mount_class": "torp_533mm",
-        "cells": 16,
+        "cells": 20,
         "allowed_weapon_ids": [
           "Yu-6"
         ]
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 10,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -3336,10 +3483,11 @@
     "loadout_presets": {
       "balanced": {
         "vls_main": {
-          "YJ-18": 18
+          "YJ-19": 6,
+          "YJ-18": 12
         },
         "tubes": {
-          "Yu-6": 16
+          "Yu-6": 20
         }
       },
       "hypersonic_yj19": {
@@ -3348,7 +3496,12 @@
           "YJ-18": 6
         },
         "tubes": {
-          "Yu-6": 16
+          "Yu-6": 20
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Yu-6": 20
         }
       }
     }
@@ -3920,18 +4073,18 @@
     "displacement_tons": 7400,
     "default_altitude_m": -160,
     "max_speed_mps": 15.4,
-    "cruise_speed_mps": 3.4,
-    "turn_rate_rad_s": 0.052,
+    "cruise_speed_mps": 3.3,
+    "turn_rate_rad_s": 0.054,
     "rcs_m2": 4.0,
     "ir_signature": 0.1,
     "acoustic_base_db": 95,
-    "cavitation_speed_kt": 15,
+    "cavitation_speed_kt": 16,
     "target_strength_db": 7,
-    "hull_hp": 640,
+    "hull_hp": 620,
     "subsystems": {
       "sensors": 190,
-      "weapons": 180,
-      "propulsion": 180,
+      "weapons": 185,
+      "propulsion": 185,
       "flight_deck": 1
     },
     "damage_control_rate": 2.4,
@@ -3951,7 +4104,7 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
+      "acoustic_decoy_ammo": 12,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
@@ -3971,6 +4124,11 @@
         "tubes": {
           "Spearfish": 32,
           "Tomahawk-BlkV-UK": 4
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Spearfish": 36
         }
       }
     }
@@ -4081,6 +4239,19 @@
         "pylons": {
           "AIM-120D": 4,
           "JSM": 2
+        }
+      },
+      "uk_2030_strike": {
+        "pylons": {
+          "AIM-120D": 2,
+          "SPEAR-3": 8
+        }
+      },
+      "uk_2030_sead": {
+        "pylons": {
+          "AIM-120D": 2,
+          "SPEAR-3": 4,
+          "SPEAR-EW-ARM": 2
         }
       }
     }
@@ -5107,6 +5278,43 @@
         "ciws_1": {
           "Mk-15-Mod25": 6
         }
+      },
+      "std_2030": {
+        "vls_main": {
+          "RIM-174": 24,
+          "RIM-66M": 32,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 14,
+          "RUM-139C": 10
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
+      },
+      "bmd_2030": {
+        "vls_main": {
+          "SM-3-BlkIIA": 8,
+          "RIM-174": 34,
+          "RIM-66M": 22,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 10,
+          "RUM-139C": 6
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
+      },
+      "strike_2030": {
+        "vls_main": {
+          "RIM-174": 18,
+          "RIM-66M": 22,
+          "RIM-162-Blk2": 48,
+          "RGM-109E-MST": 36,
+          "RUM-139C": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
       }
     }
   },
@@ -5263,22 +5471,22 @@
     ],
     "displacement_tons": 7900,
     "default_altitude_m": -150,
-    "max_speed_mps": 13.5,
-    "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.055,
+    "max_speed_mps": 16.5,
+    "cruise_speed_mps": 3.2,
+    "turn_rate_rad_s": 0.054,
     "rcs_m2": 5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 100,
-    "cavitation_speed_kt": 14,
-    "target_strength_db": 7.5,
-    "hull_hp": 580,
+    "acoustic_base_db": 95,
+    "cavitation_speed_kt": 17,
+    "target_strength_db": 7,
+    "hull_hp": 620,
     "subsystems": {
-      "sensors": 175,
-      "weapons": 170,
-      "propulsion": 175,
+      "sensors": 185,
+      "weapons": 185,
+      "propulsion": 185,
       "flight_deck": 1
     },
-    "damage_control_rate": 2.3,
+    "damage_control_rate": 2.4,
     "cec_tier": 2,
     "sensor_ids": [
       "AN-BQQ-10"
@@ -5303,8 +5511,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 12,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -5318,14 +5526,18 @@
           "RGM-109E-MST": 12
         },
         "tubes": {
-          "Mk-48-Mod7": 20,
-          "RGM-109E-MST": 4
+          "Mk-48-Mod7": 24
         }
       },
       "asw_hunter": {
         "vls_mac": {
           "RGM-109E-MST": 12
         },
+        "tubes": {
+          "Mk-48-Mod7": 24
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "Mk-48-Mod7": 24
         }
@@ -5713,22 +5925,22 @@
     ],
     "displacement_tons": 6900,
     "default_altitude_m": -150,
-    "max_speed_mps": 14.0,
+    "max_speed_mps": 14.5,
     "cruise_speed_mps": 3.1,
     "turn_rate_rad_s": 0.052,
     "rcs_m2": 5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 106,
-    "cavitation_speed_kt": 13,
-    "target_strength_db": 9.5,
-    "hull_hp": 520,
+    "acoustic_base_db": 99,
+    "cavitation_speed_kt": 14,
+    "target_strength_db": 9,
+    "hull_hp": 560,
     "subsystems": {
-      "sensors": 155,
-      "weapons": 160,
-      "propulsion": 160,
+      "sensors": 175,
+      "weapons": 175,
+      "propulsion": 175,
       "flight_deck": 1
     },
-    "damage_control_rate": 1.9,
+    "damage_control_rate": 2.2,
     "cec_tier": 2,
     "sensor_ids": [
       "SQC-5-SSN-Sonar"
@@ -5745,8 +5957,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 10,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -5766,6 +5978,11 @@
           "Yu-6": 18,
           "YJ-18": 4
         }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Yu-6": 22
+        }
       }
     }
   },
@@ -5782,23 +5999,23 @@
     ],
     "displacement_tons": 3500,
     "default_altitude_m": -140,
-    "max_speed_mps": 9.5,
+    "max_speed_mps": 9.8,
     "cruise_speed_mps": 2.6,
-    "turn_rate_rad_s": 0.06,
+    "turn_rate_rad_s": 0.064,
     "rcs_m2": 3,
     "ir_signature": 0.1,
-    "acoustic_base_db": 99,
+    "acoustic_base_db": 96,
     "cavitation_speed_kt": 11,
-    "target_strength_db": 6.5,
-    "hull_hp": 360,
+    "target_strength_db": 7,
+    "hull_hp": 370,
     "subsystems": {
-      "sensors": 115,
-      "weapons": 115,
-      "propulsion": 115,
+      "sensors": 145,
+      "weapons": 145,
+      "propulsion": 145,
       "flight_deck": 1
     },
-    "damage_control_rate": 1.1,
-    "cec_tier": 3,
+    "damage_control_rate": 1.7,
+    "cec_tier": 2,
     "sensor_ids": [
       "SQC-2-Sub-Sonar"
     ],
@@ -5815,13 +6032,13 @@
     ],
     "decoys_ew": {
       "acoustic_decoy_ammo": 6,
-      "cooldown_s": 15
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 8500,
-      "aip_endurance_s": 25200,
-      "aip_max_speed_mps": 2.7,
+      "battery_capacity_kwh": 5500,
+      "aip_endurance_s": 36000,
+      "aip_max_speed_mps": 2.6,
       "snorkel_charge_rate_kw": 2900,
       "snorkel_threshold_pct": 15
     },
@@ -5830,6 +6047,11 @@
         "tubes": {
           "Yu-6": 12,
           "YJ-18": 6
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Yu-6": 18
         }
       }
     }
@@ -6179,13 +6401,13 @@
     "turn_rate_rad_s": 0.04,
     "rcs_m2": 8,
     "ir_signature": 0.12,
-    "acoustic_base_db": 108,
-    "cavitation_speed_kt": 13,
-    "target_strength_db": 12,
-    "hull_hp": 760,
+    "acoustic_base_db": 101,
+    "cavitation_speed_kt": 14,
+    "target_strength_db": 11,
+    "hull_hp": 780,
     "subsystems": {
-      "sensors": 195,
-      "weapons": 220,
+      "sensors": 220,
+      "weapons": 230,
       "propulsion": 220,
       "flight_deck": 1
     },
@@ -6216,8 +6438,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 12,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -6238,6 +6460,12 @@
           "P-800-Oniks": 12,
           "3M54": 12
         },
+        "tubes": {
+          "UGST": 20,
+          "VA-111": 4
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "UGST": 20,
           "VA-111": 4
@@ -6263,18 +6491,18 @@
     "turn_rate_rad_s": 0.052,
     "rcs_m2": 5,
     "ir_signature": 0.1,
-    "acoustic_base_db": 100,
+    "acoustic_base_db": 98,
     "cavitation_speed_kt": 15,
     "target_strength_db": 9,
     "hull_hp": 680,
     "subsystems": {
-      "sensors": 190,
-      "weapons": 195,
-      "propulsion": 195,
+      "sensors": 200,
+      "weapons": 200,
+      "propulsion": 200,
       "flight_deck": 1
     },
     "damage_control_rate": 2.5,
-    "cec_tier": 3,
+    "cec_tier": 2,
     "sensor_ids": [
       "MGK-540-Skat3"
     ],
@@ -6291,8 +6519,8 @@
       }
     ],
     "decoys_ew": {
-      "acoustic_decoy_ammo": 8,
-      "cooldown_s": 15
+      "acoustic_decoy_ammo": 12,
+      "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "nuclear",
@@ -6307,6 +6535,12 @@
         }
       },
       "asw_hunter": {
+        "tubes": {
+          "UGST": 26,
+          "VA-111": 6
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "UGST": 26,
           "VA-111": 6
@@ -7039,7 +7273,8 @@
         "cells": 48,
         "allowed_weapon_ids": [
           "Aster-30-B1NT",
-          "SAM-15-EC"
+          "SAM-15-EC",
+          "LR-SAM-45"
         ]
       },
       {
@@ -7132,6 +7367,40 @@
         "laser_1": {
           "HELMA-P": 1
         }
+      },
+      "std_2030": {
+        "vls_sylver": {
+          "LR-SAM-45": 32,
+          "SAM-15-EC": 16
+        },
+        "deck_ashm": {
+          "MM40-B3C": 8
+        },
+        "torps": {
+          "MU90-LWT": 4
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        }
+      },
+      "mlu_2030": {
+        "vls_sylver": {
+          "Aster-30-B1NT": 16,
+          "LR-SAM-45": 16,
+          "SAM-15-EC": 16
+        },
+        "deck_ashm": {
+          "AShM-IT-Mk2E": 8
+        },
+        "torps": {
+          "MU90-LWT": 4
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        },
+        "laser_1": {
+          "HELMA-P": 1
+        }
       }
     }
   },
@@ -7179,7 +7448,8 @@
         "allowed_weapon_ids": [
           "Aster-30-B1NT",
           "SAM-15-EC",
-          "MdCN-N"
+          "MdCN-N",
+          "LR-SAM-45"
         ]
       },
       {
@@ -7277,6 +7547,56 @@
         "laser_1": {
           "HELMA-P": 1
         }
+      },
+      "std_2030": {
+        "vls_sylver": {
+          "LR-SAM-45": 16,
+          "SAM-15-EC": 16
+        },
+        "deck_ashm": {
+          "MM40-B3C": 8
+        },
+        "torps": {
+          "MU90-LWT": 4
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        }
+      },
+      "std_asw_2030": {
+        "vls_sylver": {
+          "LR-SAM-45": 16,
+          "SAM-15-EC": 16
+        },
+        "deck_ashm": {
+          "MM40-B3C": 4,
+          "ASROC-IT": 4
+        },
+        "torps": {
+          "MU90-LWT": 4
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        }
+      },
+      "evo_2030": {
+        "vls_sylver": {
+          "Aster-30-B1NT": 16,
+          "SAM-15-EC": 16
+        },
+        "deck_ashm": {
+          "AShM-IT-Mk2E": 4,
+          "ASROC-IT": 4
+        },
+        "torps": {
+          "MU90-LWT": 4
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        },
+        "laser_1": {
+          "HELMA-P": 1
+        }
       }
     }
   },
@@ -7324,7 +7644,8 @@
         "allowed_weapon_ids": [
           "Aster-30-B1NT",
           "SAM-15-EC",
-          "VL-MSAM-FR"
+          "VL-MSAM-FR",
+          "LR-SAM-45"
         ]
       },
       {
@@ -7385,6 +7706,19 @@
         },
         "laser_1": {
           "HELMA-P": 1
+        }
+      },
+      "fdi_2030": {
+        "vls_sylver": {
+          "Aster-30-B1NT": 8,
+          "LR-SAM-45": 8,
+          "SAM-15-EC": 8
+        },
+        "deck_ashm": {
+          "MM40-B3C": 8
+        },
+        "torps": {
+          "MU90-LWT": 4
         }
       }
     }
@@ -7486,22 +7820,22 @@
     ],
     "displacement_tons": 5300,
     "default_altitude_m": -180,
-    "max_speed_mps": 12.9,
-    "cruise_speed_mps": 5.2,
-    "turn_rate_rad_s": 0.065,
+    "max_speed_mps": 13.5,
+    "cruise_speed_mps": 3.2,
+    "turn_rate_rad_s": 0.06,
     "rcs_m2": 2.0,
     "ir_signature": 0.2,
-    "acoustic_base_db": 98,
-    "cavitation_speed_kt": 15.0,
-    "target_strength_db": 10,
-    "hull_hp": 520,
+    "acoustic_base_db": 95,
+    "cavitation_speed_kt": 16,
+    "target_strength_db": 7,
+    "hull_hp": 540,
     "subsystems": {
-      "sensors": 180,
-      "weapons": 180,
-      "propulsion": 180,
-      "flight_deck": 10
+      "sensors": 175,
+      "weapons": 175,
+      "propulsion": 175,
+      "flight_deck": 1
     },
-    "damage_control_rate": 2.5,
+    "damage_control_rate": 2.3,
     "cec_tier": 2,
     "sensor_ids": [
       "Sub-Sonar-Suffren"
@@ -7535,7 +7869,7 @@
     "decoys_ew": {
       "chaff_ir_ammo": 0,
       "active_rf_decoy_ammo": 0,
-      "acoustic_decoy_ammo": 14,
+      "acoustic_decoy_ammo": 12,
       "ew_jam_power": 0.0,
       "cooldown_s": 14
     },
@@ -7556,6 +7890,19 @@
         "sub_cruise": {
           "MdCN-N": 6
         }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "F21-HWT": 20
+        }
+      },
+      "asuw_2030": {
+        "tubes": {
+          "F21-HWT": 20
+        },
+        "sub_ashm": {
+          "MM40-B3C": 6
+        }
       }
     }
   },
@@ -7573,21 +7920,21 @@
     "displacement_tons": 1800,
     "default_altitude_m": -120,
     "max_speed_mps": 10.3,
-    "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.075,
+    "cruise_speed_mps": 2.6,
+    "turn_rate_rad_s": 0.074,
     "rcs_m2": 1.5,
     "ir_signature": 0.15,
     "acoustic_base_db": 92,
-    "cavitation_speed_kt": 12.0,
-    "target_strength_db": 8,
-    "hull_hp": 360,
+    "cavitation_speed_kt": 12,
+    "target_strength_db": 6,
+    "hull_hp": 330,
     "subsystems": {
-      "sensors": 150,
-      "weapons": 140,
-      "propulsion": 140,
+      "sensors": 125,
+      "weapons": 125,
+      "propulsion": 125,
       "flight_deck": 10
     },
-    "damage_control_rate": 2.0,
+    "damage_control_rate": 1.5,
     "cec_tier": 2,
     "sensor_ids": [
       "Sub-Sonar-212CD"
@@ -7606,20 +7953,25 @@
     "decoys_ew": {
       "chaff_ir_ammo": 0,
       "active_rf_decoy_ammo": 0,
-      "acoustic_decoy_ammo": 10,
+      "acoustic_decoy_ammo": 8,
       "ew_jam_power": 0.0,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 9500,
-      "aip_endurance_s": 36000,
-      "aip_max_speed_mps": 3.1,
+      "battery_capacity_kwh": 5500,
+      "aip_endurance_s": 57600,
+      "aip_max_speed_mps": 2.6,
       "snorkel_charge_rate_kw": 2900,
       "snorkel_threshold_pct": 15
     },
     "loadout_presets": {
       "balanced": {
+        "tubes": {
+          "DM2A4": 12
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "DM2A4": 12
         }
@@ -8063,6 +8415,43 @@
           "Mk-15-Mod25": 8
         }
       },
+      "std_2030": {
+        "vls_mk41": {
+          "SM-3-BlkIIA": 8,
+          "RIM-174": 24,
+          "RIM-66M": 28,
+          "RIM-162-Blk2": 64,
+          "Type-07-VL-ASROC": 8,
+          "RGM-109E-MST": 12
+        },
+        "deck_ashm": {
+          "Type-17": 8
+        },
+        "torps": {
+          "Type-12-LWT": 6
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
+        }
+      },
+      "bmd_2030": {
+        "vls_mk41": {
+          "SM-3-BlkIIA": 16,
+          "RIM-174": 32,
+          "RIM-66M": 24,
+          "RIM-162-Blk2": 64,
+          "Type-07-VL-ASROC": 8
+        },
+        "deck_ashm": {
+          "Type-17": 8
+        },
+        "torps": {
+          "Type-12-LWT": 6
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
+        }
+      },
       "dew_upgrade": {
         "vls_mk41": {
           "SM-3-BlkIIA": 8,
@@ -8209,6 +8598,33 @@
         },
         "laser_1": {
           "HEL-JP-100kW": 1
+        }
+      },
+      "std_2030": {
+        "vls_mk41": {
+          "SM-3-BlkIIA": 16,
+          "RIM-174": 36,
+          "RIM-66M": 24,
+          "RIM-162-Blk2": 64,
+          "Type-12-Mod": 16,
+          "RGM-109E-MST": 12,
+          "Type-07-VL-ASROC": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
+        }
+      },
+      "bmd_2030": {
+        "vls_mk41": {
+          "SM-3-BlkIIA": 24,
+          "RIM-174": 40,
+          "RIM-66M": 24,
+          "RIM-162-Blk2": 64,
+          "Type-12-Mod": 16,
+          "Type-07-VL-ASROC": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 8
         }
       }
     }
@@ -8445,21 +8861,21 @@
     "displacement_tons": 4200,
     "default_altitude_m": -140,
     "max_speed_mps": 10.8,
-    "cruise_speed_mps": 3.6,
-    "turn_rate_rad_s": 0.072,
+    "cruise_speed_mps": 3.1,
+    "turn_rate_rad_s": 0.066,
     "rcs_m2": 1.8,
     "ir_signature": 0.18,
-    "acoustic_base_db": 95,
-    "cavitation_speed_kt": 13.0,
-    "target_strength_db": 9,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 13,
+    "target_strength_db": 8,
     "hull_hp": 430,
     "subsystems": {
-      "sensors": 170,
-      "weapons": 160,
-      "propulsion": 160,
+      "sensors": 155,
+      "weapons": 155,
+      "propulsion": 155,
       "flight_deck": 10
     },
-    "damage_control_rate": 2.3,
+    "damage_control_rate": 1.9,
     "cec_tier": 2,
     "sensor_ids": [
       "ZQQ-8-Sub"
@@ -8477,13 +8893,13 @@
     "decoys_ew": {
       "chaff_ir_ammo": 0,
       "active_rf_decoy_ammo": 0,
-      "acoustic_decoy_ammo": 14,
+      "acoustic_decoy_ammo": 10,
       "ew_jam_power": 0.0,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "diesel_electric",
-      "battery_capacity_kwh": 18000,
+      "battery_capacity_kwh": 9200,
       "aip_endurance_s": 0,
       "aip_max_speed_mps": 0,
       "snorkel_charge_rate_kw": 4500,
@@ -8491,6 +8907,11 @@
     },
     "loadout_presets": {
       "balanced": {
+        "tubes": {
+          "Type-18-HWT": 24
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "Type-18-HWT": 24
         }
@@ -9128,21 +9549,21 @@
     "displacement_tons": 4000,
     "default_altitude_m": -140,
     "max_speed_mps": 10.3,
-    "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.072,
+    "cruise_speed_mps": 2.8,
+    "turn_rate_rad_s": 0.066,
     "rcs_m2": 1.8,
     "ir_signature": 0.18,
-    "acoustic_base_db": 95,
-    "cavitation_speed_kt": 12.5,
-    "target_strength_db": 9,
-    "hull_hp": 440,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 12,
+    "target_strength_db": 8,
+    "hull_hp": 430,
     "subsystems": {
-      "sensors": 165,
-      "weapons": 175,
-      "propulsion": 160,
+      "sensors": 155,
+      "weapons": 155,
+      "propulsion": 155,
       "flight_deck": 10
     },
-    "damage_control_rate": 2.3,
+    "damage_control_rate": 1.9,
     "cec_tier": 2,
     "sensor_ids": [
       "Sub-Sonar-KSS3"
@@ -9169,15 +9590,15 @@
     "decoys_ew": {
       "chaff_ir_ammo": 0,
       "active_rf_decoy_ammo": 0,
-      "acoustic_decoy_ammo": 12,
+      "acoustic_decoy_ammo": 10,
       "ew_jam_power": 0.0,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 14000,
-      "aip_endurance_s": 36000,
-      "aip_max_speed_mps": 3.1,
+      "battery_capacity_kwh": 7500,
+      "aip_endurance_s": 50400,
+      "aip_max_speed_mps": 2.8,
       "snorkel_charge_rate_kw": 3600,
       "snorkel_threshold_pct": 15
     },
@@ -9195,6 +9616,11 @@
         "kvls_sub": {
           "K-SLCM-3": 10
         },
+        "tubes": {
+          "K761-HWT": 18
+        }
+      },
+      "sub_hunter": {
         "tubes": {
           "K761-HWT": 18
         }
@@ -9801,21 +10227,21 @@
     "displacement_tons": 2500,
     "default_altitude_m": -125,
     "max_speed_mps": 10.3,
-    "cruise_speed_mps": 3.1,
-    "turn_rate_rad_s": 0.072,
+    "cruise_speed_mps": 2.6,
+    "turn_rate_rad_s": 0.07,
     "rcs_m2": 1.7,
     "ir_signature": 0.17,
-    "acoustic_base_db": 95,
-    "cavitation_speed_kt": 12.0,
-    "target_strength_db": 9,
-    "hull_hp": 390,
+    "acoustic_base_db": 94,
+    "cavitation_speed_kt": 12,
+    "target_strength_db": 7,
+    "hull_hp": 370,
     "subsystems": {
-      "sensors": 155,
-      "weapons": 150,
-      "propulsion": 145,
+      "sensors": 135,
+      "weapons": 135,
+      "propulsion": 135,
       "flight_deck": 10
     },
-    "damage_control_rate": 2.1,
+    "damage_control_rate": 1.6,
     "cec_tier": 2,
     "sensor_ids": [
       "Sub-Sonar-P75"
@@ -9841,15 +10267,15 @@
     "decoys_ew": {
       "chaff_ir_ammo": 0,
       "active_rf_decoy_ammo": 0,
-      "acoustic_decoy_ammo": 10,
+      "acoustic_decoy_ammo": 8,
       "ew_jam_power": 0.0,
       "cooldown_s": 14
     },
     "battery_aip_spec": {
       "type": "aip",
-      "battery_capacity_kwh": 10000,
-      "aip_endurance_s": 32000,
-      "aip_max_speed_mps": 3.1,
+      "battery_capacity_kwh": 6000,
+      "aip_endurance_s": 43200,
+      "aip_max_speed_mps": 2.6,
       "snorkel_charge_rate_kw": 3000,
       "snorkel_threshold_pct": 15
     },
@@ -9860,6 +10286,11 @@
         },
         "sub_ashm": {
           "3M54": 6
+        }
+      },
+      "sub_hunter": {
+        "tubes": {
+          "Varunastra-HWT": 18
         }
       }
     }
@@ -10632,6 +11063,43 @@
           "Mk-15-Mod25": 6
         }
       },
+      "std_2030": {
+        "vls_main": {
+          "RIM-174": 24,
+          "RIM-66M": 32,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 14,
+          "RUM-139C": 10
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
+      },
+      "bmd_2030": {
+        "vls_main": {
+          "SM-3-BlkIIA": 8,
+          "RIM-174": 34,
+          "RIM-66M": 22,
+          "RIM-162-Blk2": 64,
+          "RGM-109E-MST": 10,
+          "RUM-139C": 6
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
+      },
+      "strike_2030": {
+        "vls_main": {
+          "RIM-174": 18,
+          "RIM-66M": 22,
+          "RIM-162-Blk2": 48,
+          "RGM-109E-MST": 36,
+          "RUM-139C": 8
+        },
+        "ciws_1": {
+          "Mk-15-Mod25": 6
+        }
+      },
       "future_2028": {
         "vls_main": {
           "RIM-174-BlkIB": 16,
@@ -10911,7 +11379,8 @@
         "cells": 16,
         "allowed_weapon_ids": [
           "Aster-30-B1NT",
-          "SAM-15-EC"
+          "SAM-15-EC",
+          "LR-SAM-45"
         ]
       },
       {
@@ -10920,7 +11389,8 @@
         "cells": 8,
         "allowed_weapon_ids": [
           "AShM-IT-Mk2E",
-          "ASROC-IT"
+          "ASROC-IT",
+          "MM40-B3C"
         ]
       },
       {
@@ -10970,6 +11440,21 @@
         "deck_ashm": {
           "AShM-IT-Mk2E": 4,
           "ASROC-IT": 4
+        },
+        "torps": {
+          "MU90-LWT": 6
+        },
+        "ciws_1": {
+          "76-62-Guided-CIWS": 24
+        }
+      },
+      "std_2030": {
+        "vls_sylver": {
+          "LR-SAM-45": 8,
+          "SAM-15-EC": 8
+        },
+        "deck_ashm": {
+          "MM40-B3C": 8
         },
         "torps": {
           "MU90-LWT": 6

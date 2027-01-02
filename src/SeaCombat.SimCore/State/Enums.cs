@@ -128,3 +128,14 @@ public enum TeamPosture
     BarrierDefense,
     StealthBreakout
 }
+
+public enum TaskGroupRole
+{
+    Auto,
+    CarrierStrike,
+    VanguardSag,
+    AmphibiousConvoy,
+    UnrepLogistics,
+    SubBarrier,
+    IslandDefense
+}

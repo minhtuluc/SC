@@ -7,6 +7,58 @@ public static class IncidentSystem
 {
     public static void Update(BattleWorld world)
     {
+        // Deterministic spatial weather fronts & diurnal transitions (active even with --no-incidents)
+        if (world.Scenario.WeatherFronts.Count > 0)
+        {
+            for (var i = 0; i < world.Scenario.WeatherFronts.Count; i++)
+            {
+                var wf = world.Scenario.WeatherFronts[i];
+                var active = BattleWorld.TryGetWeatherFrontPos(wf, world.TimeS, out var wfPos);
+                if (active && world.ActiveWeatherFrontIds.Add(wf.Id))
+                {
+                    world.LogEvent("weather_front_enter", null,
+                        $"Weather front {wf.Name} ({wf.Weather}, +{wf.SeaStateAdd} SS, r={wf.RadiusM / 1000.0:F0}km) entered theater at ({wfPos.X / 1000.0:F0},{wfPos.Y / 1000.0:F0}) km");
+                }
+                else if (!active && world.ActiveWeatherFrontIds.Remove(wf.Id))
+                {
+                    world.LogEvent("weather_front_exit", null,
+                        $"Weather front {wf.Name} exited theater");
+                }
+            }
+        }
+        if (world.Scenario.DiurnalCycle is { Enabled: true })
+        {
+            var phase = world.DiurnalPhase();
+            if (!string.Equals(phase, world.LastDiurnalPhase, StringComparison.OrdinalIgnoreCase))
+            {
+                world.LastDiurnalPhase = phase;
+                world.LogEvent("diurnal_phase", null,
+                    $"Diurnal phase shifted to {phase.ToUpperInvariant()} (local {world.LocalHourOfDay():00.0}h)");
+            }
+        }
+        if (world.Scenario.EnableSatIsr && world.Scenario.SatIsrDegradation is { Enabled: true })
+        {
+            var status = world.GetSatIsrStatus();
+            if (!string.Equals(status, world.LastSatIsrTier, StringComparison.OrdinalIgnoreCase))
+            {
+                world.LastSatIsrTier = status;
+                if (status == "denied")
+                {
+                    world.LogEvent("sat_offline", null,
+                        "Counter-space attrition complete — orbital Sat-ISR DENIED; theater transitioned to Strict Organic FoW!");
+                }
+                else if (status is "degraded" or "severely_degraded")
+                {
+                    var h = world.GetSatIsrHealthFraction();
+                    var revMin = world.GetEffectiveSatRevisitS(TeamId.TeamA) / 60.0;
+                    var swathKm = (world.GetEffectiveSatSwathWidthM() ?? world.Scenario.WidthM) / 1000.0;
+                    var pp = world.GetEffectiveSatPassProb() * 100.0;
+                    world.LogEvent("sat_degraded", null,
+                        $"Sat-ISR status -> {status.ToUpperInvariant()} (health={h * 100.0:F0}%, revisit={revMin:F0}m, swath={swathKm:F0}km, pass_prob={pp:F0}%)");
+                }
+            }
+        }
+
         var inc = world.Db.Incidents;
         if (!inc.Enabled) return;
 
